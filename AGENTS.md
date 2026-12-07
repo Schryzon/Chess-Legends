@@ -74,34 +74,35 @@ controller + concurrency (GameController, MatchClockThread, AiWorkerThread, DbWo
 
 ### 4.1 Turn Lifecycle and King-Safety Supremacy
 1. One Turn = One `GameAction`: A player's turn executes either one `NormalMove` or one `SkillAction`. No skill grants extra chained turns.
-2. King-Safety Supremacy: Before committing any `GameAction`, `RuleEngine` simulates the action on a cloned `GameState`. If the acting player's `King` is attacked after the simulated action, the action is illegal and rejected.
-3. Start-of-Turn Cooldown Tick:
+2. Opening Skill Warmup (`currentPly >= 6`): All `SkillAction`s remain locked during the first 6 plies (`currentPly < 6`, i.e., White Moves 1..3 and Black Moves 1..3) so both sides complete standard opening development first.
+3. King-Safety Supremacy: Before committing any `GameAction`, `RuleEngine` simulates the action on a cloned `GameState`. If the acting player's `King` is attacked after the simulated action, the action is illegal and rejected.
+4. Start-of-Turn Cooldown Tick:
    - Casting a skill sets `remainingCooldown = cooldownTurns`.
    - At the start of the active player's turn, every friendly piece with `remainingCooldown > 0` decrements `remainingCooldown` by 1.
-4. End-of-Turn Ply Advancement and Status Sweep:
+5. End-of-Turn Ply Advancement and Status Sweep:
    - `currentPly` begins at 0 when a match starts.
    - Immediately after a valid `GameAction` resolves, increment `currentPly` by 1, remove all status effects with `status.getExpiresAtPly() <= currentPly`, tick start-of-turn cooldowns for the newly active player, and evaluate terminal match outcomes (`CHECKMATE`, `STALEMATE`, `INSUFFICIENT_MATERIAL`, `FIFTY_MOVE_RULE`).
 
 ### 4.2 Status Effect Rules (`StatusType`)
-All 1-round status effects set `expiresAtPly = state.getCurrentPly() + 2` so buffs and debuffs last through the opponent's full turn without off-by-one expiration bugs. Re-applying an existing `StatusType` on the same piece updates `expiresAtPly = Math.max(existing, incoming)`.
+`SHIELDED` sets `expiresAtPly = state.getCurrentPly() + 2` (1 opponent turn), whereas `IMMUNE`, `ROOTED`, and `SILENCED` set `expiresAtPly = state.getCurrentPly() + 4` (2 opponent turns) so crowd-control skills enable follow-up play and `PurifySkill` / `RoyalSanctuarySkill` carry meaningful cleansing value. Re-applying an existing `StatusType` on the same piece updates `expiresAtPly = Math.max(existing, incoming)`.
 
-| `StatusType` | Type | Legal Targets | Exact Rule |
-|---|---|---|---|
-| `SHIELDED` | Buff | Non-King pieces only | Cannot be captured by normal moves; immune to enemy skills (`ROOTED`, `SILENCED`). Still projects normal attack lines. |
-| `IMMUNE` | Buff | Any piece (including `King`) | Immune to enemy skills (`ROOTED`, `SILENCED`), but can still be captured by normal chess moves. |
-| `ROOTED` | Debuff | Non-King pieces only | Cannot execute `NormalMove` or movement skills (`DoubleMarchSkill`, `FlickerNovaSkill`). Still projects geometric attack lines for enemy King-safety check detection. |
-| `SILENCED` | Debuff | Any piece (including `King`) | Cannot activate skills, except King's `RoyalSanctuarySkill` (Unstoppable). Normal chess moves remain legal. |
+| `StatusType` | Type | Duration | Legal Targets | Exact Rule |
+|---|---|---|---|---|
+| `SHIELDED` | Buff | 2 plies | Non-King pieces only | Cannot be captured by normal moves; immune to enemy skills (`ROOTED`, `SILENCED`). Still projects normal attack lines. |
+| `IMMUNE` | Buff | 4 plies | Any piece (including `King`) | Immune to enemy skills (`ROOTED`, `SILENCED`), but can still be captured by normal chess moves. |
+| `ROOTED` | Debuff | 4 plies | Non-King pieces only | Cannot execute `NormalMove` or movement skills (`DoubleMarchSkill`, `FlickerNovaSkill`). Still projects geometric attack lines for enemy King-safety check detection. |
+| `SILENCED` | Debuff | 4 plies | Any piece (including `King`) | Cannot activate skills, except King's `RoyalSanctuarySkill` (Unstoppable). Normal chess moves remain legal. |
 
-### 4.3 Six Signature Skills (1 per Piece Type)
+### 4.3 Six Signature Skills (1 per Piece Type, Unlocked at `currentPly >= 6`)
 
 | `PieceType` | Role | Skill Class | Cooldown | Exact Mechanics |
 |---|---|---|---|---|
-| `PAWN` | Minion | `DoubleMarchSkill` | 4 | Caster not `ROOTED`/`SILENCED`. Moves 2 empty squares straight forward (both intermediate and target squares must be empty; no capture; usable after first move). Auto-promotes to `Queen` on final rank. |
-| `KNIGHT` | Assassin | `ShadowPinSkill` | 4 | Caster not `SILENCED` (usable while `ROOTED`). Targets 1 enemy non-King piece at Knight L-jump offset that is not `SHIELDED`/`IMMUNE`. Applies `ROOTED` (2 plies). Knight does not move. |
-| `BISHOP` | Support | `PurifySkill` | 4 | Caster not `SILENCED`. Targets self or 1 allied piece (including `King`) within Chebyshev distance <= 2. Removes `ROOTED` and `SILENCED`, then applies `IMMUNE` (2 plies). |
-| `ROOK` | Tank | `AegisFortifySkill` | 5 | Caster not `SILENCED`. Self-target. Applies both `SHIELDED` (2 plies) and `ROOTED` (2 plies) to self. |
-| `QUEEN` | Mage | `FlickerNovaSkill` | 6 | Caster not `ROOTED`/`SILENCED`. Teleports Queen to 1 empty square within Chebyshev distance <= 2 (may pass over pieces; no capture), then applies `SILENCED` (2 plies) to all enemy pieces within Chebyshev distance <= 1 of the landing square unless `SHIELDED`/`IMMUNE`. |
-| `KING` | Lord | `RoyalSanctuarySkill` | 1x match | Unstoppable (usable even while `SILENCED` if `chargesRemaining == 1`). King does not move (illegal while in Check because King remains in Check). Removes `ROOTED`/`SILENCED` and applies `IMMUNE` (2 plies) to King and all friendly pieces within Chebyshev distance <= 1. |
+| `PAWN` | Minion | `DoubleMarchSkill` | 4 | Requires `currentPly >= 6`, caster on own half of board (ranks 2..4 for White, ranks 7..5 for Black), and not `ROOTED`/`SILENCED`. Moves 2 empty squares straight forward (both intermediate and target squares must be empty; no capture; cannot reach promotion rank directly). |
+| `KNIGHT` | Assassin | `ShadowPinSkill` | 5 | Requires `currentPly >= 6`, caster not `SILENCED` (usable while `ROOTED`). Targets 1 enemy non-King piece at Knight L-jump offset that is not `SHIELDED`/`IMMUNE`. Applies `ROOTED` (4 plies). Knight does not move. |
+| `BISHOP` | Support | `PurifySkill` | 4 | Requires `currentPly >= 6`, caster not `SILENCED`. Targets self or 1 allied piece (including `King`) within Chebyshev distance <= 2. Removes `ROOTED` and `SILENCED`, then applies `IMMUNE` (4 plies). |
+| `ROOK` | Tank | `AegisFortifySkill` | 5 | Requires `currentPly >= 6`, caster not `SILENCED`. Self-target. Applies `SHIELDED` (2 plies) to self without moving. |
+| `QUEEN` | Mage | `FlickerNovaSkill` | 6 | Requires `currentPly >= 6`, caster not `ROOTED`/`SILENCED`. Teleports Queen to 1 empty square within Chebyshev distance <= 2 that does not directly put the enemy `King` in Check (may pass over pieces; no capture), then applies `SILENCED` (4 plies) to all enemy pieces within Chebyshev distance <= 1 of the landing square unless `SHIELDED`/`IMMUNE`. |
+| `KING` | Lord | `RoyalSanctuarySkill` | 1x match | Requires `currentPly >= 6`. Unstoppable (usable even while `SILENCED` if `chargesRemaining == 1`). King does not move (illegal while in Check because King remains in Check). Removes `ROOTED`/`SILENCED` and applies `IMMUNE` (4 plies) to King and all friendly pieces within Chebyshev distance <= 1. |
 
 ### 4.4 Standard Chess Rules Contract
 - Supported: 8x8 board, standard movement and capture geometry, Check, Checkmate (0 legal `GameAction`s while in Check), Castling (`!king.hasMoved && !rook.hasMoved && !rook.hasStatus(ROOTED)`, clear path, King not in Check and not crossing or landing on attacked squares), Auto-Promotion to `Queen` on final rank, Stalemate (0 legal `GameAction`s while not in Check), Insufficient Material (`K vs K`, `K+B vs K`, `K+N vs K`), and 50-Move Rule (100 consecutive plies with no capture and no `Pawn` movement).
