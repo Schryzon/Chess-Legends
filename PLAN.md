@@ -11,7 +11,7 @@ Tabel 1. Pembagian tanggung jawab dan kepemilikan direktori tim
 | Jalur | Penanggung Jawab | Direktori Milik | Ruang Lingkup Utama |
 |---|---|---|---|
 | Jalur 1 | `@Schryzon` (I Nyoman Widiyasa Jayananda) | `src/main/java/chesslegends/domain/` | Model papan dan bidak, `GameState.deepCopy()`, `RuleEngine`, 4 `StatusType`, 6 kelas `Skill`, `EloCalculator`, `AlphaBetaAi`, dan `BoardEvaluator`. |
-| Jalur 2 | `@MuhammadAkbar-Arthur` | `database/`, `src/main/java/chesslegends/infrastructure/dao/` | Skema 3NF MariaDB, `MariaDbConnectionFactory`, `PinHasher`, kelas entitas DTO, keempat pasang `Dao` dan `Jdbc*Dao`, serta `MatchPersistenceService`. |
+| Jalur 2 | `@MuhammadAkbar-Arthur` (Muhammad Akbar) | `database/`, `src/main/java/chesslegends/infrastructure/dao/` | Skema 3NF MariaDB, `MariaDbConnectionFactory`, `PinHasher`, kelas entitas DTO, keempat pasang `Dao` dan `Jdbc*Dao`, serta `MatchPersistenceService`. |
 | Jalur 3 | `@samarawards` (Samara Wardasadiya) | `src/main/java/chesslegends/app/`, `controller/`, `concurrency/`, `ui/`, `assets/` | Kelas `Main`, `GameController`, `MatchClockThread`, `AiWorkerThread`, `DbWorkerThread`, `MainFrame`, `BoardPanel`, panel skill/log, serta seluruh dialog Swing. |
 
 Untuk berkas tata kelola bersama (`README.md`, `PLAN.md`, `AGENTS.md`, `Chess_Legends_Brief_Blueprint.md`, dan `.github/CODEOWNERS`), perubahan akan dilakukan lewat koordinasi ketiga anggota agar kontrak arsitektur tetap sinkron. Selain itu, seluruh anggota wajib mematuhi konvensi Java standar (`PascalCase`, `camelCase`, `UPPER_SNAKE_CASE`, dan indentasi 4 spasi). Aturan gaya kode baku tersebut tidak dapat ditimpa oleh gaya pribadi satu orang.

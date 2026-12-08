@@ -29,7 +29,7 @@ This project **must be finished before December 14, 2026** (`2026-12-14 00:00 UT
 ### 0.3 Mandatory Ownership Enforcement (CODEOWNERS Gate)
 Work is strictly partitioned across three teammates in `.github/CODEOWNERS` and `PLAN.md`:
 - `@Schryzon` (I Nyoman Widiyasa Jayananda): `src/main/java/chesslegends/domain/**` (Domain models, rules, 6 signature skills, ELO calculator, Alpha-Beta AI).
-- `@MuhammadAkbar-Arthur`: `database/**` and `src/main/java/chesslegends/infrastructure/dao/**` (MariaDB 3NF DDL, JDBC connection factory, PIN hasher, entities, 4 DAOs, transactional persistence service).
+- `@MuhammadAkbar-Arthur` (Muhammad Akbar): `database/**` and `src/main/java/chesslegends/infrastructure/dao/**` (MariaDB 3NF DDL, JDBC connection factory, PIN hasher, entities, 4 DAOs, transactional persistence service).
 - `@samarawards` (Samara Wardasadiya): `src/main/java/chesslegends/app/**`, `controller/**`, `concurrency/**`, `ui/**`, and `assets/**` (Swing/AWT GUI, controller, 4-thread wiring, app bootstrap, branding assets).
 
 Before modifying or generating files in any owned directory:

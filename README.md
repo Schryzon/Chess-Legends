@@ -69,7 +69,7 @@ Tabel 2. Daftar tim pengembang dan kepemilikan modul (Asisten Pembimbing: `INYA`
 | GitHub | Nama | Jalur dan Kepemilikan Modul |
 |---|---|---|
 | [`@Schryzon`](https://github.com/Schryzon) | I Nyoman Widiyasa Jayananda | Jalur 1 (`src/main/java/chesslegends/domain/`): model papan dan bidak, `RuleEngine`, 6 `Skill`, `EloCalculator`, dan `AlphaBetaAi`. |
-| [`@MuhammadAkbar-Arthur`](https://github.com/MuhammadAkbar-Arthur) | Muhammad Akbar Arthur | Jalur 2 (`database/`, `src/main/java/chesslegends/infrastructure/dao/`): skema 3NF MariaDB, `PinHasher`, entitas DTO, keempat `Jdbc*Dao`, dan `MatchPersistenceService`. |
+| [`@MuhammadAkbar-Arthur`](https://github.com/MuhammadAkbar-Arthur) | Muhammad Akbar | Jalur 2 (`database/`, `src/main/java/chesslegends/infrastructure/dao/`): skema 3NF MariaDB, `PinHasher`, entitas DTO, keempat `Jdbc*Dao`, dan `MatchPersistenceService`. |
 | [`@samarawards`](https://github.com/samarawards) | Samara Wardasadiya | Jalur 3 (`app/`, `controller/`, `concurrency/`, `ui/`, `assets/`): antarmuka Swing/AWT, `GameController`, `MatchClockThread`, `AiWorkerThread`, `DbWorkerThread`, dan aset visual. |
 
 ## Persiapan Basis Data dan Menjalankan Proyek
