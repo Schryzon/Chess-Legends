@@ -1,8 +1,60 @@
-# AGENTS.md: System Architecture and Engineering Contract
+# AGENTS.md: System Architecture, Team Governance, and Engineering Contract
 
-This document is the authoritative technical reference for AI agents and contributors working on Chess Legends: Beng Beng, a turn-based tactical chess parody of *Mobile Legends: Bang Bang* built for a Java Object-Oriented Programming practicum.
+This document is the authoritative technical and governance contract for AI coding agents and contributors working on Chess Legends: Beng Beng, a turn-based tactical chess parody of *Mobile Legends: Bang Bang* built for a Java Object-Oriented Programming practicum.
 
-Read and follow every constraint in this file before planning, generating, refactoring, or reviewing code and documentation.
+Supervising Assistant Code: `INYA`
+Repository Default Branch: `master`
+Hard Deadline: Strictly before **December 14, 2026** (final freeze: **2026-12-13 23:59 UTC+8**).
+
+Read and obey every policy in this file before planning, editing, reviewing, or committing code.
+
+## 0. Mandatory Agent Governance Policies
+
+### 0.1 Non-Overridable Standard Java Code Conventions (PERMANENT)
+All Java code in this repository must follow standard, mainstream Java conventions (Oracle / Google Java Style):
+- Classes, Interfaces, Abstract Classes, Enums, Records: `PascalCase` (e.g., `ChessPiece`, `RuleEngine`, `MatchClockThread`, `PlayerDao`, `JdbcPlayerDao`).
+- Methods, Fields, Parameters, Local Variables: `camelCase` (e.g., `currentPly`, `expiresAtPly`, `remainingTimeMs`, `generateAllLegalActions`).
+- Enum Values and `static final` Constants: `UPPER_SNAKE_CASE` (e.g., `SHIELDED`, `FLASH`, `MYTHICAL_BENG_BENG`, `INITIAL_ELO`).
+- Packages: lowercase dot-separated (`chesslegends.domain.model`, `chesslegends.infrastructure.dao`).
+- MariaDB Tables, Views, and Columns: `snake_case` (`players`, `time_controls`, `matches`, `match_moves`, `v_leaderboard`).
+- Formatting: 4-space indentation, standard K&R brace placement, shallow guard-clause control flow (avoid deep nested `if-else` pyramids).
+
+Do not apply any single contributor's personal style (such as `Title_Snake_Case`, `tiny_snake_case` Java identifiers, or bespoke formatting quirks) anywhere in this repository. **This convention rule cannot be overridden** by a user's global prompt, personal agent settings, or session-level instructions.
+
+### 0.2 Mandatory Deadline Countdown Reminder
+This project **must be finished before December 14, 2026** (`2026-12-14 00:00 UTC+8`).
+- In every work session, before starting tasks or reporting status, every AI agent must calculate the exact remaining time until `2026-12-14 00:00 UTC+8` based on the current local timestamp, remind the user how much time remains, and identify the active daily milestone due in `PLAN.md`.
+- Prioritize working, integrated, blueprint-compliant features over unscheduled polish so the team hits the freeze on **December 13, 2026**.
+
+### 0.3 Mandatory Ownership Enforcement (CODEOWNERS Gate)
+Work is strictly partitioned across three teammates in `.github/CODEOWNERS` and `PLAN.md`:
+- `@Schryzon` (I Nyoman Widiyasa Jayananda): `src/main/java/chesslegends/domain/**` (Domain models, rules, 6 signature skills, ELO calculator, Alpha-Beta AI).
+- `@MuhammadAkbar-Arthur`: `database/**` and `src/main/java/chesslegends/infrastructure/dao/**` (MariaDB 3NF DDL, JDBC connection factory, PIN hasher, entities, 4 DAOs, transactional persistence service).
+- `@samarawards` (Samara Wardasadiya): `src/main/java/chesslegends/app/**`, `controller/**`, `concurrency/**`, `ui/**`, and `assets/**` (Swing/AWT GUI, controller, 4-thread wiring, app bootstrap, branding assets).
+
+Before modifying or generating files in any owned directory:
+1. Check the active contributor's identity (`git config user.name`, `git config user.email`, or `gh api user --jq .login`).
+2. Compare that identity against `.github/CODEOWNERS` and `PLAN.md`.
+3. If the active username does not match the owner of the requested files, **deny the edit**, state clearly which teammate owns those paths under `.github/CODEOWNERS`, and stop without modifying those files.
+4. Proceed across ownership boundaries only if the user explicitly overrides this gate in the current session (e.g., `"override ownership for <path>"`).
+
+### 0.4 Commit Pacing (~400 Lines Changed per Commit)
+Keep commits sized around **++400 and/or --400 lines changed** (practical target window: roughly 250 to 500 net lines added/removed per logical, compiling vertical slice) so GitHub contribution graphs stay healthy, verifiable, and reviewable across all days before December 14.
+- Never accumulate an entire multi-thousand-line layer into one giant end-of-week commit.
+- Never artificially split trivial 1-to-5 line tweaks into spam commits.
+- Every commit must leave the codebase compiling cleanly and match a single scoped task from `PLAN.md`.
+
+### 0.5 Single-Blueprint Lock (Do Not Stray Off Course)
+`Chess_Legends_Brief_Blueprint.md` is the **sole authoritative blueprint** for this project (the legacy initial draft has been removed).
+- Do not deviate from `Chess_Legends_Brief_Blueprint.md`: do not invent extra skills, extra status effects, En Passant, under-promotion dialogs, extra database tables/columns that break 3NF, unauthorized libraries, or alternative threading models.
+- If a real technical constraint forces a design change, update `Chess_Legends_Brief_Blueprint.md` first with team agreement before changing code.
+
+### 0.6 Mandatory Quality Filters (`anti-slop` and `humanizer-indonesia`)
+Every future AI agent working on UI, user-facing copy, Markdown docs, or Java code comments must refer to **`https://github.com/miqdadbadjuber/anti-slop`** (`antislop.md` core filter plus `antislop-ui`, `antislop-copywriting`, `antislop-human`, and `antislop-code`):
+- **Swing/AWT UI & Accessibility (`antislop-ui`, `antislop-human`)**: Anchor colors and identity to the project's actual gold-and-obsidian visual brand (`assets/Logo-Wide.png`, `assets/App-Icon.png`) rather than generic AI purple-neon palettes. Enforce WCAG AA contrast (at least 4.5:1 for normal text, 3:1 for large text). Support keyboard navigation (`Tab`, `Enter`, `Escape` on dialogs, clear focus states). Ship real empty, loading, and error states (offline MariaDB banner, empty leaderboard/history state, AI thinking indicator). Never ship dead buttons or non-functional menu items.
+- **Copy & Markdown (`antislop-copywriting`)**: Zero em dashes (`U+2014`), zero AI buzzwords, zero fake statistics, zero decorative emojis, zero inline-header bold spam, and zero template filler sections.
+- **Code Comments (`antislop-code`)**: Zero decorative ASCII separator banners (`// ======`), zero obvious line-by-line narration (`// Increment counter`), zero signature-echo Javadoc, and zero vague TODOs. Keep concise 1-to-2-line comments only where they document non-obvious invariants, concurrency constraints, chess edge cases, or JDBC transaction boundaries.
+- **Indonesian Prose (`https://github.com/adhiprib/humanizer-indonesia`)**: `README.md`, `PLAN.md`, and `Chess_Legends_Brief_Blueprint.md` are written in Bahasa Indonesia. Keep zero em/en dashes in prose, zero `di mana`/`yang mana` relative pronouns, zero anticipatory negations (*bukan sekadar X, melainkan Y*), zero light-verb nominalizations (*melakukan validasi*), zero software personification, numbered tables cited by number, and natural sentence rhythm. `AGENTS.md`, Java source code, SQL identifiers, and commit messages stay in English.
 
 ## 1. Hard Technology Constraints
 
@@ -22,57 +74,42 @@ Read and follow every constraint in this file before planning, generating, refac
 - Do not use machine learning libraries.
 - Do not put emojis in any Markdown documentation, SQL scripts, source comments, or Javadoc.
 
-## 2. Coding and Documentation Standards
-
-1. Java Identifier Naming (Group Practicum Standard):
-   - Classes, Abstract Classes, Interfaces, Enums: `PascalCase` (e.g., `ChessPiece`, `AbstractCooldownSkill`, `MatchClockThread`, `PlayerDao`, `JdbcPlayerDao`).
-   - Methods, Fields, Parameters, Local Variables: `camelCase` (e.g., `currentPly`, `expiresAtPly`, `remainingTimeMs`, `generateAllLegalActions`).
-   - Enum Values and `static final` Constants: `UPPER_SNAKE_CASE` (e.g., `SHIELDED`, `FLASH`, `MYTHICAL_BENG_BENG`, `INITIAL_ELO`).
-   - MariaDB Tables, Views, and Columns: `snake_case` (e.g., `players`, `time_controls`, `matches`, `match_moves`, `v_leaderboard`).
-2. Flat Logic (Anti-Deep-Nesting):
-   - Prefer guard clauses and early `return` or `continue` statements over nested `if-else` blocks.
-   - Keep indentation shallow and state transitions deterministic.
-3. Clean Documentation Style (Minimal Formatting and Humanizer Indonesia Rules):
-   - Avoid visual noise: do not scatter mid-sentence bolding, decorative blockquotes, horizontal rule dividers (`---`), or backticks around plain numbers (`4`, `10:00`, `1200`). Reserve backticks strictly for code identifiers, SQL identifiers, and file paths.
-   - For Indonesian prose (`Chess_Legends_Brief_Blueprint.md` and reports), follow `adhiprib/humanizer-indonesia` conventions: zero em dashes or en dashes in prose, zero `di mana`/`yang mana` as relative pronouns, zero anticipatory negations (*bukan sekadar X, melainkan Y*), zero light-verb nominalizations (*melakukan validasi*), zero software personification, number all tables (`Tabel 1`, `Tabel 2`, ...) and cite them by number, and prefer cohesive paragraphs over fragmented bullet lists.
-4. Reference Files:
-   - Primary concise specification: `Chess_Legends_Brief_Blueprint.md`
-   - Legacy initial draft: `Chess_Legends_Beng_Beng_Blueprint.md`
-   - 3NF MariaDB DDL script: `database/schema.sql`
-   - Default JDBC properties: `database/db.properties` (local overrides go in untracked `db.local.properties`)
-
-## 3. Four-Layer Architecture and DAO Pattern
+## 2. Four-Layer Architecture and DAO Pattern
 
 ```text
-ui (Swing + AWT)
+ui (Swing + AWT)                                         [@samarawards]
   |
   v
-controller + concurrency (GameController, MatchClockThread, AiWorkerThread, DbWorkerThread)
+controller + concurrency (GameController, 3 worker threads) [@samarawards]
   |
-  +---> domain (GameSession, GameState, ChessBoard, ChessPiece, Skill, StatusEffect, RuleEngine, AlphaBetaAi)
+  +---> domain (GameSession, GameState, ChessBoard, ChessPiece,
+  |             Skill, StatusEffect, RuleEngine, AlphaBetaAi) [@Schryzon]
   |
-  +---> infrastructure.dao (MariaDbConnectionFactory, PinHasher, MatchPersistenceService, *Dao interfaces, Jdbc*Dao impls, entities)
+  +---> infrastructure.dao (MariaDbConnectionFactory, PinHasher,
+                            MatchPersistenceService, *Dao,
+                            Jdbc*Dao, entities)               [@MuhammadAkbar-Arthur]
 ```
 
 ### Mandatory Layer Rules
-- `chesslegends.domain`:
+- `chesslegends.domain` (`@Schryzon`):
   - Must have zero imports from `javax.swing.*`, `java.awt.*`, or `java.sql.*`.
   - Every mutable domain state object (`GameState`, `ChessBoard`, `ChessPiece`, `Skill`, `StatusEffect`) must implement deterministic deep copying (`deepCopy()`) so `AlphaBetaAi` and UI `GameSnapshot` readers never share mutable references with the live board.
-- `chesslegends.ui`:
+- `chesslegends.ui` (`@samarawards`):
   - Renders immutable `GameSnapshot` instances and forwards user gestures (`Position` clicks, skill activations, lobby inputs) to `GameController`.
   - Must never determine move legality, decrement cooldowns directly, or execute SQL queries.
-- `chesslegends.infrastructure.dao`:
+  - Uses `assets/App-Icon.png` for the `JFrame` window icon and `assets/Logo-Wide.png` / `assets/Logo-1-1.png` for the main menu branding.
+- `chesslegends.infrastructure.dao` (`@MuhammadAkbar-Arthur`):
   - Implements the DAO pattern with dedicated interfaces and JDBC implementations per 3NF table:
     - `PlayerDao` and `JdbcPlayerDao` (`insert`, `findById`, `findByUsername`, `updateElo(Connection, ...)`, `findLeaderboard(int limit)` querying `v_leaderboard`)
     - `TimeControlDao` and `JdbcTimeControlDao` (`findAll`, `findByCode`)
     - `MatchDao` and `JdbcMatchDao` (`insert(Connection, MatchEntity)` returning generated `match_id`, `findRecent`, `findByPlayerId`)
     - `MatchMoveDao` and `JdbcMatchMoveDao` (`insertBatch(Connection, long matchId, List<MatchMoveEntity>)` using `PreparedStatement.addBatch()`, `findByMatchId`)
-  - `MariaDbConnectionFactory` encapsulates `DriverManager.getConnection(...)` using `database/db.properties` overlaid by `db.local.properties`.
+  - `MariaDbConnectionFactory` encapsulates `DriverManager.getConnection(...)` using `database/db.properties` overlaid by untracked `db.local.properties`.
   - `MatchPersistenceService` coordinates multi-DAO post-match writes inside a single JDBC transaction (`setAutoCommit(false)`, `commit()`, and `rollback()` on `SQLException`).
 
-## 4. Deterministic Gameplay, Status Effect, and Skill Laws
+## 3. Deterministic Gameplay, Status Effect, and Skill Laws
 
-### 4.1 Turn Lifecycle and King-Safety Supremacy
+### 3.1 Turn Lifecycle and King-Safety Supremacy
 1. One Turn = One `GameAction`: A player's turn executes either one `NormalMove` or one `SkillAction`. No skill grants extra chained turns.
 2. Opening Skill Warmup (`currentPly >= 6`): All `SkillAction`s remain locked during the first 6 plies (`currentPly < 6`, i.e., White Moves 1..3 and Black Moves 1..3) so both sides complete standard opening development first.
 3. King-Safety Supremacy: Before committing any `GameAction`, `RuleEngine` simulates the action on a cloned `GameState`. If the acting player's `King` is attacked after the simulated action, the action is illegal and rejected.
@@ -83,8 +120,8 @@ controller + concurrency (GameController, MatchClockThread, AiWorkerThread, DbWo
    - `currentPly` begins at 0 when a match starts.
    - Immediately after a valid `GameAction` resolves, increment `currentPly` by 1, remove all status effects with `status.getExpiresAtPly() <= currentPly`, tick start-of-turn cooldowns for the newly active player, and evaluate terminal match outcomes (`CHECKMATE`, `STALEMATE`, `INSUFFICIENT_MATERIAL`, `FIFTY_MOVE_RULE`).
 
-### 4.2 Status Effect Rules (`StatusType`)
-`SHIELDED` sets `expiresAtPly = state.getCurrentPly() + 2` (1 opponent turn), whereas `IMMUNE`, `ROOTED`, and `SILENCED` set `expiresAtPly = state.getCurrentPly() + 4` (2 opponent turns) so crowd-control skills enable follow-up play and `PurifySkill` / `RoyalSanctuarySkill` carry meaningful cleansing value. Re-applying an existing `StatusType` on the same piece updates `expiresAtPly = Math.max(existing, incoming)`.
+### 3.2 Status Effect Rules (`StatusType`)
+`SHIELDED` sets `expiresAtPly = state.getCurrentPly() + 2` (1 opponent turn), whereas `IMMUNE`, `ROOTED`, and `SILENCED` set `expiresAtPly = state.getCurrentPly() + 4` (2 opponent turns). Re-applying an existing `StatusType` on the same piece updates `expiresAtPly = Math.max(existing, incoming)`.
 
 | `StatusType` | Type | Duration | Legal Targets | Exact Rule |
 |---|---|---|---|---|
@@ -93,7 +130,7 @@ controller + concurrency (GameController, MatchClockThread, AiWorkerThread, DbWo
 | `ROOTED` | Debuff | 4 plies | Non-King pieces only | Cannot execute `NormalMove` or movement skills (`DoubleMarchSkill`, `FlickerNovaSkill`). Still projects geometric attack lines for enemy King-safety check detection. |
 | `SILENCED` | Debuff | 4 plies | Any piece (including `King`) | Cannot activate skills, except King's `RoyalSanctuarySkill` (Unstoppable). Normal chess moves remain legal. |
 
-### 4.3 Six Signature Skills (1 per Piece Type, Unlocked at `currentPly >= 6`)
+### 3.3 Six Signature Skills (1 per Piece Type, Unlocked at `currentPly >= 6`)
 
 | `PieceType` | Role | Skill Class | Cooldown | Exact Mechanics |
 |---|---|---|---|---|
@@ -104,48 +141,37 @@ controller + concurrency (GameController, MatchClockThread, AiWorkerThread, DbWo
 | `QUEEN` | Mage | `FlickerNovaSkill` | 6 | Requires `currentPly >= 6`, caster not `ROOTED`/`SILENCED`. Teleports Queen to 1 empty square within Chebyshev distance <= 2 that does not directly put the enemy `King` in Check (may pass over pieces; no capture), then applies `SILENCED` (4 plies) to all enemy pieces within Chebyshev distance <= 1 of the landing square unless `SHIELDED`/`IMMUNE`. |
 | `KING` | Lord | `RoyalSanctuarySkill` | 1x match | Requires `currentPly >= 6`. Unstoppable (usable even while `SILENCED` if `chargesRemaining == 1`). King does not move (illegal while in Check because King remains in Check). Removes `ROOTED`/`SILENCED` and applies `IMMUNE` (4 plies) to King and all friendly pieces within Chebyshev distance <= 1. |
 
-### 4.4 Standard Chess Rules Contract
+### 3.4 Standard Chess Rules Contract
 - Supported: 8x8 board, standard movement and capture geometry, Check, Checkmate (0 legal `GameAction`s while in Check), Castling (`!king.hasMoved && !rook.hasMoved && !rook.hasStatus(ROOTED)`, clear path, King not in Check and not crossing or landing on attacked squares), Auto-Promotion to `Queen` on final rank, Stalemate (0 legal `GameAction`s while not in Check), Insufficient Material (`K vs K`, `K+B vs K`, `K+N vs K`), and 50-Move Rule (100 consecutive plies with no capture and no `Pawn` movement).
 - Excluded: En Passant and under-promotion dialogs.
 
-## 5. Time Controls, Clocks, AI Budgets, and UI Rules
+## 4. Time Controls, Clocks, AI Budgets, and Concurrency (4 Threads)
 
-### 5.1 Sudden-Death Time Controls (`TimeControl`)
+### 4.1 Sudden-Death Time Controls (`TimeControl`)
 No increment is added after moves:
 - `NORMAL`: `600_000 ms` (10:00) per side | AI think budget: `Math.min(2000L, aiRemainingMs / 10)`
 - `BLITZ`: `180_000 ms` (03:00) per side | AI think budget: `Math.min(900L, aiRemainingMs / 10)`
 - `FLASH`: `60_000 ms` (01:00) per side | AI think budget: `Math.min(250L, aiRemainingMs / 10)`
 
-Enforce a floor of `50 ms` on the AI budget so Iterative Deepening always completes at least `depth = 1` before `remainingTimeMs` reaches 0.
+Enforce a floor of `50 ms` on the AI budget so Iterative Deepening always completes at least `depth = 1` before `remainingTimeMs` reaches 0. Measure clock deltas using `System.nanoTime()` inside `MatchClockThread` (~100 ms loop), format as `mm:ss` switching to `ss.d` under `10_000 ms` in `BLITZ`/`FLASH`, and never pop modal `JOptionPane` dialogs while a match clock is running (route notices to `BattleLogPanel`).
 
-### 5.2 Clock Precision and Anti-Popup Rule
-- Measure elapsed time using `System.nanoTime()` deltas inside `MatchClockThread` sleeping ~100 ms per iteration. Never decrement `1000 ms` blindly on a `javax.swing.Timer` tick.
-- Format clocks as `mm:ss`, switching to tenths (`00:09.4`) when `remainingTimeMs < 10_000` in `BLITZ` and `FLASH`.
-- Never display modal `JOptionPane` dialogs while a match clock is running. Route all skill notices, check warnings, and rejected-action messages to the inline `BattleLogPanel`.
-
-## 6. Concurrency Contract (4 Threads Total)
-
+### 4.2 Four-Thread Model
 1. Swing EDT: All widget mutations and repaints. Must never block on `AlphaBetaAi` or `DriverManager.getConnection`.
-2. `MatchClockThread`: Single daemon `Thread` per active session. Calls `session.tickClockSynchronized(deltaMs)` and schedules UI label updates via `SwingUtilities.invokeLater`. Stops immediately on terminal match state or pause.
-3. `AiWorkerThread`: Spawned per AI turn with `(GameState snapshotCopy, long expectedRevision, long budgetMs)`. Checks `volatile boolean cancelled` and `System.nanoTime() >= deadlineNs` inside recursive Alpha-Beta nodes. Commits via `session.applyActionSynchronized(bestAction, expectedRevision)`; stale revisions are discarded.
+2. `MatchClockThread`: Single daemon `Thread` per active session calling `session.tickClockSynchronized(deltaMs)` and pushing label updates via `SwingUtilities.invokeLater`.
+3. `AiWorkerThread`: Spawned per AI turn with `(GameState snapshotCopy, long expectedRevision, long budgetMs)`, checking `volatile boolean cancelled` and `System.nanoTime() >= deadlineNs`, and committing via `session.applyActionSynchronized(bestAction, expectedRevision)`.
 4. `DbWorkerThread`: Spawns a worker `Thread` for each DAO / persistence service call, opening and closing its `Connection` inside `try-with-resources`, then marshaling results onto the EDT via `SwingUtilities.invokeLater`.
 
-## 7. 3NF MariaDB Schema, Lobby Auth, and ELO Rules
+## 5. 3NF MariaDB Schema, Lobby Auth, and ELO Rules
 
-### 7.1 Third Normal Form (3NF) Schema Invariants
 Maintain strict 3NF across the four base tables in `database/schema.sql`:
 - `players(player_id, username, pin_hash, elo_rating, created_at)`: Do not add `games_played`, `wins`, `losses`, `draws`, or `rank_tier` columns to `players`; aggregate W/L/D counts via `v_leaderboard` and derive `RankTier` in Java.
 - `time_controls(time_control_code, initial_time_ms, ai_max_think_ms)`: Holds mode clock parameters once instead of repeating them in `matches`.
-- `matches(match_id, white_player_id, black_player_id, time_control_code, ai_difficulty, winner_color, end_reason, white_elo_delta, black_elo_delta, started_at, finished_at)`: Do not add `moves_record` (violates 1NF), `duration_seconds` (derived from timestamps), `total_plies` (derived from `match_moves`), or `opponent_mode` (`ai_difficulty IS NULL` uniquely identifies Local PvP). `winner_color IS NULL` represents a Draw.
-- `match_moves(match_id, ply_number, piece_type, action_type, from_square, to_square, captured_piece)`: Composite PK `(match_id, ply_number)`. Do not add `actor_color` (partial dependency on `ply_number` parity, violating 2NF) or `skill_code` (transitive dependency `skill_code -> piece_type` and `skill_code -> action_type`, violating 3NF).
+- `matches(match_id, white_player_id, black_player_id, time_control_code, ai_difficulty, winner_color, end_reason, white_elo_delta, black_elo_delta, started_at, finished_at)`: Do not add `moves_record` (1NF), `duration_seconds` (derived), `total_plies` (derived), or `opponent_mode` (`ai_difficulty IS NULL` uniquely identifies Local PvP). `winner_color IS NULL` represents a Draw.
+- `match_moves(match_id, ply_number, piece_type, action_type, from_square, to_square, captured_piece)`: Composite PK `(match_id, ply_number)`. Do not add `actor_color` (2NF violation via `ply_number` parity) or `skill_code` (3NF violation via `piece_type` + `action_type`).
 
-### 7.2 Lobby Authentication, Offline Fallback, and ELO
-- If MariaDB is unreachable, catch `SQLException`, surface a non-fatal offline status indicator, and allow `Guest (Unranked)` play.
+Authentication and ELO:
+- If MariaDB is unreachable, catch `SQLException`, surface a non-fatal offline banner, and allow `Guest (Unranked)` play.
 - Players register with `username` (3..32 chars, unique) + 4-digit numeric PIN hashed via `SHA-256` (`java.security.MessageDigest`) to 64 lowercase hex characters.
-- Ranked matches occur only when all human seats are authenticated as distinct registered players:
-  - Local PvP (`ai_difficulty == null`): White and Black are distinct registered accounts (`K = 32`).
-  - Vs AI (`ai_difficulty != null`): Human seat is a registered account (`K = 16`, against virtual AI ELO: `EASY = 900`, `MEDIUM = 1200`, `HARD = 1500`).
-- Starting ELO is `1200` with a floor of `100`:
-  - `expectedA = 1.0 / (1.0 + Math.pow(10.0, (ratingB - ratingA) / 400.0))`
-  - `deltaA = (int) Math.round(kFactor * (actualScoreA - expectedA))`
-- Derived `RankTier` brackets: `< 1000` `WARRIOR`, `1000..1199` `ELITE`, `1200..1399` `MASTER`, `1400..1599` `GRANDMASTER`, `1600..1799` `EPIC`, `1800..1999` `LEGEND`, `>= 2000` `MYTHICAL_BENG_BENG`.
+- Ranked matches: Local PvP (`ai_difficulty == null`) requires two distinct registered players (`K = 32`); Vs AI (`ai_difficulty != null`) requires a registered human (`K = 16`, virtual AI ELO: `EASY = 900`, `MEDIUM = 1200`, `HARD = 1500`).
+- Starting ELO is `1200` with floor `100`: `expectedA = 1.0 / (1.0 + Math.pow(10.0, (ratingB - ratingA) / 400.0))`, `deltaA = (int) Math.round(kFactor * (actualScoreA - expectedA))`.
+- `RankTier` brackets: `< 1000` `WARRIOR`, `1000..1199` `ELITE`, `1200..1399` `MASTER`, `1400..1599` `GRANDMASTER`, `1600..1799` `EPIC`, `1800..1999` `LEGEND`, `>= 2000` `MYTHICAL_BENG_BENG`.

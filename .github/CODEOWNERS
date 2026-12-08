@@ -1,0 +1,24 @@
+# Chess Legends: Beng Beng - Code Ownership Matrix
+# Supervising Assistant Code: INYA
+# Default branch: master
+
+# Track 1: Domain Engine, Rules, Signature Skills, ELO, and Alpha-Beta AI
+/src/main/java/chesslegends/domain/ @Schryzon
+
+# Track 2: MariaDB 3NF Schema, JDBC Config, Entities, DAOs, and Persistence Service
+/database/ @MuhammadAkbar-Arthur
+/src/main/java/chesslegends/infrastructure/dao/ @MuhammadAkbar-Arthur
+
+# Track 3: Swing/AWT Presentation Layer, Controller, Core Threads, App Bootstrap, and Assets
+/src/main/java/chesslegends/app/ @samarawards
+/src/main/java/chesslegends/controller/ @samarawards
+/src/main/java/chesslegends/concurrency/ @samarawards
+/src/main/java/chesslegends/ui/ @samarawards
+/assets/ @samarawards
+
+# Shared Architecture Contracts and Governance Docs
+/Chess_Legends_Brief_Blueprint.md @Schryzon @MuhammadAkbar-Arthur @samarawards
+/README.md @Schryzon @MuhammadAkbar-Arthur @samarawards
+/PLAN.md @Schryzon @MuhammadAkbar-Arthur @samarawards
+/AGENTS.md @Schryzon @MuhammadAkbar-Arthur @samarawards
+/.github/CODEOWNERS @Schryzon @MuhammadAkbar-Arthur @samarawards
