@@ -5,6 +5,7 @@ import chesslegends.domain.model.Position;
 import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
+import chesslegends.domain.skills.impl.FlickerNovaSkill;
 import java.util.List;
 
 public final class Queen extends ChessPiece {
@@ -15,7 +16,7 @@ public final class Queen extends ChessPiece {
     };
 
     public Queen(String pieceId, PlayerColor owner, Position position) {
-        super(pieceId, owner, position);
+        super(pieceId, owner, position, new FlickerNovaSkill());
     }
 
     @Override

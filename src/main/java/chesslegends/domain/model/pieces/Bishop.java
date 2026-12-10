@@ -5,6 +5,7 @@ import chesslegends.domain.model.Position;
 import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
+import chesslegends.domain.skills.impl.PurifySkill;
 import java.util.List;
 
 public final class Bishop extends ChessPiece {
@@ -13,7 +14,7 @@ public final class Bishop extends ChessPiece {
     };
 
     public Bishop(String pieceId, PlayerColor owner, Position position) {
-        super(pieceId, owner, position);
+        super(pieceId, owner, position, new PurifySkill());
     }
 
     @Override

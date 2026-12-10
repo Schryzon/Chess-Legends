@@ -5,13 +5,14 @@ import chesslegends.domain.model.Position;
 import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
+import chesslegends.domain.skills.impl.DoubleMarchSkill;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public final class Pawn extends ChessPiece {
     public Pawn(String pieceId, PlayerColor owner, Position position) {
-        super(pieceId, owner, position);
+        super(pieceId, owner, position, new DoubleMarchSkill());
     }
 
     @Override

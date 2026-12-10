@@ -7,6 +7,7 @@ import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.enums.StatusType;
+import chesslegends.domain.skills.Skill;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,12 +18,14 @@ public abstract class ChessPiece {
     protected final PlayerColor owner;
     protected Position position;
     protected boolean hasMoved;
+    protected Skill signatureSkill;
     protected final List<StatusEffect> statuses = new ArrayList<>();
 
-    protected ChessPiece(String pieceId, PlayerColor owner, Position position) {
+    protected ChessPiece(String pieceId, PlayerColor owner, Position position, Skill signatureSkill) {
         this.pieceId = Objects.requireNonNull(pieceId, "pieceId must not be null");
         this.owner = Objects.requireNonNull(owner, "owner must not be null");
         this.position = Objects.requireNonNull(position, "position must not be null");
+        this.signatureSkill = Objects.requireNonNull(signatureSkill, "signatureSkill must not be null");
     }
 
     public abstract PieceType getPieceType();
@@ -64,6 +67,16 @@ public abstract class ChessPiece {
 
     public int getMaterialValue() {
         return getPieceType().getMaterialValue();
+    }
+
+    public Skill getSignatureSkill() {
+        return signatureSkill;
+    }
+
+    public void tickSkillCooldownOnTurnStart() {
+        if (signatureSkill != null) {
+            signatureSkill.tickOnOwnerTurnStart();
+        }
     }
 
     public List<StatusEffect> getStatuses() {
@@ -179,6 +192,7 @@ public abstract class ChessPiece {
 
     protected void copyBaseStateTo(ChessPiece targetCopy) {
         targetCopy.hasMoved = this.hasMoved;
+        targetCopy.signatureSkill = this.signatureSkill.deepCopy();
         for (StatusEffect effect : this.statuses) {
             targetCopy.statuses.add(effect.deepCopy());
         }

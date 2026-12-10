@@ -7,6 +7,7 @@ import chesslegends.domain.model.RecordedMove;
 import chesslegends.domain.model.StatusEffect;
 import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.actions.NormalMove;
+import chesslegends.domain.model.actions.SkillAction;
 import chesslegends.domain.model.enums.EndReason;
 import chesslegends.domain.model.enums.MatchStatus;
 import chesslegends.domain.model.enums.PieceType;
@@ -14,6 +15,7 @@ import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.pieces.ChessPiece;
 import chesslegends.domain.model.pieces.King;
 import chesslegends.domain.model.pieces.Queen;
+import chesslegends.domain.skills.Skill;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -68,6 +70,7 @@ public final class RuleEngine {
         if (piece.getPieceType() == PieceType.KING) {
             addCastlingMoves(state.getBoard(), (King) piece, candidates);
         }
+        addSkillActions(state, piece, candidates);
 
         List<GameAction> legal = new ArrayList<>();
         for (GameAction candidate : candidates) {
@@ -109,11 +112,13 @@ public final class RuleEngine {
                 action.getTo().toAlgebraic(),
                 capturedType));
 
+        String actionSummary = formatActionSummary(state, action, capturedType);
         state.advancePly();
         sweepExpiredStatuses(state);
         state.switchActiveColor();
+        tickCooldownsForActivePlayer(state);
 
-        state.setLastEventSummary(formatActionSummary(action, capturedType));
+        state.setLastEventSummary(actionSummary);
         evaluateTerminalState(state);
         state.incrementRevision();
         return true;
@@ -146,7 +151,43 @@ public final class RuleEngine {
         if (action instanceof NormalMove move) {
             return executeNormalMove(state.getBoard(), move);
         }
-        throw new UnsupportedOperationException("Skill execution lands in Day 3: " + action);
+        if (action instanceof SkillAction skillAction) {
+            executeSkillAction(state, skillAction);
+            return null;
+        }
+        throw new IllegalArgumentException("Unsupported GameAction: " + action);
+    }
+
+    private void executeSkillAction(GameState state, SkillAction skillAction) {
+        ChessPiece caster = state.getBoard().getPiece(skillAction.casterPosition());
+        if (caster == null) {
+            throw new IllegalStateException("No caster at " + skillAction.casterPosition().toAlgebraic());
+        }
+        Skill skill = caster.getSignatureSkill();
+        if (skill == null) {
+            throw new IllegalStateException("Piece has no signature skill: " + caster.getPieceType());
+        }
+        skill.applyEffect(state, caster, skillAction.targetPosition());
+    }
+
+    private void addSkillActions(GameState state, ChessPiece piece, List<GameAction> candidates) {
+        Skill skill = piece.getSignatureSkill();
+        if (skill == null || !skill.canActivate(state, piece)) {
+            return;
+        }
+        for (Position target : skill.getLegalTargets(state, piece)) {
+            candidates.add(new SkillAction(
+                    piece.getOwner(),
+                    piece.getPosition(),
+                    target,
+                    piece.getPieceType()));
+        }
+    }
+
+    private void tickCooldownsForActivePlayer(GameState state) {
+        for (ChessPiece piece : state.getBoard().getPieces(state.getActiveColor())) {
+            piece.tickSkillCooldownOnTurnStart();
+        }
     }
 
     private PieceType executeNormalMove(ChessBoard board, NormalMove move) {
@@ -255,7 +296,23 @@ public final class RuleEngine {
         }
     }
 
-    private String formatActionSummary(GameAction action, PieceType capturedType) {
+    private String formatActionSummary(GameState state, GameAction action, PieceType capturedType) {
+        if (action instanceof SkillAction skillAction) {
+            ChessPiece caster = state.getBoard().getPiece(skillAction.targetPosition());
+            if (caster == null || caster.getPieceType() != skillAction.casterPieceType()) {
+                caster = state.getBoard().getPiece(skillAction.casterPosition());
+            }
+            String skillName = (caster != null && caster.getSignatureSkill() != null)
+                    ? caster.getSignatureSkill().getName()
+                    : "Skill";
+            if (skillAction.casterPosition().equals(skillAction.targetPosition())) {
+                return skillAction.actorColor() + " " + skillAction.casterPieceType()
+                        + " cast " + skillName + " at " + skillAction.casterPosition().toAlgebraic();
+            }
+            return skillAction.actorColor() + " " + skillAction.casterPieceType()
+                    + " cast " + skillName + " (" + skillAction.casterPosition().toAlgebraic()
+                    + " -> " + skillAction.targetPosition().toAlgebraic() + ")";
+        }
         if (action instanceof NormalMove move && move.castling()) {
             String side = move.to().col() == 6 ? "O-O" : "O-O-O";
             return action.getActorColor() + " castled " + side;

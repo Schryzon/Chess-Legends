@@ -5,6 +5,7 @@ import chesslegends.domain.model.Position;
 import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
+import chesslegends.domain.skills.impl.RoyalSanctuarySkill;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,7 +17,7 @@ public final class King extends ChessPiece {
     };
 
     public King(String pieceId, PlayerColor owner, Position position) {
-        super(pieceId, owner, position);
+        super(pieceId, owner, position, new RoyalSanctuarySkill());
     }
 
     @Override
