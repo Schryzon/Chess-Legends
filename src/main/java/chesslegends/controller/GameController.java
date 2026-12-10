@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -430,7 +431,9 @@ public final class GameController {
         GameState stateCopy = currentSession.getStateCopySynchronized();
         long expectedRevision = stateCopy.getRevision();
         TimeControl timeControl = stateCopy.getTimeControl();
-        long budgetMs = timeControl.computeAiBudgetMs(stateCopy.getBlackTimeMs());
+        long aiRemainingMs = stateCopy.getBlackTimeMs();
+        long budgetMs = timeControl.computeAiBudgetMs(aiRemainingMs);
+        long minThinkMs = computeNaturalAiDelayMs(timeControl, liveAiDifficulty, aiRemainingMs, budgetMs);
 
         if (listener != null) {
             listener.onAiThinkingChanged(true);
@@ -441,6 +444,7 @@ public final class GameController {
                 stateCopy,
                 expectedRevision,
                 budgetMs,
+                minThinkMs,
                 aiSolver,
                 this::handlePostActionOnEdt,
                 () -> {
@@ -449,6 +453,47 @@ public final class GameController {
                     }
                 });
         aiWorkerThread.start();
+    }
+
+    private static long computeNaturalAiDelayMs(
+            TimeControl timeControl,
+            AiDifficulty difficulty,
+            long aiRemainingMs,
+            long budgetMs) {
+        AiDifficulty level = difficulty == null ? AiDifficulty.MEDIUM : difficulty;
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        long rawDelay = switch (timeControl) {
+            case NORMAL -> {
+                if (aiRemainingMs < 15_000L) {
+                    yield 0L;
+                }
+                long base = switch (level) {
+                    case EASY -> rng.nextLong(850L, 1250L);
+                    case MEDIUM -> rng.nextLong(1150L, 1650L);
+                    case HARD -> rng.nextLong(1400L, 1950L);
+                };
+                yield Math.min(base, aiRemainingMs / 12L);
+            }
+            case BLITZ -> {
+                if (aiRemainingMs < 10_000L) {
+                    yield 0L;
+                }
+                long base = switch (level) {
+                    case EASY -> rng.nextLong(450L, 680L);
+                    case MEDIUM -> rng.nextLong(580L, 840L);
+                    case HARD -> rng.nextLong(700L, 890L);
+                };
+                yield Math.min(base, aiRemainingMs / 15L);
+            }
+            case FLASH -> {
+                if (aiRemainingMs < 8_000L) {
+                    yield 0L;
+                }
+                long base = rng.nextLong(160L, 240L);
+                yield Math.min(base, aiRemainingMs / 20L);
+            }
+        };
+        return Math.max(0L, Math.min(rawDelay, budgetMs));
     }
 
     private void handleClockTickOnEdt(GameSnapshot snapshot) {
