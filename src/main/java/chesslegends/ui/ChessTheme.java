@@ -16,23 +16,26 @@ import javax.swing.border.Border;
 
 public final class ChessTheme {
 
-    public static final Color BG_WINDOW = new Color(13, 15, 20);
-    public static final Color BG_SURFACE = new Color(21, 25, 34);
-    public static final Color BG_ELEVATED = new Color(31, 37, 50);
-    public static final Color BORDER_SUBTLE = new Color(54, 63, 82);
+    public static final Color BG_WINDOW = new Color(11, 18, 32);
+    public static final Color BG_SURFACE = new Color(19, 32, 54);
+    public static final Color BG_ELEVATED = new Color(28, 46, 74);
+    public static final Color BORDER_SUBTLE = new Color(46, 70, 108);
 
     public static final Color GOLD_PRIMARY = new Color(245, 184, 0);
-    public static final Color GOLD_HOVER = new Color(255, 209, 71);
-    public static final Color GOLD_MUTED = new Color(163, 120, 12);
+    public static final Color GOLD_HOVER = new Color(255, 212, 77);
+    public static final Color GOLD_MUTED = new Color(182, 133, 22);
 
-    public static final Color TEXT_PRIMARY = new Color(243, 244, 246);
-    public static final Color TEXT_SECONDARY = new Color(196, 201, 212);
-    public static final Color TEXT_ON_GOLD = new Color(17, 19, 24);
+    public static final Color MLBB_AZURE = new Color(37, 99, 235);
+    public static final Color MLBB_CYAN = new Color(56, 189, 248);
 
-    public static final Color LIGHT_SQUARE = new Color(234, 219, 200);
-    public static final Color DARK_SQUARE = new Color(92, 75, 59);
-    public static final Color LAST_MOVE_TINT = new Color(245, 184, 0, 68);
-    public static final Color SELECTED_TINT = new Color(255, 209, 71, 105);
+    public static final Color TEXT_PRIMARY = new Color(243, 246, 251);
+    public static final Color TEXT_SECONDARY = new Color(197, 208, 226);
+    public static final Color TEXT_ON_GOLD = new Color(11, 18, 32);
+
+    public static final Color LIGHT_SQUARE = new Color(223, 210, 184);
+    public static final Color DARK_SQUARE = new Color(78, 94, 118);
+    public static final Color LAST_MOVE_TINT = new Color(245, 184, 0, 74);
+    public static final Color SELECTED_TINT = new Color(255, 212, 77, 110);
 
     public static final Color SUCCESS = new Color(34, 197, 94);
     public static final Color WARNING = new Color(245, 158, 11);

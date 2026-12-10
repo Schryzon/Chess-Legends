@@ -1,7 +1,10 @@
 package chesslegends.controller;
 
 import chesslegends.concurrency.*;
+import chesslegends.domain.ai.AlphaBetaAi;
 import chesslegends.domain.model.*;
+import chesslegends.domain.model.actions.*;
+import chesslegends.domain.model.enums.*;
 import chesslegends.domain.rules.*;
 import chesslegends.infrastructure.dao.JdbcPlayerDao;
 import chesslegends.infrastructure.dao.MariaDbConnectionFactory;
@@ -21,7 +24,6 @@ public final class GameController {
 
     private final MariaDbConnectionFactory connectionFactory;
     private final PlayerDao playerDao;
-    private final RuleEngine fallbackRuleEngine = new RuleEngine();
 
     private GameSessionListener listener;
     private MatchConfig currentConfig;
@@ -30,6 +32,7 @@ public final class GameController {
     private AiWorkerThread aiWorkerThread;
     private AiActionSolver aiSolver;
 
+    private volatile AiDifficulty liveAiDifficulty = AiDifficulty.MEDIUM;
     private volatile boolean databaseOnline;
     private volatile boolean terminalHandled;
 
@@ -40,7 +43,7 @@ public final class GameController {
     public GameController(MariaDbConnectionFactory connectionFactory) {
         this.connectionFactory = connectionFactory;
         this.playerDao = connectionFactory == null ? null : new JdbcPlayerDao(connectionFactory);
-        this.aiSolver = this::chooseFallbackTacticalAction;
+        this.aiSolver = this::solveWithAlphaBetaAi;
     }
 
     public void setListener(GameSessionListener listener) {
@@ -57,6 +60,43 @@ public final class GameController {
 
     public MatchConfig getCurrentConfig() {
         return currentConfig;
+    }
+
+    public AiDifficulty getLiveAiDifficulty() {
+        return liveAiDifficulty;
+    }
+
+    public void setLiveAiDifficulty(AiDifficulty difficulty) {
+        if (difficulty == null) {
+            return;
+        }
+        this.liveAiDifficulty = difficulty;
+        if (currentConfig != null && currentConfig.isVsAi()) {
+            this.currentConfig = new MatchConfig(
+                    currentConfig.timeControl(),
+                    difficulty,
+                    currentConfig.whiteSeat(),
+                    PlayerSeat.ai(PlayerColor.BLACK, difficulty));
+            notifyBattleLog("AI difficulty set to " + difficulty.name()
+                    + " (max depth " + difficulty.getMaxDepth() + ").");
+        }
+    }
+
+    public void startQuickMatch(boolean vsAi, AiDifficulty difficulty, TimeControl timeControl) {
+        TimeControl chosenClock = timeControl == null ? TimeControl.NORMAL : timeControl;
+        AiDifficulty chosenDifficulty = difficulty == null ? liveAiDifficulty : difficulty;
+        PlayerSeat whiteSeat = (currentConfig != null && currentConfig.whiteSeat().isRegisteredHuman())
+                ? currentConfig.whiteSeat()
+                : PlayerSeat.guest(PlayerColor.WHITE);
+        PlayerSeat blackSeat;
+        if (vsAi) {
+            blackSeat = PlayerSeat.ai(PlayerColor.BLACK, chosenDifficulty);
+        } else if (currentConfig != null && !currentConfig.isVsAi() && currentConfig.blackSeat().isRegisteredHuman()) {
+            blackSeat = currentConfig.blackSeat();
+        } else {
+            blackSeat = PlayerSeat.guest(PlayerColor.BLACK);
+        }
+        startMatch(new MatchConfig(chosenClock, vsAi ? chosenDifficulty : null, whiteSeat, blackSeat));
     }
 
     public void checkDatabaseAvailabilityAsync() {
@@ -87,6 +127,9 @@ public final class GameController {
         stopActiveWorkers();
 
         this.currentConfig = config;
+        if (config.isVsAi()) {
+            this.liveAiDifficulty = config.aiDifficulty();
+        }
         this.currentSession = new GameSession(config.timeControl(), config.aiDifficulty());
         this.terminalHandled = false;
 
@@ -485,45 +528,15 @@ public final class GameController {
         }
     }
 
-    // Tactical 1-ply fallback until AlphaBetaAi is delivered in domain.ai.
-    private GameAction chooseFallbackTacticalAction(
+    private GameAction solveWithAlphaBetaAi(
             GameState stateCopy,
             long budgetMs,
             BooleanSupplier cancelled) {
-        List<GameAction> legal = fallbackRuleEngine.generateLegalActions(stateCopy);
-        if (legal.isEmpty()) {
-            return null;
-        }
-        GameAction best = legal.get(0);
-        int bestScore = Integer.MIN_VALUE;
-        PlayerColor aiColor = stateCopy.getActiveColor();
-
-        for (GameAction candidate : legal) {
-            if (cancelled.getAsBoolean()) {
-                break;
-            }
-            GameState sim = stateCopy.deepCopy();
-            int score = 0;
-            ChessPiece targetBefore = sim.getBoard().getPiece(candidate.getTo());
-            if (targetBefore != null && targetBefore.getOwner() != aiColor) {
-                score += targetBefore.getMaterialValue();
-            }
-            if (fallbackRuleEngine.applyAction(sim, candidate)) {
-                if (sim.getStatus().isTerminal() && sim.getStatus().getWinnerColor() == aiColor) {
-                    return candidate;
-                }
-                if (fallbackRuleEngine.isKingInCheck(sim, aiColor.opponent())) {
-                    score += 60;
-                }
-            }
-            int centerDist = Math.abs(3 - candidate.getTo().row()) + Math.abs(3 - candidate.getTo().col());
-            score += (7 - centerDist) * 4;
-            if (score > bestScore) {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-        return best;
+        AiDifficulty difficulty = liveAiDifficulty != null
+                ? liveAiDifficulty
+                : (stateCopy.getAiDifficulty() != null ? stateCopy.getAiDifficulty() : AiDifficulty.MEDIUM);
+        AlphaBetaAi engine = new AlphaBetaAi(difficulty);
+        return engine.chooseAction(stateCopy, budgetMs, cancelled);
     }
 
     private static MariaDbConnectionFactory createSafeConnectionFactory() {

@@ -7,10 +7,20 @@ import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.StatusType;
 import chesslegends.domain.model.pieces.ChessPiece;
+import chesslegends.domain.skills.Skill;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.GridLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Point2D;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -29,7 +39,7 @@ public final class SkillPanel extends JPanel {
     private final JLabel statusEffectsLabel;
     private final JTextArea skillDescriptionArea;
     private final JLabel availabilityHintLabel;
-    private final JButton activateSkillButton;
+    private final CircularSkillButton circularSkillButton;
 
     private Runnable toggleSkillTargetListener;
 
@@ -37,7 +47,7 @@ public final class SkillPanel extends JPanel {
         setLayout(new BorderLayout(0, 8));
         setBackground(ChessTheme.BG_SURFACE);
         setBorder(ChessTheme.goldBorder());
-        setPreferredSize(new Dimension(310, 250));
+        setPreferredSize(new Dimension(320, 276));
 
         JPanel topRow = new JPanel(new BorderLayout(8, 0));
         topRow.setOpaque(false);
@@ -52,21 +62,25 @@ public final class SkillPanel extends JPanel {
         topRow.add(sectionTitle, BorderLayout.WEST);
         topRow.add(warmupBadgeLabel, BorderLayout.EAST);
 
-        JPanel center = new JPanel();
-        center.setOpaque(false);
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
+        // MLBB-style hero skill readout paired with circular gold-rimmed cast button.
+        JPanel heroRow = new JPanel(new BorderLayout(10, 0));
+        heroRow.setOpaque(false);
+
+        JPanel textCol = new JPanel();
+        textCol.setOpaque(false);
+        textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
 
         pieceHeaderLabel = new JLabel("No piece selected");
         pieceHeaderLabel.setFont(ChessTheme.FONT_SUBTITLE);
         pieceHeaderLabel.setForeground(ChessTheme.TEXT_PRIMARY);
         pieceHeaderLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        skillTitleLabel = new JLabel("Select an active piece on the board");
+        skillTitleLabel = new JLabel("Click your piece to inspect");
         skillTitleLabel.setFont(ChessTheme.FONT_BODY);
         skillTitleLabel.setForeground(ChessTheme.GOLD_HOVER);
         skillTitleLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        skillMetaLabel = new JLabel("Cooldown: - | Target: -");
+        skillMetaLabel = new JLabel("CD: - | Target: -");
         skillMetaLabel.setFont(ChessTheme.FONT_SMALL);
         skillMetaLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         skillMetaLabel.setAlignmentX(LEFT_ALIGNMENT);
@@ -76,8 +90,26 @@ public final class SkillPanel extends JPanel {
         statusEffectsLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         statusEffectsLabel.setAlignmentX(LEFT_ALIGNMENT);
 
+        textCol.add(pieceHeaderLabel);
+        textCol.add(Box.createVerticalStrut(3));
+        textCol.add(skillTitleLabel);
+        textCol.add(Box.createVerticalStrut(2));
+        textCol.add(skillMetaLabel);
+        textCol.add(Box.createVerticalStrut(4));
+        textCol.add(statusEffectsLabel);
+
+        circularSkillButton = new CircularSkillButton();
+        circularSkillButton.addActionListener(e -> {
+            if (toggleSkillTargetListener != null) {
+                toggleSkillTargetListener.run();
+            }
+        });
+
+        heroRow.add(textCol, BorderLayout.CENTER);
+        heroRow.add(circularSkillButton, BorderLayout.EAST);
+
         skillDescriptionArea = new JTextArea(
-                "All active skills unlock at ply 6 (Turn 4) after opening development.");
+                "Select a piece on the board. Click its floating Skill Orb, right-click, or press [Q] to cast.");
         skillDescriptionArea.setEditable(false);
         skillDescriptionArea.setLineWrap(true);
         skillDescriptionArea.setWrapStyleWord(true);
@@ -85,39 +117,19 @@ public final class SkillPanel extends JPanel {
         skillDescriptionArea.setForeground(ChessTheme.TEXT_SECONDARY);
         skillDescriptionArea.setBackground(ChessTheme.BG_ELEVATED);
         skillDescriptionArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-        skillDescriptionArea.setAlignmentX(LEFT_ALIGNMENT);
 
-        availabilityHintLabel = new JLabel(" ");
+        availabilityHintLabel = new JLabel("Tip: Cast on-board via Skill Orb, Right-Click, or [Q]");
         availabilityHintLabel.setFont(ChessTheme.FONT_SMALL);
         availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-        availabilityHintLabel.setAlignmentX(LEFT_ALIGNMENT);
 
-        center.add(pieceHeaderLabel);
-        center.add(Box.createVerticalStrut(4));
-        center.add(skillTitleLabel);
-        center.add(Box.createVerticalStrut(2));
-        center.add(skillMetaLabel);
-        center.add(Box.createVerticalStrut(4));
-        center.add(statusEffectsLabel);
-        center.add(Box.createVerticalStrut(8));
-        center.add(skillDescriptionArea);
-        center.add(Box.createVerticalStrut(6));
-        center.add(availabilityHintLabel);
-
-        JPanel footer = new JPanel(new GridLayout(1, 1));
-        footer.setOpaque(false);
-        activateSkillButton = ChessTheme.createPrimaryButton("Activate Skill");
-        activateSkillButton.setEnabled(false);
-        activateSkillButton.addActionListener(e -> {
-            if (toggleSkillTargetListener != null) {
-                toggleSkillTargetListener.run();
-            }
-        });
-        footer.add(activateSkillButton);
+        JPanel center = new JPanel(new BorderLayout(0, 8));
+        center.setOpaque(false);
+        center.add(heroRow, BorderLayout.NORTH);
+        center.add(skillDescriptionArea, BorderLayout.CENTER);
+        center.add(availabilityHintLabel, BorderLayout.SOUTH);
 
         add(topRow, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
-        add(footer, BorderLayout.SOUTH);
     }
 
     public void setToggleSkillTargetListener(Runnable listener) {
@@ -131,7 +143,7 @@ public final class SkillPanel extends JPanel {
             boolean skillTargetingMode) {
         if (snapshot == null) {
             warmupBadgeLabel.setText("Warmup 0/6");
-            activateSkillButton.setEnabled(false);
+            circularSkillButton.configure(null, false, false, "--");
             return;
         }
 
@@ -145,24 +157,27 @@ public final class SkillPanel extends JPanel {
 
         if (selectedPiece == null) {
             pieceHeaderLabel.setText("No piece selected");
-            skillTitleLabel.setText("Click your piece to inspect its skill");
-            skillMetaLabel.setText("Cooldown: - | Target: -");
+            skillTitleLabel.setText("Select a piece on the board");
+            skillMetaLabel.setText("CD: - | Target: -");
             statusEffectsLabel.setText("Statuses: None");
             skillDescriptionArea.setText(
-                    "Each role holds 1 signature skill. Opening warmup locks all skills until ply 6.");
-            availabilityHintLabel.setText(" ");
-            activateSkillButton.setText("Activate Skill");
-            activateSkillButton.setEnabled(false);
+                    "Each role holds 1 signature skill (unlocked at ply 6). Click the floating Skill Orb, right-click, or press [Q] to cast without leaving the board.");
+            availabilityHintLabel.setText("Tip: On-board Orb / Right-Click / [Q]");
+            availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
+            circularSkillButton.configure(null, false, false, "--");
             return;
         }
 
         SkillSpec spec = SkillSpec.forType(selectedPiece.getPieceType());
+        Skill skill = selectedPiece.getSignatureSkill();
+        String liveCdText = formatLiveCooldown(skill, snapshot);
+
         pieceHeaderLabel.setText(selectedPiece.getOwner().name() + " "
                 + selectedPiece.getPieceType().name()
                 + " (" + selectedPiece.getRoleName() + ") at "
                 + selectedPiece.getPosition().toAlgebraic());
         skillTitleLabel.setText(spec.name);
-        skillMetaLabel.setText("Cooldown: " + spec.cooldownLabel + " | Target: " + spec.targetLabel);
+        skillMetaLabel.setText("Status: " + liveCdText + " | " + spec.targetLabel);
         statusEffectsLabel.setText("Statuses: " + formatStatuses(selectedPiece.getStatuses(), snapshot.getCurrentPly()));
         skillDescriptionArea.setText(spec.description);
 
@@ -172,44 +187,63 @@ public final class SkillPanel extends JPanel {
 
         boolean ownPiece = selectedPiece.getOwner() == snapshot.getActiveColor();
         if (!ownPiece) {
-            availabilityHintLabel.setText("Enemy piece inspection only.");
+            availabilityHintLabel.setText("Inspecting enemy piece.");
             availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-            activateSkillButton.setText("Activate Skill");
-            activateSkillButton.setEnabled(false);
+            circularSkillButton.configure(selectedPiece.getPieceType(), false, false, liveCdText);
             return;
         }
 
         if (!snapshot.isSkillsUnlocked()) {
             long remaining = GameState.MIN_SKILL_PLY - snapshot.getCurrentPly();
-            availabilityHintLabel.setText("Locked during opening warmup (" + remaining + " plies left).");
+            availabilityHintLabel.setText("Locked during warmup (" + remaining + " plies left).");
             availabilityHintLabel.setForeground(ChessTheme.WARNING);
-            activateSkillButton.setText("Skill Locked (Warmup)");
-            activateSkillButton.setEnabled(false);
+            circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "P" + snapshot.getCurrentPly() + "/6");
             return;
         }
 
-        if (selectedPiece.isSilenced() && selectedPiece.getPieceType() != PieceType.KING) {
-            availabilityHintLabel.setText("Piece is SILENCED and cannot activate its skill.");
+        if (selectedPiece.isSilenced() && (skill == null || !skill.isUnstoppable())) {
+            availabilityHintLabel.setText("SILENCED: cannot activate skill.");
             availabilityHintLabel.setForeground(ChessTheme.STATUS_SILENCED);
-            activateSkillButton.setText("Silenced");
-            activateSkillButton.setEnabled(false);
+            circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "SIL");
+            return;
+        }
+
+        if (skill != null && !skill.isReady()) {
+            String badge = skill.getCooldownTurns() == 0 ? "USED" : "CD " + skill.getRemainingCooldown();
+            availabilityHintLabel.setText(skill.getCooldownTurns() == 0
+                    ? "Ultimate already used this match."
+                    : "Cooling down: " + skill.getRemainingCooldown() + " turn(s) left.");
+            availabilityHintLabel.setForeground(ChessTheme.WARNING);
+            circularSkillButton.configure(selectedPiece.getPieceType(), false, false, badge);
             return;
         }
 
         if (skillTargetCount > 0) {
             availabilityHintLabel.setText(skillTargetingMode
-                    ? "Click a highlighted cyan square on the board to cast."
-                    : skillTargetCount + " legal skill target(s) available.");
+                    ? "Click a cyan square on the board to cast."
+                    : skillTargetCount + " target(s) ready. Click Orb, Right-Click, or [Q].");
             availabilityHintLabel.setForeground(ChessTheme.STATUS_SHIELDED);
-            activateSkillButton.setText(skillTargetingMode ? "Cancel Targeting" : "Activate Skill");
-            activateSkillButton.setEnabled(true);
+            circularSkillButton.configure(selectedPiece.getPieceType(), true, skillTargetingMode,
+                    skillTargetingMode ? "CAST" : "READY");
             return;
         }
 
-        availabilityHintLabel.setText("No legal skill targets available right now.");
+        availabilityHintLabel.setText("No legal skill targets right now.");
         availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-        activateSkillButton.setText("Activate Skill");
-        activateSkillButton.setEnabled(false);
+        circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "NONE");
+    }
+
+    private static String formatLiveCooldown(Skill skill, GameSnapshot snapshot) {
+        if (skill == null) {
+            return "-";
+        }
+        if (!snapshot.isSkillsUnlocked()) {
+            return "Warmup";
+        }
+        if (!skill.isReady()) {
+            return skill.getCooldownTurns() == 0 ? "Used" : "CD " + skill.getRemainingCooldown();
+        }
+        return skill.getCooldownTurns() == 0 ? "1x ULT Ready" : "READY (CD " + skill.getCooldownTurns() + ")";
     }
 
     private static String formatStatuses(List<StatusEffect> statuses, long currentPly) {
@@ -229,39 +263,116 @@ public final class SkillPanel extends JPanel {
         return sb.toString();
     }
 
-    private record SkillSpec(String name, String cooldownLabel, String targetLabel, String description) {
+    private static final class CircularSkillButton extends JButton {
+        private PieceType pieceType;
+        private boolean targeting;
+        private String badgeText = "--";
+
+        CircularSkillButton() {
+            setPreferredSize(new Dimension(74, 74));
+            setMinimumSize(new Dimension(74, 74));
+            setMaximumSize(new Dimension(74, 74));
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(true);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setEnabled(false);
+        }
+
+        void configure(PieceType type, boolean enabled, boolean targeting, String badgeText) {
+            this.pieceType = type;
+            this.targeting = targeting;
+            this.badgeText = badgeText == null ? "--" : badgeText;
+            setEnabled(enabled);
+            setToolTipText(enabled ? "Click or press [Q] to cast skill" : "Skill unavailable (" + this.badgeText + ")");
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+                int d = Math.min(getWidth(), getHeight()) - 8;
+                int x = (getWidth() - d) / 2;
+                int y = (getHeight() - d) / 2 - 2;
+                double cx = x + d * 0.5;
+                double cy = y + d * 0.5;
+                double r = d * 0.5;
+
+                Ellipse2D.Double circle = new Ellipse2D.Double(x, y, d, d);
+                Color inner = isEnabled()
+                        ? (targeting ? ChessTheme.MLBB_CYAN : ChessTheme.MLBB_AZURE)
+                        : ChessTheme.BG_ELEVATED;
+                Color outer = isEnabled()
+                        ? (targeting ? new Color(29, 78, 216) : new Color(15, 28, 52))
+                        : ChessTheme.BG_WINDOW;
+                g2.setPaint(new RadialGradientPaint(
+                        new Point2D.Double(cx, cy - r * 0.2),
+                        (float) r,
+                        new float[]{0f, 1f},
+                        new Color[]{inner, outer}));
+                g2.fill(circle);
+
+                g2.setColor(isEnabled()
+                        ? (targeting ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
+                        : ChessTheme.BORDER_SUBTLE);
+                g2.setStroke(new BasicStroke(targeting ? 3.2f : 2.4f));
+                g2.draw(circle);
+
+                if (pieceType != null) {
+                    Color glyphColor = isEnabled() ? ChessTheme.TEXT_PRIMARY : ChessTheme.TEXT_SECONDARY;
+                    MythicalPieceRenderer.drawSkillGlyph(g2, pieceType, cx, cy - 3, r * 0.62, glyphColor);
+                }
+
+                g2.setFont(new Font("Segoe UI", Font.BOLD, 10));
+                FontMetrics fm = g2.getFontMetrics();
+                int bw = Math.min(getWidth() - 4, fm.stringWidth(badgeText) + 10);
+                int bx = (getWidth() - bw) / 2;
+                int by = y + d - 10;
+                g2.setColor(ChessTheme.BG_WINDOW);
+                g2.fillRoundRect(bx, by, bw, 14, 6, 6);
+                g2.setColor(isEnabled() ? ChessTheme.GOLD_PRIMARY : ChessTheme.BORDER_SUBTLE);
+                g2.setStroke(new BasicStroke(1.2f));
+                g2.drawRoundRect(bx, by, bw, 14, 6, 6);
+                g2.setColor(isEnabled() ? ChessTheme.GOLD_HOVER : ChessTheme.TEXT_SECONDARY);
+                g2.drawString(badgeText, (int) (cx - fm.stringWidth(badgeText) / 2.0), by + 11);
+            } finally {
+                g2.dispose();
+            }
+        }
+    }
+
+    private record SkillSpec(String name, String targetLabel, String description) {
         static SkillSpec forType(PieceType type) {
             return switch (type) {
                 case PAWN -> new SkillSpec(
                         "Double March",
-                        "4 turns",
-                        "2 squares ahead",
-                        "Moves 2 empty squares forward from your own half (no capture, blocked if ROOTED).");
+                        "2 Empty Forward",
+                        "Advance 2 empty squares from own half (ranks 2-4 White, 7-5 Black). Cannot capture or jump.");
                 case KNIGHT -> new SkillSpec(
                         "Shadow Pin",
-                        "5 turns",
-                        "Enemy non-King (L-jump)",
-                        "Applies ROOTED (4 plies) to an enemy non-King in L-jump range without moving.");
+                        "Enemy in L-Range",
+                        "Apply ROOTED (4 plies) to 1 enemy non-King in L-jump range without moving. Usable while ROOTED.");
                 case BISHOP -> new SkillSpec(
                         "Purify",
-                        "4 turns",
-                        "Self or ally (dist <= 2)",
-                        "Cleanses ROOTED and SILENCED, then grants IMMUNE (4 plies) to self or an ally.");
+                        "Ally Radius <= 2",
+                        "Cleanse ROOTED and SILENCED on self or ally (including King) within radius 2 and grant IMMUNE (4 plies).");
                 case ROOK -> new SkillSpec(
                         "Aegis Fortify",
-                        "5 turns",
-                        "Self",
-                        "Grants SHIELDED (2 plies) to self without moving. Immune to captures and enemy skills.");
+                        "Self Instant",
+                        "Grant SHIELDED (2 plies) to self without moving. Blocks normal captures and enemy skills.");
                 case QUEEN -> new SkillSpec(
                         "Flicker Nova",
-                        "6 turns",
-                        "Empty square (dist <= 2)",
-                        "Teleports to an empty square (no direct Check), then applies SILENCED (4 plies) to nearby foes.");
+                        "Empty Radius <= 2",
+                        "Blink to empty square within radius 2 (no direct Check) and apply SILENCED (4 plies) to adjacent enemies.");
                 case KING -> new SkillSpec(
                         "Royal Sanctuary",
-                        "1x per match",
-                        "Self + allies (dist <= 1)",
-                        "Unstoppable even while SILENCED. Cleanses debuffs and grants IMMUNE (4 plies) around King.");
+                        "Self + Allies <= 1",
+                        "Unstoppable 1x ultimate (usable while SILENCED, illegal in Check). Cleanses and grants IMMUNE (4 plies).");
             };
         }
     }
