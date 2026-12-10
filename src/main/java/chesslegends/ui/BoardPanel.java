@@ -3,12 +3,10 @@ package chesslegends.ui;
 import chesslegends.domain.model.GameSnapshot;
 import chesslegends.domain.model.Position;
 import chesslegends.domain.model.RecordedMove;
-import chesslegends.domain.model.StatusEffect;
 import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.enums.PieceType;
-import chesslegends.domain.model.enums.PlayerColor;
-import chesslegends.domain.model.enums.StatusType;
 import chesslegends.domain.model.pieces.ChessPiece;
+import chesslegends.domain.skills.Skill;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -16,24 +14,26 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.LinearGradientPaint;
+import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.Point2D;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 public final class BoardPanel extends JPanel {
 
-    private static final int COORD_MARGIN = 24;
+    private static final int COORD_MARGIN = 26;
 
     private GameSnapshot snapshot;
     private Position selectedSquare;
@@ -42,18 +42,32 @@ public final class BoardPanel extends JPanel {
     private Map<Position, GameAction> normalTargets = Collections.emptyMap();
     private Map<Position, GameAction> skillTargets = Collections.emptyMap();
     private Consumer<Position> squareClickListener;
+    private Runnable skillOrbTriggerListener;
     private Runnable escapeListener;
+
+    // Hit region for the floating MLBB circular skill orb anchored beside the selected piece.
+    private Ellipse2D.Double floatingSkillOrbBounds;
 
     public BoardPanel() {
         setBackground(ChessTheme.BG_WINDOW);
         setFocusable(true);
-        setPreferredSize(new Dimension(580, 580));
-        setMinimumSize(new Dimension(420, 420));
+        setPreferredSize(new Dimension(600, 600));
+        setMinimumSize(new Dimension(440, 440));
 
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
+                if (SwingUtilities.isRightMouseButton(e)) {
+                    handleRightClick(e);
+                    return;
+                }
+                if (floatingSkillOrbBounds != null && floatingSkillOrbBounds.contains(e.getX(), e.getY())) {
+                    if (skillOrbTriggerListener != null) {
+                        skillOrbTriggerListener.run();
+                    }
+                    return;
+                }
                 Position clicked = pixelToBoardPosition(e.getX(), e.getY());
                 if (clicked != null && squareClickListener != null) {
                     focusedSquare = clicked;
@@ -73,6 +87,10 @@ public final class BoardPanel extends JPanel {
 
     public void setSquareClickListener(Consumer<Position> listener) {
         this.squareClickListener = listener;
+    }
+
+    public void setSkillOrbTriggerListener(Runnable listener) {
+        this.skillOrbTriggerListener = listener;
     }
 
     public void setEscapeListener(Runnable escapeListener) {
@@ -120,6 +138,20 @@ public final class BoardPanel extends JPanel {
         return pos.isValid() ? pos : null;
     }
 
+    private void handleRightClick(MouseEvent e) {
+        Position clicked = pixelToBoardPosition(e.getX(), e.getY());
+        if (clicked != null && !clicked.equals(selectedSquare) && snapshot != null) {
+            ChessPiece p = snapshot.getPieceAt(clicked);
+            if (p != null && p.getOwner() == snapshot.getActiveColor() && squareClickListener != null) {
+                focusedSquare = clicked;
+                squareClickListener.accept(clicked);
+            }
+        }
+        if (skillOrbTriggerListener != null) {
+            skillOrbTriggerListener.run();
+        }
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -127,6 +159,7 @@ public final class BoardPanel extends JPanel {
         try {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
             BoardGeometry geom = computeGeometry();
             drawBoardFrame(g2, geom);
@@ -134,6 +167,9 @@ public final class BoardPanel extends JPanel {
             drawCoordinates(g2, geom);
             if (snapshot != null) {
                 drawPieces(g2, geom);
+                drawFloatingSkillOrb(g2, geom);
+            } else {
+                floatingSkillOrbBounds = null;
             }
         } finally {
             g2.dispose();
@@ -141,16 +177,34 @@ public final class BoardPanel extends JPanel {
     }
 
     private void drawBoardFrame(Graphics2D g2, BoardGeometry geom) {
-        g2.setColor(ChessTheme.BG_SURFACE);
+        LinearGradientPaint frameGrad = new LinearGradientPaint(
+                geom.originX - COORD_MARGIN,
+                geom.originY - COORD_MARGIN,
+                geom.originX + geom.boardPx + COORD_MARGIN,
+                geom.originY + geom.boardPx + COORD_MARGIN,
+                new float[]{0f, 0.5f, 1f},
+                new Color[]{ChessTheme.BG_SURFACE, ChessTheme.BG_ELEVATED, ChessTheme.BG_SURFACE});
+        g2.setPaint(frameGrad);
         g2.fillRoundRect(
                 geom.originX - COORD_MARGIN,
                 geom.originY - COORD_MARGIN,
                 geom.boardPx + COORD_MARGIN * 2,
                 geom.boardPx + COORD_MARGIN * 2,
-                14,
-                14);
+                16,
+                16);
+
         g2.setColor(ChessTheme.GOLD_MUTED);
         g2.setStroke(new BasicStroke(2f));
+        g2.drawRoundRect(
+                geom.originX - COORD_MARGIN,
+                geom.originY - COORD_MARGIN,
+                geom.boardPx + COORD_MARGIN * 2,
+                geom.boardPx + COORD_MARGIN * 2,
+                16,
+                16);
+
+        g2.setColor(ChessTheme.GOLD_PRIMARY);
+        g2.setStroke(new BasicStroke(1.6f));
         g2.drawRect(geom.originX - 1, geom.originY - 1, geom.boardPx + 2, geom.boardPx + 2);
     }
 
@@ -216,50 +270,8 @@ public final class BoardPanel extends JPanel {
         }
     }
 
-    private void drawNormalTargetIndicator(Graphics2D g2, int sx, int sy, int tile, boolean capture) {
-        if (capture) {
-            g2.setColor(new Color(34, 197, 94, 210));
-            g2.setStroke(new BasicStroke(Math.max(3f, tile * 0.07f)));
-            int pad = Math.max(4, tile / 10);
-            g2.drawOval(sx + pad, sy + pad, tile - pad * 2, tile - pad * 2);
-            return;
-        }
-        int dotSize = Math.max(10, tile / 4);
-        int cx = sx + (tile - dotSize) / 2;
-        int cy = sy + (tile - dotSize) / 2;
-        g2.setColor(new Color(34, 197, 94, 185));
-        g2.fill(new Ellipse2D.Double(cx, cy, dotSize, dotSize));
-    }
-
-    private void drawSkillTargetIndicator(Graphics2D g2, int sx, int sy, int tile) {
-        g2.setColor(new Color(56, 189, 248, 85));
-        g2.fillRect(sx, sy, tile, tile);
-        g2.setColor(ChessTheme.STATUS_SHIELDED);
-        g2.setStroke(new BasicStroke(2.5f));
-        int pad = Math.max(5, tile / 8);
-        g2.drawOval(sx + pad, sy + pad, tile - pad * 2, tile - pad * 2);
-    }
-
-    private void drawCoordinates(Graphics2D g2, BoardGeometry geom) {
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        g2.setColor(ChessTheme.TEXT_SECONDARY);
-        FontMetrics fm = g2.getFontMetrics();
-
-        for (int col = 0; col < Position.BOARD_SIZE; col++) {
-            String file = String.valueOf((char) ('a' + col));
-            int tx = geom.originX + col * geom.tileSize + (geom.tileSize - fm.stringWidth(file)) / 2;
-            int ty = geom.originY + geom.boardPx + 16;
-            g2.drawString(file, tx, ty);
-        }
-        for (int row = 0; row < Position.BOARD_SIZE; row++) {
-            String rank = String.valueOf(Position.BOARD_SIZE - row);
-            int tx = geom.originX - 15;
-            int ty = geom.originY + row * geom.tileSize + (geom.tileSize + fm.getAscent()) / 2 - 2;
-            g2.drawString(rank, tx, ty);
-        }
-    }
-
     private void drawPieces(Graphics2D g2, BoardGeometry geom) {
+        boolean unlocked = snapshot.isSkillsUnlocked();
         for (int row = 0; row < Position.BOARD_SIZE; row++) {
             for (int col = 0; col < Position.BOARD_SIZE; col++) {
                 ChessPiece piece = snapshot.getPieceAt(new Position(row, col));
@@ -268,160 +280,160 @@ public final class BoardPanel extends JPanel {
                 }
                 int sx = geom.originX + col * geom.tileSize;
                 int sy = geom.originY + row * geom.tileSize;
-                drawVectorPiece(g2, piece, sx, sy, geom.tileSize);
-                drawStatusBadges(g2, piece, sx, sy, geom.tileSize);
+                boolean showReadyGlow = unlocked && piece.getOwner() == snapshot.getActiveColor();
+                MythicalPieceRenderer.drawPiece(g2, piece, sx, sy, geom.tileSize, showReadyGlow);
             }
         }
     }
 
-    private void drawVectorPiece(Graphics2D g2, ChessPiece piece, int sx, int sy, int tile) {
-        boolean isWhite = piece.getOwner() == PlayerColor.WHITE;
-        Color fill = isWhite ? new Color(250, 246, 236) : new Color(24, 28, 36);
-        Color stroke = isWhite ? new Color(30, 34, 43) : new Color(235, 189, 52);
-
-        double cx = sx + tile * 0.5;
-        double baseBottom = sy + tile * 0.84;
-        double s = tile / 64.0;
-
-        g2.setStroke(new BasicStroke((float) Math.max(1.6, 2.0 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-
-        // Base pedestal shared across piece silhouettes.
-        RoundRectangle2D base = new RoundRectangle2D.Double(
-                cx - 17 * s, baseBottom - 6 * s, 34 * s, 6 * s, 4 * s, 4 * s);
-
-        switch (piece.getPieceType()) {
-            case PAWN -> {
-                Path2D body = new Path2D.Double();
-                body.moveTo(cx - 11 * s, baseBottom - 6 * s);
-                body.lineTo(cx - 6 * s, sy + 28 * s);
-                body.lineTo(cx + 6 * s, sy + 28 * s);
-                body.lineTo(cx + 11 * s, baseBottom - 6 * s);
-                body.closePath();
-                Ellipse2D head = new Ellipse2D.Double(cx - 9 * s, sy + 13 * s, 18 * s, 18 * s);
-                fillAndStroke(g2, fill, stroke, body, head, base);
-            }
-            case ROOK -> {
-                Path2D tower = new Path2D.Double();
-                tower.moveTo(cx - 13 * s, baseBottom - 6 * s);
-                tower.lineTo(cx - 11 * s, sy + 22 * s);
-                tower.lineTo(cx - 15 * s, sy + 22 * s);
-                tower.lineTo(cx - 15 * s, sy + 12 * s);
-                tower.lineTo(cx - 9 * s, sy + 12 * s);
-                tower.lineTo(cx - 9 * s, sy + 17 * s);
-                tower.lineTo(cx - 3 * s, sy + 17 * s);
-                tower.lineTo(cx - 3 * s, sy + 12 * s);
-                tower.lineTo(cx + 3 * s, sy + 12 * s);
-                tower.lineTo(cx + 3 * s, sy + 17 * s);
-                tower.lineTo(cx + 9 * s, sy + 17 * s);
-                tower.lineTo(cx + 9 * s, sy + 12 * s);
-                tower.lineTo(cx + 15 * s, sy + 12 * s);
-                tower.lineTo(cx + 15 * s, sy + 22 * s);
-                tower.lineTo(cx + 11 * s, sy + 22 * s);
-                tower.lineTo(cx + 13 * s, baseBottom - 6 * s);
-                tower.closePath();
-                fillAndStroke(g2, fill, stroke, tower, base);
-            }
-            case KNIGHT -> {
-                Path2D horse = new Path2D.Double();
-                horse.moveTo(cx - 13 * s, baseBottom - 6 * s);
-                horse.lineTo(cx - 11 * s, sy + 30 * s);
-                horse.lineTo(cx - 15 * s, sy + 25 * s);
-                horse.lineTo(cx - 5 * s, sy + 14 * s);
-                horse.lineTo(cx - 2 * s, sy + 9 * s);
-                horse.lineTo(cx + 3 * s, sy + 14 * s);
-                horse.lineTo(cx + 14 * s, sy + 20 * s);
-                horse.lineTo(cx + 12 * s, sy + 27 * s);
-                horse.lineTo(cx + 4 * s, sy + 26 * s);
-                horse.lineTo(cx + 11 * s, sy + 37 * s);
-                horse.lineTo(cx + 13 * s, baseBottom - 6 * s);
-                horse.closePath();
-                fillAndStroke(g2, fill, stroke, horse, base);
-            }
-            case BISHOP -> {
-                Path2D miter = new Path2D.Double();
-                miter.moveTo(cx - 12 * s, baseBottom - 6 * s);
-                miter.curveTo(cx - 13 * s, sy + 28 * s, cx - 8 * s, sy + 17 * s, cx, sy + 13 * s);
-                miter.curveTo(cx + 8 * s, sy + 17 * s, cx + 13 * s, sy + 28 * s, cx + 12 * s, baseBottom - 6 * s);
-                miter.closePath();
-                Ellipse2D finial = new Ellipse2D.Double(cx - 3.5 * s, sy + 7 * s, 7 * s, 7 * s);
-                fillAndStroke(g2, fill, stroke, miter, finial, base);
-                g2.setColor(stroke);
-                g2.drawLine((int) (cx - 4 * s), (int) (sy + 26 * s), (int) (cx + 4 * s), (int) (sy + 34 * s));
-                g2.drawLine((int) (cx + 4 * s), (int) (sy + 26 * s), (int) (cx - 4 * s), (int) (sy + 34 * s));
-            }
-            case QUEEN -> {
-                Path2D crown = new Path2D.Double();
-                crown.moveTo(cx - 14 * s, baseBottom - 6 * s);
-                crown.lineTo(cx - 18 * s, sy + 18 * s);
-                crown.lineTo(cx - 9 * s, sy + 29 * s);
-                crown.lineTo(cx - 6 * s, sy + 13 * s);
-                crown.lineTo(cx, sy + 28 * s);
-                crown.lineTo(cx + 6 * s, sy + 13 * s);
-                crown.lineTo(cx + 9 * s, sy + 29 * s);
-                crown.lineTo(cx + 18 * s, sy + 18 * s);
-                crown.lineTo(cx + 14 * s, baseBottom - 6 * s);
-                crown.closePath();
-                fillAndStroke(g2, fill, stroke, crown, base);
-                g2.setColor(ChessTheme.GOLD_PRIMARY);
-                g2.fill(new Ellipse2D.Double(cx - 2.5 * s, sy + 8 * s, 5 * s, 5 * s));
-            }
-            case KING -> {
-                Path2D body = new Path2D.Double();
-                body.moveTo(cx - 14 * s, baseBottom - 6 * s);
-                body.lineTo(cx - 16 * s, sy + 23 * s);
-                body.lineTo(cx - 6 * s, sy + 20 * s);
-                body.lineTo(cx, sy + 16 * s);
-                body.lineTo(cx + 6 * s, sy + 20 * s);
-                body.lineTo(cx + 16 * s, sy + 23 * s);
-                body.lineTo(cx + 14 * s, baseBottom - 6 * s);
-                body.closePath();
-                fillAndStroke(g2, fill, stroke, body, base);
-                g2.setColor(stroke);
-                g2.setStroke(new BasicStroke((float) Math.max(2.2, 2.8 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g2.drawLine((int) cx, (int) (sy + 7 * s), (int) cx, (int) (sy + 16 * s));
-                g2.drawLine((int) (cx - 5 * s), (int) (sy + 11 * s), (int) (cx + 5 * s), (int) (sy + 11 * s));
-            }
-        }
-    }
-
-    private void fillAndStroke(Graphics2D g2, Color fill, Color stroke, java.awt.Shape... shapes) {
-        for (java.awt.Shape shape : shapes) {
-            g2.setColor(fill);
-            g2.fill(shape);
-            g2.setColor(stroke);
-            g2.draw(shape);
-        }
-    }
-
-    private void drawStatusBadges(Graphics2D g2, ChessPiece piece, int sx, int sy, int tile) {
-        List<StatusEffect> statuses = piece.getStatuses();
-        if (statuses.isEmpty()) {
+    // Floating MLBB-style circular gold-rimmed skill orb anchored directly to the selected piece.
+    private void drawFloatingSkillOrb(Graphics2D g2, BoardGeometry geom) {
+        floatingSkillOrbBounds = null;
+        if (selectedSquare == null || snapshot == null) {
             return;
         }
-        int offset = 0;
+        ChessPiece selected = snapshot.getPieceAt(selectedSquare);
+        if (selected == null || selected.getOwner() != snapshot.getActiveColor()) {
+            return;
+        }
+        Skill skill = selected.getSignatureSkill();
+        if (skill == null) {
+            return;
+        }
+
+        boolean castable = !skillTargets.isEmpty();
+        double orbDiameter = Math.max(30.0, geom.tileSize * 0.56);
+        double radius = orbDiameter * 0.5;
+        int sx = geom.originX + selectedSquare.col() * geom.tileSize;
+        int sy = geom.originY + selectedSquare.row() * geom.tileSize;
+
+        double orbCenterX = (selectedSquare.col() >= 6) ? (sx - radius * 0.45) : (sx + geom.tileSize + radius * 0.45);
+        double orbCenterY = (selectedSquare.row() == 0) ? (sy + geom.tileSize - radius * 0.6) : (sy + radius * 0.55);
+
+        // Clamp within the visible board frame so the orb never clips.
+        orbCenterX = Math.max(geom.originX - COORD_MARGIN + radius + 2,
+                Math.min(geom.originX + geom.boardPx + COORD_MARGIN - radius - 2, orbCenterX));
+        orbCenterY = Math.max(geom.originY - COORD_MARGIN + radius + 2,
+                Math.min(geom.originY + geom.boardPx + COORD_MARGIN - radius - 2, orbCenterY));
+
+        Ellipse2D.Double orb = new Ellipse2D.Double(orbCenterX - radius, orbCenterY - radius, orbDiameter, orbDiameter);
+        if (castable) {
+            floatingSkillOrbBounds = orb;
+        }
+
+        // Drop shadow behind orb
+        g2.setColor(new Color(0, 0, 0, 150));
+        g2.fill(new Ellipse2D.Double(orb.x + 2, orb.y + 3, orb.width, orb.height));
+
+        Color centerColor;
+        Color edgeColor;
+        Color rimColor;
+        if (skillTargetingMode && castable) {
+            centerColor = new Color(56, 189, 248);
+            edgeColor = new Color(29, 78, 216);
+            rimColor = ChessTheme.GOLD_HOVER;
+        } else if (castable) {
+            centerColor = new Color(37, 99, 235);
+            edgeColor = new Color(15, 23, 42);
+            rimColor = ChessTheme.GOLD_PRIMARY;
+        } else {
+            centerColor = new Color(38, 48, 66);
+            edgeColor = new Color(18, 24, 36);
+            rimColor = ChessTheme.BORDER_SUBTLE;
+        }
+
+        g2.setPaint(new RadialGradientPaint(
+                new Point2D.Double(orbCenterX, orbCenterY - radius * 0.2),
+                (float) radius,
+                new float[]{0f, 1f},
+                new Color[]{centerColor, edgeColor}));
+        g2.fill(orb);
+
+        g2.setColor(rimColor);
+        g2.setStroke(new BasicStroke(skillTargetingMode ? 3.0f : 2.2f));
+        g2.draw(orb);
+
+        if (castable) {
+            MythicalPieceRenderer.drawSkillGlyph(
+                    g2, selected.getPieceType(), orbCenterX, orbCenterY, radius * 0.72, ChessTheme.TEXT_PRIMARY);
+            drawOrbBadge(g2, orbCenterX, orb.y + orb.height + 3, skillTargetingMode ? "CAST" : "Q",
+                    skillTargetingMode ? ChessTheme.STATUS_SHIELDED : ChessTheme.GOLD_PRIMARY);
+            return;
+        }
+
+        String statusTag;
+        if (!snapshot.isSkillsUnlocked()) {
+            statusTag = "P" + snapshot.getCurrentPly() + "/6";
+        } else if (selected.isSilenced() && !skill.isUnstoppable()) {
+            statusTag = "SIL";
+        } else if (!skill.isReady()) {
+            statusTag = skill.getCooldownTurns() == 0 ? "USED" : "CD " + skill.getRemainingCooldown();
+        } else {
+            statusTag = "--";
+        }
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        FontMetrics fm = g2.getFontMetrics();
+        g2.setColor(ChessTheme.TEXT_SECONDARY);
+        g2.drawString(statusTag,
+                (int) (orbCenterX - fm.stringWidth(statusTag) / 2.0),
+                (int) (orbCenterY + fm.getAscent() / 2.0 - 1));
+    }
+
+    private void drawOrbBadge(Graphics2D g2, double cx, double y, String label, Color accent) {
         g2.setFont(new Font("Segoe UI", Font.BOLD, 9));
-        for (StatusEffect effect : statuses) {
-            StatusType type = effect.getType();
-            Color badgeColor = switch (type) {
-                case SHIELDED -> ChessTheme.STATUS_SHIELDED;
-                case IMMUNE -> ChessTheme.STATUS_IMMUNE;
-                case ROOTED -> ChessTheme.STATUS_ROOTED;
-                case SILENCED -> ChessTheme.STATUS_SILENCED;
-            };
-            String tag = switch (type) {
-                case SHIELDED -> "SH";
-                case IMMUNE -> "IM";
-                case ROOTED -> "RT";
-                case SILENCED -> "SL";
-            };
-            int bx = sx + 3 + offset * 18;
-            int by = sy + 3;
-            g2.setColor(ChessTheme.BG_WINDOW);
-            g2.fillRoundRect(bx, by, 17, 13, 4, 4);
-            g2.setColor(badgeColor);
-            g2.drawRoundRect(bx, by, 17, 13, 4, 4);
-            g2.drawString(tag, bx + 2, by + 10);
-            offset++;
+        FontMetrics fm = g2.getFontMetrics();
+        int w = fm.stringWidth(label) + 8;
+        int h = 13;
+        int x = (int) (cx - w / 2.0);
+        int top = (int) (y - h * 0.55);
+        g2.setColor(ChessTheme.BG_WINDOW);
+        g2.fillRoundRect(x, top, w, h, 6, 6);
+        g2.setColor(accent);
+        g2.setStroke(new BasicStroke(1.2f));
+        g2.drawRoundRect(x, top, w, h, 6, 6);
+        g2.drawString(label, x + 4, top + 10);
+    }
+
+    private void drawNormalTargetIndicator(Graphics2D g2, int sx, int sy, int tile, boolean capture) {
+        if (capture) {
+            g2.setColor(new Color(34, 197, 94, 215));
+            g2.setStroke(new BasicStroke(Math.max(3f, tile * 0.07f)));
+            int pad = Math.max(4, tile / 10);
+            g2.drawOval(sx + pad, sy + pad, tile - pad * 2, tile - pad * 2);
+            return;
+        }
+        int dotSize = Math.max(10, tile / 4);
+        int cx = sx + (tile - dotSize) / 2;
+        int cy = sy + (tile - dotSize) / 2;
+        g2.setColor(new Color(34, 197, 94, 190));
+        g2.fill(new Ellipse2D.Double(cx, cy, dotSize, dotSize));
+    }
+
+    private void drawSkillTargetIndicator(Graphics2D g2, int sx, int sy, int tile) {
+        g2.setColor(new Color(56, 189, 248, 95));
+        g2.fillRect(sx, sy, tile, tile);
+        g2.setColor(ChessTheme.STATUS_SHIELDED);
+        g2.setStroke(new BasicStroke(2.6f));
+        int pad = Math.max(5, tile / 8);
+        g2.drawOval(sx + pad, sy + pad, tile - pad * 2, tile - pad * 2);
+    }
+
+    private void drawCoordinates(Graphics2D g2, BoardGeometry geom) {
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        g2.setColor(ChessTheme.GOLD_HOVER);
+        FontMetrics fm = g2.getFontMetrics();
+
+        for (int col = 0; col < Position.BOARD_SIZE; col++) {
+            String file = String.valueOf((char) ('a' + col));
+            int tx = geom.originX + col * geom.tileSize + (geom.tileSize - fm.stringWidth(file)) / 2;
+            int ty = geom.originY + geom.boardPx + 17;
+            g2.drawString(file, tx, ty);
+        }
+        for (int row = 0; row < Position.BOARD_SIZE; row++) {
+            String rank = String.valueOf(Position.BOARD_SIZE - row);
+            int tx = geom.originX - 16;
+            int ty = geom.originY + row * geom.tileSize + (geom.tileSize + fm.getAscent()) / 2 - 2;
+            g2.drawString(rank, tx, ty);
         }
     }
 
@@ -436,6 +448,11 @@ public final class BoardPanel extends JPanel {
             case KeyEvent.VK_ENTER, KeyEvent.VK_SPACE -> {
                 if (squareClickListener != null) {
                     squareClickListener.accept(focusedSquare);
+                }
+            }
+            case KeyEvent.VK_Q -> {
+                if (skillOrbTriggerListener != null) {
+                    skillOrbTriggerListener.run();
                 }
             }
             case KeyEvent.VK_ESCAPE -> {
