@@ -30,3 +30,7 @@ db.local.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local demo launcher runtime state
+.demo.pid
+.demo.log
