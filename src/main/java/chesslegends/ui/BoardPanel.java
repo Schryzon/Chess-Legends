@@ -4,11 +4,15 @@ import chesslegends.domain.model.GameSnapshot;
 import chesslegends.domain.model.Position;
 import chesslegends.domain.model.RecordedMove;
 import chesslegends.domain.model.actions.GameAction;
+import chesslegends.domain.model.enums.MatchStatus;
 import chesslegends.domain.model.enums.PieceType;
+import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.pieces.ChessPiece;
 import chesslegends.domain.skills.Skill;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -21,32 +25,55 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 public final class BoardPanel extends JPanel {
 
     private static final int COORD_MARGIN = 26;
+    private static final long PIECE_GLIDE_NS = 175_000_000L;
+    private static final long PULSE_EFFECT_NS = 240_000_000L;
 
     private GameSnapshot snapshot;
     private Position selectedSquare;
     private Position focusedSquare = new Position(6, 4);
+    private Position hoveredSquare;
+    private boolean hoveringSkillOrb;
     private boolean skillTargetingMode;
+    private boolean humanTurn = true;
     private Map<Position, GameAction> normalTargets = Collections.emptyMap();
     private Map<Position, GameAction> skillTargets = Collections.emptyMap();
+
+    private Position premoveSelected;
+    private Set<Position> premoveTargets = Collections.emptySet();
+    private Position queuedPremoveFrom;
+    private Position queuedPremoveTo;
+
     private Consumer<Position> squareClickListener;
     private Runnable skillOrbTriggerListener;
+    private Runnable premoveCancelListener;
     private Runnable escapeListener;
 
     // Hit region for the floating MLBB circular skill orb anchored beside the selected piece.
     private Ellipse2D.Double floatingSkillOrbBounds;
+
+    // Visual-only non-blocking animation state driven on the Swing EDT.
+    private long lastAnimatedPly = -1L;
+    private final List<PieceGlide> activeGlides = new ArrayList<>();
+    private final List<BoardPulse> activePulses = new ArrayList<>();
+    private final Timer animationTimer;
 
     public BoardPanel() {
         setBackground(ChessTheme.BG_WINDOW);
@@ -54,7 +81,26 @@ public final class BoardPanel extends JPanel {
         setPreferredSize(new Dimension(600, 600));
         setMinimumSize(new Dimension(440, 440));
 
+        this.animationTimer = new Timer(16, e -> tickAnimations());
+
+        addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                updateHoverAndCursor(e.getX(), e.getY());
+            }
+        });
+
         addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (hoveredSquare != null || hoveringSkillOrb) {
+                    hoveredSquare = null;
+                    hoveringSkillOrb = false;
+                    setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    repaint();
+                }
+            }
+
             @Override
             public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
@@ -93,6 +139,10 @@ public final class BoardPanel extends JPanel {
         this.skillOrbTriggerListener = listener;
     }
 
+    public void setPremoveCancelListener(Runnable listener) {
+        this.premoveCancelListener = listener;
+    }
+
     public void setEscapeListener(Runnable escapeListener) {
         this.escapeListener = escapeListener;
     }
@@ -102,9 +152,30 @@ public final class BoardPanel extends JPanel {
             Position selectedSquare,
             List<GameAction> legalActionsForSelected,
             boolean skillTargetingMode) {
+        updateState(snapshot, selectedSquare, legalActionsForSelected, skillTargetingMode,
+                null, Collections.emptySet(), null, null, true);
+    }
+
+    public void updateState(
+            GameSnapshot snapshot,
+            Position selectedSquare,
+            List<GameAction> legalActionsForSelected,
+            boolean skillTargetingMode,
+            Position premoveSelected,
+            Set<Position> premoveTargets,
+            Position queuedPremoveFrom,
+            Position queuedPremoveTo,
+            boolean humanTurn) {
+        triggerMoveAnimationIfAdvanced(snapshot);
+
         this.snapshot = snapshot;
         this.selectedSquare = selectedSquare;
         this.skillTargetingMode = skillTargetingMode;
+        this.premoveSelected = premoveSelected;
+        this.premoveTargets = premoveTargets == null ? Collections.emptySet() : premoveTargets;
+        this.queuedPremoveFrom = queuedPremoveFrom;
+        this.queuedPremoveTo = queuedPremoveTo;
+        this.humanTurn = humanTurn;
 
         Map<Position, GameAction> normal = new HashMap<>();
         Map<Position, GameAction> skill = new HashMap<>();
@@ -119,6 +190,7 @@ public final class BoardPanel extends JPanel {
         }
         this.normalTargets = normal;
         this.skillTargets = skill;
+        refreshCursorForCurrentHover();
         repaint();
     }
 
@@ -139,6 +211,12 @@ public final class BoardPanel extends JPanel {
     }
 
     private void handleRightClick(MouseEvent e) {
+        if (!humanTurn || queuedPremoveFrom != null || premoveSelected != null) {
+            if (premoveCancelListener != null) {
+                premoveCancelListener.run();
+            }
+            return;
+        }
         Position clicked = pixelToBoardPosition(e.getX(), e.getY());
         if (clicked != null && !clicked.equals(selectedSquare) && snapshot != null) {
             ChessPiece p = snapshot.getPieceAt(clicked);
@@ -150,6 +228,128 @@ public final class BoardPanel extends JPanel {
         if (skillOrbTriggerListener != null) {
             skillOrbTriggerListener.run();
         }
+    }
+
+    private void updateHoverAndCursor(int x, int y) {
+        boolean nextOrbHover = floatingSkillOrbBounds != null && floatingSkillOrbBounds.contains(x, y);
+        Position nextSquare = nextOrbHover ? null : pixelToBoardPosition(x, y);
+        boolean changed = nextOrbHover != hoveringSkillOrb
+                || (nextSquare == null ? hoveredSquare != null : !nextSquare.equals(hoveredSquare));
+        hoveringSkillOrb = nextOrbHover;
+        hoveredSquare = nextSquare;
+        refreshCursorForCurrentHover();
+        if (changed) {
+            repaint();
+        }
+    }
+
+    private void refreshCursorForCurrentHover() {
+        boolean clickable = hoveringSkillOrb || (hoveredSquare != null && isSquareInteractive(hoveredSquare));
+        setCursor(Cursor.getPredefinedCursor(clickable ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+    }
+
+    private boolean isSquareInteractive(Position pos) {
+        if (snapshot == null || snapshot.getStatus() != MatchStatus.IN_PROGRESS) {
+            return false;
+        }
+        if (humanTurn) {
+            if (skillTargetingMode && skillTargets.containsKey(pos)) {
+                return true;
+            }
+            if (!skillTargetingMode && normalTargets.containsKey(pos)) {
+                return true;
+            }
+            ChessPiece p = snapshot.getPieceAt(pos);
+            return p != null;
+        }
+        if (premoveTargets.contains(pos) || pos.equals(queuedPremoveFrom) || pos.equals(queuedPremoveTo)) {
+            return true;
+        }
+        ChessPiece p = snapshot.getPieceAt(pos);
+        return p != null && p.getOwner() == PlayerColor.WHITE;
+    }
+
+    private void triggerMoveAnimationIfAdvanced(GameSnapshot next) {
+        if (next == null) {
+            lastAnimatedPly = -1L;
+            activeGlides.clear();
+            activePulses.clear();
+            animationTimer.stop();
+            return;
+        }
+        long nextPly = next.getCurrentPly();
+        if (nextPly == 0L || nextPly < lastAnimatedPly) {
+            lastAnimatedPly = nextPly;
+            activeGlides.clear();
+            activePulses.clear();
+            animationTimer.stop();
+            return;
+        }
+        if (nextPly == lastAnimatedPly || next.getMoveHistory().isEmpty()) {
+            return;
+        }
+
+        lastAnimatedPly = nextPly;
+        long nowNs = System.nanoTime();
+        RecordedMove move = next.getMoveHistory().get(next.getMoveHistory().size() - 1);
+        Position from = Position.fromAlgebraic(move.fromSquare());
+        Position to = Position.fromAlgebraic(move.toSquare());
+        ChessPiece landed = next.getPieceAt(to);
+
+        // Replace only colliding glides so instant premoves animate simultaneously without blocking flow.
+        activeGlides.removeIf(g -> g.to.equals(from) || g.to.equals(to));
+
+        if (!move.skillAction()) {
+            if (landed != null && !from.equals(to)) {
+                activeGlides.add(new PieceGlide(landed, from, to, nowNs, PIECE_GLIDE_NS));
+            }
+            if (move.pieceType() == PieceType.KING && Math.abs(to.col() - from.col()) == 2) {
+                int rookFromCol = to.col() > from.col() ? 7 : 0;
+                int rookToCol = to.col() > from.col() ? 5 : 3;
+                Position rookFrom = new Position(from.row(), rookFromCol);
+                Position rookTo = new Position(from.row(), rookToCol);
+                ChessPiece rook = next.getPieceAt(rookTo);
+                if (rook != null) {
+                    activeGlides.add(new PieceGlide(rook, rookFrom, rookTo, nowNs, PIECE_GLIDE_NS));
+                }
+            }
+            if (move.capturedPiece() != null) {
+                activePulses.add(new BoardPulse(to, to, ChessTheme.GOLD_HOVER, false, nowNs, PULSE_EFFECT_NS));
+            }
+        } else {
+            Color fxColor = colorForSkillEffect(move.pieceType());
+            if (!from.equals(to) && landed != null
+                    && (move.pieceType() == PieceType.PAWN || move.pieceType() == PieceType.QUEEN)) {
+                activeGlides.add(new PieceGlide(landed, from, to, nowNs, 150_000_000L));
+            }
+            activePulses.add(new BoardPulse(from, to, fxColor, !from.equals(to), nowNs, PULSE_EFFECT_NS));
+        }
+
+        if (!activeGlides.isEmpty() || !activePulses.isEmpty()) {
+            if (!animationTimer.isRunning()) {
+                animationTimer.start();
+            }
+        }
+    }
+
+    private void tickAnimations() {
+        long nowNs = System.nanoTime();
+        activeGlides.removeIf(g -> nowNs - g.startNs >= g.durationNs);
+        activePulses.removeIf(p -> nowNs - p.startNs >= p.durationNs);
+        repaint();
+        if (activeGlides.isEmpty() && activePulses.isEmpty()) {
+            animationTimer.stop();
+        }
+    }
+
+    private static Color colorForSkillEffect(PieceType type) {
+        return switch (type) {
+            case PAWN -> ChessTheme.GOLD_HOVER;
+            case KNIGHT -> ChessTheme.STATUS_ROOTED;
+            case BISHOP, KING -> ChessTheme.STATUS_IMMUNE;
+            case ROOK -> ChessTheme.STATUS_SHIELDED;
+            case QUEEN -> ChessTheme.STATUS_SILENCED;
+        };
     }
 
     @Override
@@ -167,6 +367,7 @@ public final class BoardPanel extends JPanel {
             drawCoordinates(g2, geom);
             if (snapshot != null) {
                 drawPieces(g2, geom);
+                drawBoardPulses(g2, geom);
                 drawFloatingSkillOrb(g2, geom);
             } else {
                 floatingSkillOrbBounds = null;
@@ -232,11 +433,33 @@ public final class BoardPanel extends JPanel {
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
                 }
 
+                if (pos.equals(queuedPremoveFrom) || pos.equals(queuedPremoveTo)) {
+                    g2.setColor(ChessTheme.PREMOVE_TINT);
+                    g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
+                    g2.setColor(ChessTheme.DANGER);
+                    g2.setStroke(new BasicStroke(2.4f));
+                    g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
+                } else if (pos.equals(premoveSelected)) {
+                    g2.setColor(ChessTheme.PREMOVE_TINT);
+                    g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
+                    g2.setColor(ChessTheme.GOLD_HOVER);
+                    g2.setStroke(new BasicStroke(2.2f));
+                    g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
+                }
+
                 if (pos.equals(selectedSquare)) {
                     g2.setColor(ChessTheme.SELECTED_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
                     g2.setColor(ChessTheme.GOLD_PRIMARY);
                     g2.setStroke(new BasicStroke(2.5f));
+                    g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
+                }
+
+                if (pos.equals(hoveredSquare) && isSquareInteractive(pos)) {
+                    g2.setColor(ChessTheme.HOVER_SQUARE_TINT);
+                    g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
+                    g2.setColor(humanTurn ? ChessTheme.GOLD_HOVER : ChessTheme.PREMOVE_TARGET_TINT);
+                    g2.setStroke(new BasicStroke(1.8f));
                     g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
                 }
 
@@ -258,6 +481,8 @@ public final class BoardPanel extends JPanel {
                 } else if (!skillTargetingMode && normalTargets.containsKey(pos)) {
                     boolean hasEnemy = snapshot != null && snapshot.getPieceAt(pos) != null;
                     drawNormalTargetIndicator(g2, sx, sy, geom.tileSize, hasEnemy);
+                } else if (!humanTurn && premoveTargets.contains(pos)) {
+                    drawPremoveTargetIndicator(g2, sx, sy, geom.tileSize);
                 }
 
                 if (isFocusOwner() && pos.equals(focusedSquare)) {
@@ -272,9 +497,15 @@ public final class BoardPanel extends JPanel {
 
     private void drawPieces(Graphics2D g2, BoardGeometry geom) {
         boolean unlocked = snapshot.isSkillsUnlocked();
+        long nowNs = System.nanoTime();
+
         for (int row = 0; row < Position.BOARD_SIZE; row++) {
             for (int col = 0; col < Position.BOARD_SIZE; col++) {
-                ChessPiece piece = snapshot.getPieceAt(new Position(row, col));
+                Position pos = new Position(row, col);
+                if (isActivelyGlidingInto(pos, nowNs)) {
+                    continue;
+                }
+                ChessPiece piece = snapshot.getPieceAt(pos);
                 if (piece == null) {
                     continue;
                 }
@@ -282,6 +513,65 @@ public final class BoardPanel extends JPanel {
                 int sy = geom.originY + row * geom.tileSize;
                 boolean showReadyGlow = unlocked && piece.getOwner() == snapshot.getActiveColor();
                 MythicalPieceRenderer.drawPiece(g2, piece, sx, sy, geom.tileSize, showReadyGlow);
+            }
+        }
+
+        for (PieceGlide glide : activeGlides) {
+            double rawT = Math.min(1.0, Math.max(0.0, (double) (nowNs - glide.startNs) / glide.durationNs));
+            double ease = 1.0 - Math.pow(1.0 - rawT, 3.0);
+            double fromX = geom.originX + glide.from.col() * geom.tileSize;
+            double fromY = geom.originY + glide.from.row() * geom.tileSize;
+            double toX = geom.originX + glide.to.col() * geom.tileSize;
+            double toY = geom.originY + glide.to.row() * geom.tileSize;
+            double lift = Math.sin(rawT * Math.PI) * Math.max(4.0, geom.tileSize * 0.08);
+            int sx = (int) Math.round(fromX + (toX - fromX) * ease);
+            int sy = (int) Math.round(fromY + (toY - fromY) * ease - lift);
+            boolean showReadyGlow = unlocked && glide.piece.getOwner() == snapshot.getActiveColor();
+            MythicalPieceRenderer.drawPiece(g2, glide.piece, sx, sy, geom.tileSize, showReadyGlow);
+        }
+    }
+
+    private boolean isActivelyGlidingInto(Position pos, long nowNs) {
+        for (PieceGlide glide : activeGlides) {
+            if (glide.to.equals(pos) && nowNs - glide.startNs < glide.durationNs) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void drawBoardPulses(Graphics2D g2, BoardGeometry geom) {
+        if (activePulses.isEmpty()) {
+            return;
+        }
+        long nowNs = System.nanoTime();
+        Iterator<BoardPulse> it = activePulses.iterator();
+        while (it.hasNext()) {
+            BoardPulse pulse = it.next();
+            double t = (double) (nowNs - pulse.startNs) / pulse.durationNs;
+            if (t >= 1.0) {
+                continue;
+            }
+            float alpha = (float) Math.max(0.0, 1.0 - t);
+            double tx = geom.originX + (pulse.to.col() + 0.5) * geom.tileSize;
+            double ty = geom.originY + (pulse.to.row() + 0.5) * geom.tileSize;
+
+            Graphics2D fx = (Graphics2D) g2.create();
+            try {
+                fx.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+                if (pulse.drawBeam) {
+                    double fxX = geom.originX + (pulse.from.col() + 0.5) * geom.tileSize;
+                    double fxY = geom.originY + (pulse.from.row() + 0.5) * geom.tileSize;
+                    fx.setColor(pulse.color);
+                    fx.setStroke(new BasicStroke((float) (4.5 * (1.0 - t) + 1.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    fx.drawLine((int) fxX, (int) fxY, (int) tx, (int) ty);
+                }
+                double radius = geom.tileSize * (0.22 + 0.52 * t);
+                fx.setColor(pulse.color);
+                fx.setStroke(new BasicStroke((float) (3.2 * (1.0 - t) + 1.0)));
+                fx.draw(new Ellipse2D.Double(tx - radius, ty - radius, radius * 2.0, radius * 2.0));
+            } finally {
+                fx.dispose();
             }
         }
     }
@@ -321,6 +611,16 @@ public final class BoardPanel extends JPanel {
             floatingSkillOrbBounds = orb;
         }
 
+        // Hover halo around castable skill orb
+        if (castable && (hoveringSkillOrb || skillTargetingMode)) {
+            g2.setPaint(new RadialGradientPaint(
+                    new Point2D.Double(orbCenterX, orbCenterY),
+                    (float) (radius + 7),
+                    new float[]{0.55f, 1.0f},
+                    new Color[]{new Color(56, 189, 248, 135), new Color(56, 189, 248, 0)}));
+            g2.fill(new Ellipse2D.Double(orb.x - 6, orb.y - 6, orb.width + 12, orb.height + 12));
+        }
+
         // Drop shadow behind orb
         g2.setColor(new Color(0, 0, 0, 150));
         g2.fill(new Ellipse2D.Double(orb.x + 2, orb.y + 3, orb.width, orb.height));
@@ -328,7 +628,7 @@ public final class BoardPanel extends JPanel {
         Color centerColor;
         Color edgeColor;
         Color rimColor;
-        if (skillTargetingMode && castable) {
+        if ((skillTargetingMode || hoveringSkillOrb) && castable) {
             centerColor = new Color(56, 189, 248);
             edgeColor = new Color(29, 78, 216);
             rimColor = ChessTheme.GOLD_HOVER;
@@ -350,7 +650,7 @@ public final class BoardPanel extends JPanel {
         g2.fill(orb);
 
         g2.setColor(rimColor);
-        g2.setStroke(new BasicStroke(skillTargetingMode ? 3.0f : 2.2f));
+        g2.setStroke(new BasicStroke((skillTargetingMode || hoveringSkillOrb) ? 3.2f : 2.2f));
         g2.draw(orb);
 
         if (castable) {
@@ -418,6 +718,14 @@ public final class BoardPanel extends JPanel {
         g2.drawOval(sx + pad, sy + pad, tile - pad * 2, tile - pad * 2);
     }
 
+    private void drawPremoveTargetIndicator(Graphics2D g2, int sx, int sy, int tile) {
+        int dotSize = Math.max(9, tile / 4);
+        int cx = sx + (tile - dotSize) / 2;
+        int cy = sy + (tile - dotSize) / 2;
+        g2.setColor(ChessTheme.PREMOVE_TARGET_TINT);
+        g2.fill(new Ellipse2D.Double(cx, cy, dotSize, dotSize));
+    }
+
     private void drawCoordinates(Graphics2D g2, BoardGeometry geom) {
         g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
         g2.setColor(ChessTheme.GOLD_HOVER);
@@ -477,5 +785,11 @@ public final class BoardPanel extends JPanel {
     }
 
     private record BoardGeometry(int originX, int originY, int tileSize, int boardPx) {
+    }
+
+    private record PieceGlide(ChessPiece piece, Position from, Position to, long startNs, long durationNs) {
+    }
+
+    private record BoardPulse(Position from, Position to, Color color, boolean drawBeam, long startNs, long durationNs) {
     }
 }

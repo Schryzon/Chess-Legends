@@ -10,6 +10,7 @@ import chesslegends.domain.model.RecordedMove;
 import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.enums.AiDifficulty;
 import chesslegends.domain.model.enums.MatchStatus;
+import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.enums.TimeControl;
 import chesslegends.domain.model.pieces.ChessPiece;
@@ -31,7 +32,9 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.geom.Path2D;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -39,6 +42,7 @@ import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 public final class MainFrame extends JFrame implements GameSessionListener {
 
@@ -47,8 +51,10 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private final SkillPanel skillPanel;
     private final BattleLogPanel battleLogPanel;
     private final CombatAnnouncerBar announcerBar;
+    private final MatchResultOverlay resultOverlay;
 
     private final JLabel dbStatusBadge;
+    private final JLabel controlHintLabel;
     private final JComboBox<String> quickModeCombo;
     private final JComboBox<AiDifficulty> quickDifficultyCombo;
     private final JComboBox<TimeControl> quickClockCombo;
@@ -62,6 +68,11 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private List<GameAction> selectedLegalActions = Collections.emptyList();
     private boolean skillTargetingMode;
     private boolean updatingQuickControls;
+
+    private Position premoveSelected;
+    private Set<Position> premoveTargets = Collections.emptySet();
+    private Position queuedPremoveFrom;
+    private Position queuedPremoveTo;
 
     public MainFrame(GameController controller) {
         super("Chess Legends: Beng Beng");
@@ -120,9 +131,9 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         quickDifficultyCombo.setSelectedItem(AiDifficulty.MEDIUM);
         quickClockCombo = new JComboBox<>(TimeControl.values());
         quickClockCombo.setSelectedItem(TimeControl.NORMAL);
-        styleHudCombo(quickModeCombo);
-        styleHudCombo(quickDifficultyCombo);
-        styleHudCombo(quickClockCombo);
+        ChessTheme.styleInteractiveCombo(quickModeCombo);
+        ChessTheme.styleInteractiveCombo(quickDifficultyCombo);
+        ChessTheme.styleInteractiveCombo(quickClockCombo);
 
         quickModeCombo.addActionListener(e -> {
             if (updatingQuickControls) {
@@ -191,18 +202,17 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         boardPanel = new BoardPanel();
         boardPanel.setSquareClickListener(this::handleBoardSquareClick);
         boardPanel.setSkillOrbTriggerListener(this::handleBoardSkillOrbTrigger);
-        boardPanel.setEscapeListener(this::clearSelection);
+        boardPanel.setPremoveCancelListener(this::clearPremoveState);
+        boardPanel.setEscapeListener(this::clearAllSelections);
 
-        JLabel controlHint = new JLabel(
-                "Left-click: Move  |  Floating Skill Orb / Right-click / [Q]: Cast Skill on board  |  [Esc]: Cancel",
-                JLabel.CENTER);
-        controlHint.setFont(ChessTheme.FONT_SMALL);
-        controlHint.setForeground(ChessTheme.TEXT_SECONDARY);
+        controlHintLabel = new JLabel(DEFAULT_CONTROL_HINT, JLabel.CENTER);
+        controlHintLabel.setFont(ChessTheme.FONT_SMALL);
+        controlHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
 
         JPanel southCenter = new JPanel(new BorderLayout(0, 4));
         southCenter.setOpaque(false);
         southCenter.add(whiteClockCard, BorderLayout.NORTH);
-        southCenter.add(controlHint, BorderLayout.SOUTH);
+        southCenter.add(controlHintLabel, BorderLayout.SOUTH);
 
         centerColumn.add(blackClockCard, BorderLayout.NORTH);
         centerColumn.add(boardPanel, BorderLayout.CENTER);
@@ -223,7 +233,14 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         root.add(rightSidebar, BorderLayout.EAST);
 
         setContentPane(root);
+
+        resultOverlay = new MatchResultOverlay();
+        resultOverlay.setVisible(false);
+        setGlassPane(resultOverlay);
     }
+
+    private static final String DEFAULT_CONTROL_HINT =
+            "Left-click: Move / Premove on AI turn  |  Skill Orb / Right-click / [Q]: Cast Skill  |  [Esc]: Cancel";
 
     public void initializeAndStartDefaultMatch() {
         controller.checkDatabaseAvailabilityAsync();
@@ -271,7 +288,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             return;
         }
         if (!controller.isHumanTurn()) {
-            battleLogPanel.appendEntry("Wait for the AI turn to finish.");
+            handlePremoveBoardClick(clicked);
             return;
         }
 
@@ -328,6 +345,63 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         syncSelectionViews();
     }
 
+    private void handlePremoveBoardClick(Position clicked) {
+        MatchConfig cfg = controller.getCurrentConfig();
+        if (cfg == null || !cfg.isVsAi() || latestSnapshot == null) {
+            return;
+        }
+        ChessPiece clickedPiece = latestSnapshot.getPieceAt(clicked);
+
+        // Clicking a valid premove destination queues the premove immediately.
+        if (premoveSelected != null
+                && premoveTargets.contains(clicked)
+                && (clickedPiece == null || clickedPiece.getOwner() != PlayerColor.WHITE)) {
+            queuedPremoveFrom = premoveSelected;
+            queuedPremoveTo = clicked;
+            premoveSelected = null;
+            premoveTargets = Collections.emptySet();
+            syncSelectionViews();
+            return;
+        }
+
+        // Clicking the same selected premove piece toggles selection off.
+        if (clicked.equals(premoveSelected)) {
+            clearPremoveState();
+            return;
+        }
+
+        // Clicking any White piece selects it to queue a premove while AI thinks.
+        if (clickedPiece != null && clickedPiece.getOwner() == PlayerColor.WHITE) {
+            queuedPremoveFrom = null;
+            queuedPremoveTo = null;
+            premoveSelected = clicked;
+            premoveTargets = computePremoveTargets(latestSnapshot, clickedPiece);
+            syncSelectionViews();
+            return;
+        }
+
+        clearPremoveState();
+    }
+
+    private void clearPremoveState() {
+        premoveSelected = null;
+        premoveTargets = Collections.emptySet();
+        queuedPremoveFrom = null;
+        queuedPremoveTo = null;
+        syncSelectionViews();
+    }
+
+    private void clearAllSelections() {
+        selectedSquare = null;
+        selectedLegalActions = Collections.emptyList();
+        skillTargetingMode = false;
+        premoveSelected = null;
+        premoveTargets = Collections.emptySet();
+        queuedPremoveFrom = null;
+        queuedPremoveTo = null;
+        syncSelectionViews();
+    }
+
     private void clearSelection() {
         selectedSquare = null;
         selectedLegalActions = Collections.emptyList();
@@ -348,8 +422,99 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         ChessPiece selectedPiece = (latestSnapshot == null || selectedSquare == null)
                 ? null
                 : latestSnapshot.getPieceAt(selectedSquare);
-        boardPanel.updateState(latestSnapshot, selectedSquare, selectedLegalActions, skillTargetingMode);
+        boolean humanTurn = controller.isHumanTurn();
+        boardPanel.updateState(
+                latestSnapshot,
+                selectedSquare,
+                selectedLegalActions,
+                skillTargetingMode,
+                premoveSelected,
+                premoveTargets,
+                queuedPremoveFrom,
+                queuedPremoveTo,
+                humanTurn);
         skillPanel.updateState(latestSnapshot, selectedPiece, selectedLegalActions, skillTargetingMode);
+
+        if (queuedPremoveFrom != null && queuedPremoveTo != null) {
+            controlHintLabel.setText("Premove queued: " + queuedPremoveFrom.toAlgebraic()
+                    + " -> " + queuedPremoveTo.toAlgebraic() + "  |  Right-click or [Esc] to cancel");
+            controlHintLabel.setForeground(ChessTheme.PREMOVE_TARGET_TINT);
+        } else {
+            controlHintLabel.setText(DEFAULT_CONTROL_HINT);
+            controlHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
+        }
+    }
+
+    // Standard chess premove geometry for White (allows pre-queuing potential captures while AI thinks).
+    private static Set<Position> computePremoveTargets(GameSnapshot snapshot, ChessPiece piece) {
+        Set<Position> targets = new HashSet<>();
+        int r = piece.getPosition().row();
+        int c = piece.getPosition().col();
+        switch (piece.getPieceType()) {
+            case PAWN -> {
+                addIfValidPremoveTarget(snapshot, targets, r - 1, c);
+                addIfValidPremoveTarget(snapshot, targets, r - 1, c - 1);
+                addIfValidPremoveTarget(snapshot, targets, r - 1, c + 1);
+                if (r == 6) {
+                    addIfValidPremoveTarget(snapshot, targets, r - 2, c);
+                }
+            }
+            case KNIGHT -> {
+                int[][] jumps = {{-2, -1}, {-2, 1}, {-1, -2}, {-1, 2}, {1, -2}, {1, 2}, {2, -1}, {2, 1}};
+                for (int[] d : jumps) {
+                    addIfValidPremoveTarget(snapshot, targets, r + d[0], c + d[1]);
+                }
+            }
+            case BISHOP -> addSlidingPremoveRays(snapshot, targets, r, c,
+                    new int[][]{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}});
+            case ROOK -> addSlidingPremoveRays(snapshot, targets, r, c,
+                    new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}});
+            case QUEEN -> addSlidingPremoveRays(snapshot, targets, r, c,
+                    new int[][]{{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}});
+            case KING -> {
+                for (int dr = -1; dr <= 1; dr++) {
+                    for (int dc = -1; dc <= 1; dc++) {
+                        if (dr != 0 || dc != 0) {
+                            addIfValidPremoveTarget(snapshot, targets, r + dr, c + dc);
+                        }
+                    }
+                }
+                if (!piece.hasMoved() && r == 7 && c == 4) {
+                    addIfValidPremoveTarget(snapshot, targets, 7, 6);
+                    addIfValidPremoveTarget(snapshot, targets, 7, 2);
+                }
+            }
+        }
+        return targets;
+    }
+
+    private static void addSlidingPremoveRays(
+            GameSnapshot snapshot,
+            Set<Position> targets,
+            int r,
+            int c,
+            int[][] dirs) {
+        for (int[] d : dirs) {
+            int nr = r + d[0];
+            int nc = c + d[1];
+            while (nr >= 0 && nr < Position.BOARD_SIZE && nc >= 0 && nc < Position.BOARD_SIZE) {
+                addIfValidPremoveTarget(snapshot, targets, nr, nc);
+                nr += d[0];
+                nc += d[1];
+            }
+        }
+    }
+
+    private static void addIfValidPremoveTarget(GameSnapshot snapshot, Set<Position> targets, int row, int col) {
+        if (row < 0 || row >= Position.BOARD_SIZE || col < 0 || col >= Position.BOARD_SIZE) {
+            return;
+        }
+        Position pos = new Position(row, col);
+        ChessPiece occupant = snapshot.getPieceAt(pos);
+        if (occupant != null && occupant.getOwner() == PlayerColor.WHITE) {
+            return;
+        }
+        targets.add(pos);
     }
 
     private void syncQuickHudControls(MatchConfig config) {
@@ -368,10 +533,15 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
     @Override
     public void onMatchStarted(MatchConfig config, GameSnapshot initialSnapshot) {
+        resultOverlay.hideOverlay();
         this.latestSnapshot = initialSnapshot;
         this.selectedSquare = null;
         this.selectedLegalActions = Collections.emptyList();
         this.skillTargetingMode = false;
+        this.premoveSelected = null;
+        this.premoveTargets = Collections.emptySet();
+        this.queuedPremoveFrom = null;
+        this.queuedPremoveTo = null;
 
         syncQuickHudControls(config);
         battleLogPanel.clearLog();
@@ -406,6 +576,31 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         updateControlsForStatus(snapshot);
         battleLogPanel.updateStatus(snapshot);
         syncSelectionViews();
+
+        if (queuedPremoveFrom != null && queuedPremoveTo != null) {
+            if (snapshot.getStatus() != MatchStatus.IN_PROGRESS) {
+                clearPremoveState();
+            } else if (controller.isHumanTurn()) {
+                Position from = queuedPremoveFrom;
+                Position to = queuedPremoveTo;
+                clearPremoveState();
+                SwingUtilities.invokeLater(() -> tryExecuteQueuedPremove(from, to));
+            }
+        }
+    }
+
+    private void tryExecuteQueuedPremove(Position from, Position to) {
+        if (!controller.isHumanTurn()) {
+            return;
+        }
+        List<GameAction> legal = controller.getLegalActionsForPiece(from);
+        for (GameAction action : legal) {
+            if (!action.isSkillAction() && action.getTo().equals(to)) {
+                clearSelection();
+                controller.submitHumanAction(action);
+                return;
+            }
+        }
     }
 
     @Override
@@ -438,10 +633,35 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     @Override
     public void onMatchEnded(GameSnapshot finalSnapshot, String summaryMessage) {
         this.latestSnapshot = finalSnapshot;
-        clearSelection();
+        clearAllSelections();
         updateControlsForStatus(finalSnapshot);
         battleLogPanel.updateStatus(finalSnapshot);
-        announcerBar.setHeadline("VICTORY: " + summaryMessage.toUpperCase(), ChessTheme.GOLD_HOVER);
+        announcerBar.setHeadline("MATCH ENDED: " + summaryMessage.toUpperCase(), ChessTheme.GOLD_HOVER);
+
+        MatchConfig cfg = controller.getCurrentConfig();
+        boolean vsAi = cfg != null && cfg.isVsAi();
+        MatchResultOverlay.BannerVariant variant;
+        String bannerTitle;
+        if (finalSnapshot.getStatus() == MatchStatus.WHITE_WIN) {
+            variant = MatchResultOverlay.BannerVariant.VICTORY;
+            bannerTitle = vsAi ? "VICTORY" : "WHITE VICTORY";
+        } else if (finalSnapshot.getStatus() == MatchStatus.BLACK_WIN) {
+            variant = vsAi ? MatchResultOverlay.BannerVariant.DEFEAT : MatchResultOverlay.BannerVariant.VICTORY;
+            bannerTitle = vsAi ? "DEFEAT" : "BLACK VICTORY";
+        } else {
+            variant = MatchResultOverlay.BannerVariant.DRAW;
+            bannerTitle = "DRAW";
+        }
+        resultOverlay.showResult(variant, bannerTitle, summaryMessage, this::startRematch, null);
+    }
+
+    private void startRematch() {
+        MatchConfig cfg = controller.getCurrentConfig();
+        if (cfg != null) {
+            controller.startMatch(cfg);
+            return;
+        }
+        controller.startQuickMatch(true, AiDifficulty.MEDIUM, TimeControl.NORMAL);
     }
 
     private void updateAnnouncerFromSnapshot(GameSnapshot snapshot) {
@@ -506,12 +726,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         lbl.setFont(ChessTheme.FONT_SMALL);
         lbl.setForeground(ChessTheme.TEXT_SECONDARY);
         return lbl;
-    }
-
-    private static void styleHudCombo(JComboBox<?> combo) {
-        combo.setBackground(ChessTheme.BG_ELEVATED);
-        combo.setForeground(ChessTheme.TEXT_PRIMARY);
-        combo.setFont(ChessTheme.FONT_SMALL);
     }
 
     // Top MLBB-inspired kill scoreboard + steel-and-gold announcer banner.
