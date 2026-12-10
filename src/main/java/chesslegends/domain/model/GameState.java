@@ -30,6 +30,7 @@ public final class GameState {
     private Instant finishedAt;
     private final List<RecordedMove> moveHistory;
     private String lastEventSummary;
+    private Position enPassantTarget;
 
     public GameState(
             ChessBoard board,
@@ -47,6 +48,27 @@ public final class GameState {
             Instant finishedAt,
             List<RecordedMove> moveHistory,
             String lastEventSummary) {
+        this(board, activeColor, timeControl, aiDifficulty, status, endReason, currentPly, halfMoveClock,
+                revision, whiteTimeMs, blackTimeMs, startedAt, finishedAt, moveHistory, lastEventSummary, null);
+    }
+
+    public GameState(
+            ChessBoard board,
+            PlayerColor activeColor,
+            TimeControl timeControl,
+            AiDifficulty aiDifficulty,
+            MatchStatus status,
+            EndReason endReason,
+            long currentPly,
+            int halfMoveClock,
+            long revision,
+            long whiteTimeMs,
+            long blackTimeMs,
+            Instant startedAt,
+            Instant finishedAt,
+            List<RecordedMove> moveHistory,
+            String lastEventSummary,
+            Position enPassantTarget) {
         this.board = Objects.requireNonNull(board, "board must not be null");
         this.activeColor = Objects.requireNonNull(activeColor, "activeColor must not be null");
         this.timeControl = Objects.requireNonNull(timeControl, "timeControl must not be null");
@@ -62,6 +84,7 @@ public final class GameState {
         this.finishedAt = finishedAt;
         this.moveHistory = new ArrayList<>(moveHistory);
         this.lastEventSummary = lastEventSummary == null ? "" : lastEventSummary;
+        this.enPassantTarget = enPassantTarget;
     }
 
     public static GameState createNewMatch(TimeControl timeControl, AiDifficulty aiDifficulty) {
@@ -101,7 +124,8 @@ public final class GameState {
                 startedAt,
                 finishedAt,
                 moveHistory,
-                lastEventSummary);
+                lastEventSummary,
+                enPassantTarget);
     }
 
     public ChessBoard getBoard() {
@@ -198,6 +222,14 @@ public final class GameState {
 
     public void setLastEventSummary(String summary) {
         this.lastEventSummary = summary == null ? "" : summary;
+    }
+
+    public Position getEnPassantTarget() {
+        return enPassantTarget;
+    }
+
+    public void setEnPassantTarget(Position enPassantTarget) {
+        this.enPassantTarget = enPassantTarget;
     }
 
     public void resetHalfMoveClock() {

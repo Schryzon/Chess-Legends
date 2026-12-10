@@ -46,7 +46,7 @@ Keep commits sized around **++400 and/or --400 lines changed** (practical target
 
 ### 0.5 Single-Blueprint Lock (Do Not Stray Off Course)
 `Chess_Legends_Brief_Blueprint.md` is the **sole authoritative blueprint** for this project (the legacy initial draft has been removed).
-- Do not deviate from `Chess_Legends_Brief_Blueprint.md`: do not invent extra skills, extra status effects, En Passant, under-promotion dialogs, extra database tables/columns that break 3NF, unauthorized libraries, or alternative threading models.
+- Do not deviate from `Chess_Legends_Brief_Blueprint.md`: do not invent extra skills, extra status effects, under-promotion dialogs, extra database tables/columns that break 3NF, unauthorized libraries, or alternative threading models.
 - If a real technical constraint forces a design change, update `Chess_Legends_Brief_Blueprint.md` first with team agreement before changing code.
 
 ### 0.6 Mandatory Quality Filters (`anti-slop` and `humanizer-indonesia`)
@@ -142,8 +142,8 @@ controller + concurrency (GameController, 3 worker threads) [@samarawards]
 | `KING` | Lord | `RoyalSanctuarySkill` | 1x match | Requires `currentPly >= 6`. Unstoppable (usable even while `SILENCED` if `chargesRemaining == 1`). King does not move (illegal while in Check because King remains in Check). Removes `ROOTED`/`SILENCED` and applies `IMMUNE` (4 plies) to King and all friendly pieces within Chebyshev distance <= 1. |
 
 ### 3.4 Standard Chess Rules Contract
-- Supported: 8x8 board, standard movement and capture geometry, Check, Checkmate (0 legal `GameAction`s while in Check), Castling (`!king.hasMoved && !rook.hasMoved && !rook.hasStatus(ROOTED)`, clear path, King not in Check and not crossing or landing on attacked squares), Auto-Promotion to `Queen` on final rank, Stalemate (0 legal `GameAction`s while not in Check), Insufficient Material (`K vs K`, `K+B vs K`, `K+N vs K`), and 50-Move Rule (100 consecutive plies with no capture and no `Pawn` movement).
-- Excluded: En Passant and under-promotion dialogs.
+- Supported: 8x8 board, standard movement and capture geometry, Check, Checkmate (0 legal `GameAction`s while in Check), Castling (`!king.hasMoved && !rook.hasMoved && !rook.hasStatus(ROOTED)`, clear path, King not in Check and not crossing or landing on attacked squares), standard En Passant (triggered strictly for 1 ply after a Pawn's initial 2-square `NormalMove`, never by `DoubleMarchSkill`, respecting `!victim.hasStatus(SHIELDED)` and King-safety simulation), Auto-Promotion to `Queen` on final rank, Stalemate (0 legal `GameAction`s while not in Check), Insufficient Material (`K vs K`, `K+B vs K`, `K+N vs K`), and 50-Move Rule (100 consecutive plies with no capture and no `Pawn` movement).
+- Excluded: under-promotion dialogs.
 
 ## 4. Time Controls, Clocks, AI Budgets, and Concurrency (4 Threads)
 

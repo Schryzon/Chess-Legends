@@ -11,7 +11,8 @@ public record NormalMove(
         Position to,
         PieceType pieceType,
         boolean promotionToQueen,
-        boolean castling) implements GameAction {
+        boolean castling,
+        boolean enPassant) implements GameAction {
 
     public NormalMove {
         Objects.requireNonNull(actorColor, "actorColor must not be null");
@@ -21,15 +22,19 @@ public record NormalMove(
     }
 
     public static NormalMove standard(PlayerColor actorColor, Position from, Position to, PieceType pieceType) {
-        return new NormalMove(actorColor, from, to, pieceType, false, false);
+        return new NormalMove(actorColor, from, to, pieceType, false, false, false);
     }
 
     public static NormalMove promotion(PlayerColor actorColor, Position from, Position to) {
-        return new NormalMove(actorColor, from, to, PieceType.PAWN, true, false);
+        return new NormalMove(actorColor, from, to, PieceType.PAWN, true, false, false);
     }
 
     public static NormalMove castle(PlayerColor actorColor, Position kingFrom, Position kingTo) {
-        return new NormalMove(actorColor, kingFrom, kingTo, PieceType.KING, false, true);
+        return new NormalMove(actorColor, kingFrom, kingTo, PieceType.KING, false, true, false);
+    }
+
+    public static NormalMove enPassant(PlayerColor actorColor, Position from, Position targetSquare) {
+        return new NormalMove(actorColor, from, targetSquare, PieceType.PAWN, false, false, true);
     }
 
     @Override

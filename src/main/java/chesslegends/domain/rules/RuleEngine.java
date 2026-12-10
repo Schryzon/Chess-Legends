@@ -69,6 +69,8 @@ public final class RuleEngine {
         List<GameAction> candidates = new ArrayList<>(piece.getPseudoLegalMoves(state.getBoard()));
         if (piece.getPieceType() == PieceType.KING) {
             addCastlingMoves(state.getBoard(), (King) piece, candidates);
+        } else if (piece.getPieceType() == PieceType.PAWN) {
+            addEnPassantMoves(state, piece, candidates);
         }
         addSkillActions(state, piece, candidates);
 
@@ -97,6 +99,7 @@ public final class RuleEngine {
         }
 
         PieceType capturedType = executeUnchecked(state, action);
+        state.setEnPassantTarget(computeNextEnPassantTarget(action));
         if (capturedType != null || action.getPieceType() == PieceType.PAWN) {
             state.resetHalfMoveClock();
         } else {
@@ -195,12 +198,56 @@ public final class RuleEngine {
             executeCastling(board, move);
             return null;
         }
+        if (move.enPassant()) {
+            board.movePiece(move.from(), move.to());
+            Position capturedSquare = new Position(move.from().row(), move.to().col());
+            ChessPiece capturedPawn = board.removePiece(capturedSquare);
+            return capturedPawn == null ? PieceType.PAWN : capturedPawn.getPieceType();
+        }
         ChessPiece moving = board.getPiece(move.from());
         ChessPiece captured = board.movePiece(move.from(), move.to());
         if (move.promotionToQueen()) {
             promoteToQueen(board, moving, move.to());
         }
         return captured == null ? null : captured.getPieceType();
+    }
+
+    private void addEnPassantMoves(GameState state, ChessPiece pawn, List<GameAction> candidates) {
+        Position target = state.getEnPassantTarget();
+        if (target == null || pawn.isImmobilized()) {
+            return;
+        }
+        int expectedRow = pawn.getPosition().row() + pawn.getOwner().getPawnDirection();
+        if (target.row() != expectedRow || Math.abs(target.col() - pawn.getPosition().col()) != 1) {
+            return;
+        }
+        ChessBoard board = state.getBoard();
+        if (!board.isEmpty(target)) {
+            return;
+        }
+        Position victimSquare = new Position(pawn.getPosition().row(), target.col());
+        ChessPiece victim = board.getPiece(victimSquare);
+        if (victim == null || victim.getOwner() == pawn.getOwner() || victim.getPieceType() != PieceType.PAWN) {
+            return;
+        }
+        if (victim.isProtectedFromCapture()) {
+            return;
+        }
+        candidates.add(NormalMove.enPassant(pawn.getOwner(), pawn.getPosition(), target));
+    }
+
+    // Only a standard initial 2-square pawn advance opens an en passant window; Double March does not.
+    private Position computeNextEnPassantTarget(GameAction action) {
+        if (!(action instanceof NormalMove move)) {
+            return null;
+        }
+        if (move.pieceType() != PieceType.PAWN || move.castling() || move.enPassant()) {
+            return null;
+        }
+        if (Math.abs(move.to().row() - move.from().row()) != 2) {
+            return null;
+        }
+        return new Position((move.from().row() + move.to().row()) / 2, move.from().col());
     }
 
     private void executeCastling(ChessBoard board, NormalMove move) {
@@ -327,6 +374,9 @@ public final class RuleEngine {
                 .append(action.getTo().toAlgebraic());
         if (capturedType != null) {
             sb.append(" (captured ").append(capturedType).append(')');
+        }
+        if (action instanceof NormalMove move && move.enPassant()) {
+            sb.append(" [En Passant]");
         }
         if (action instanceof NormalMove move && move.promotionToQueen()) {
             sb.append(" [Promoted to QUEEN]");
