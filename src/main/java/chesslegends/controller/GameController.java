@@ -1,0 +1,545 @@
+package chesslegends.controller;
+
+import chesslegends.concurrency.*;
+import chesslegends.domain.model.*;
+import chesslegends.domain.rules.*;
+import chesslegends.infrastructure.dao.JdbcPlayerDao;
+import chesslegends.infrastructure.dao.MariaDbConnectionFactory;
+import chesslegends.infrastructure.dao.PinHasher;
+import chesslegends.infrastructure.dao.PlayerDao;
+import chesslegends.infrastructure.dao.entity.LeaderboardEntry;
+import chesslegends.infrastructure.dao.entity.PlayerEntity;
+import java.sql.SQLException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+public final class GameController {
+
+    private final MariaDbConnectionFactory connectionFactory;
+    private final PlayerDao playerDao;
+    private final RuleEngine fallbackRuleEngine = new RuleEngine();
+
+    private GameSessionListener listener;
+    private MatchConfig currentConfig;
+    private GameSession currentSession;
+    private MatchClockThread clockThread;
+    private AiWorkerThread aiWorkerThread;
+    private AiActionSolver aiSolver;
+
+    private volatile boolean databaseOnline;
+    private volatile boolean terminalHandled;
+
+    public GameController() {
+        this(createSafeConnectionFactory());
+    }
+
+    public GameController(MariaDbConnectionFactory connectionFactory) {
+        this.connectionFactory = connectionFactory;
+        this.playerDao = connectionFactory == null ? null : new JdbcPlayerDao(connectionFactory);
+        this.aiSolver = this::chooseFallbackTacticalAction;
+    }
+
+    public void setListener(GameSessionListener listener) {
+        this.listener = listener;
+    }
+
+    public void setAiSolver(AiActionSolver aiSolver) {
+        this.aiSolver = Objects.requireNonNull(aiSolver, "aiSolver must not be null");
+    }
+
+    public boolean isDatabaseOnline() {
+        return databaseOnline;
+    }
+
+    public MatchConfig getCurrentConfig() {
+        return currentConfig;
+    }
+
+    public void checkDatabaseAvailabilityAsync() {
+        if (connectionFactory == null) {
+            databaseOnline = false;
+            notifyDatabaseStatus(false, "Database config missing - Guest (Unranked) mode");
+            return;
+        }
+        DbWorkerThread.runAsync(
+                "check-db",
+                connectionFactory::isAvailable,
+                available -> {
+                    databaseOnline = Boolean.TRUE.equals(available);
+                    if (databaseOnline) {
+                        notifyDatabaseStatus(true, "MariaDB connected (Ranked ready)");
+                    } else {
+                        notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
+                    }
+                },
+                err -> {
+                    databaseOnline = false;
+                    notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
+                });
+    }
+
+    public void startMatch(MatchConfig config) {
+        Objects.requireNonNull(config, "config must not be null");
+        stopActiveWorkers();
+
+        this.currentConfig = config;
+        this.currentSession = new GameSession(config.timeControl(), config.aiDifficulty());
+        this.terminalHandled = false;
+
+        GameSnapshot initial = currentSession.createSnapshotSynchronized();
+        if (listener != null) {
+            listener.onMatchStarted(config, initial);
+            listener.onClockUpdated(
+                    initial.getWhiteTimeMs(),
+                    initial.getBlackTimeMs(),
+                    initial.getTimeControl(),
+                    initial.getActiveColor());
+            String modeLabel = config.isVsAi()
+                    ? "Vs AI (" + config.aiDifficulty().name() + ")"
+                    : "Local PvP";
+            String rankedLabel = config.isRankedMatch(databaseOnline) ? "Ranked" : "Unranked";
+            listener.onBattleLog("Match started: " + modeLabel + " | " + config.timeControl().name() + " | " + rankedLabel);
+            listener.onBattleLog("White: " + config.whiteSeat().getDisplayName()
+                    + " vs Black: " + config.blackSeat().getDisplayName());
+        }
+
+        clockThread = new MatchClockThread(
+                currentSession,
+                this::handleClockTickOnEdt,
+                this::handleTimeoutOnEdt);
+        clockThread.start();
+    }
+
+    public GameSnapshot getCurrentSnapshot() {
+        if (currentSession == null) {
+            return null;
+        }
+        return currentSession.createSnapshotSynchronized();
+    }
+
+    public List<GameAction> getLegalActionsForPiece(Position position) {
+        if (currentSession == null || position == null) {
+            return Collections.emptyList();
+        }
+        return currentSession.getLegalActionsForPieceSynchronized(position);
+    }
+
+    public boolean isHumanTurn() {
+        if (currentSession == null || currentConfig == null) {
+            return false;
+        }
+        GameSnapshot snapshot = currentSession.createSnapshotSynchronized();
+        if (snapshot.getStatus() != MatchStatus.IN_PROGRESS) {
+            return false;
+        }
+        return !currentConfig.isVsAi() || snapshot.getActiveColor() == PlayerColor.WHITE;
+    }
+
+    public void submitHumanAction(GameAction action) {
+        if (currentSession == null || currentConfig == null) {
+            return;
+        }
+        if (action == null) {
+            return;
+        }
+        GameSnapshot before = currentSession.createSnapshotSynchronized();
+        if (before.getStatus() != MatchStatus.IN_PROGRESS) {
+            notifyBattleLog("Match is not active (" + before.getStatus() + ").");
+            return;
+        }
+        if (currentConfig.isVsAi() && before.getActiveColor() != PlayerColor.WHITE) {
+            notifyBattleLog("Wait for the AI turn to finish.");
+            return;
+        }
+
+        long expectedRevision = before.getRevision();
+        boolean applied;
+        try {
+            applied = currentSession.applyActionSynchronized(action, expectedRevision);
+        } catch (UnsupportedOperationException ex) {
+            notifyBattleLog("Skill execution is not yet enabled in RuleEngine.");
+            return;
+        }
+
+        if (!applied) {
+            notifyBattleLog("Illegal move or stale turn state: "
+                    + action.getFrom().toAlgebraic() + " -> " + action.getTo().toAlgebraic());
+            return;
+        }
+
+        GameSnapshot after = currentSession.createSnapshotSynchronized();
+        handlePostActionOnEdt(after);
+    }
+
+    public void togglePause() {
+        if (currentSession == null) {
+            return;
+        }
+        GameSnapshot snapshot = currentSession.createSnapshotSynchronized();
+        if (snapshot.getStatus().isTerminal()) {
+            return;
+        }
+        boolean changed;
+        if (snapshot.getStatus() == MatchStatus.IN_PROGRESS) {
+            cancelAiWorker();
+            changed = currentSession.pauseSynchronized();
+        } else {
+            changed = currentSession.resumeSynchronized();
+        }
+        if (!changed) {
+            return;
+        }
+        GameSnapshot updated = currentSession.createSnapshotSynchronized();
+        if (listener != null) {
+            listener.onSnapshotUpdated(updated);
+            listener.onBattleLog(updated.getLastEventSummary());
+        }
+        if (updated.getStatus() == MatchStatus.IN_PROGRESS
+                && currentConfig != null
+                && currentConfig.isVsAi()
+                && updated.getActiveColor() == PlayerColor.BLACK) {
+            launchAiTurn(updated);
+        }
+    }
+
+    public void resignCurrentMatch() {
+        if (currentSession == null || currentConfig == null) {
+            return;
+        }
+        GameSnapshot snapshot = currentSession.createSnapshotSynchronized();
+        if (snapshot.getStatus().isTerminal()) {
+            return;
+        }
+        PlayerColor resigning = currentConfig.isVsAi() ? PlayerColor.WHITE : snapshot.getActiveColor();
+        stopActiveWorkers();
+        if (!currentSession.resignSynchronized(resigning)) {
+            return;
+        }
+        GameSnapshot finalSnapshot = currentSession.createSnapshotSynchronized();
+        if (listener != null) {
+            listener.onSnapshotUpdated(finalSnapshot);
+            listener.onBattleLog(finalSnapshot.getLastEventSummary());
+        }
+        finalizeTerminalMatch(finalSnapshot);
+    }
+
+    public void authenticatePlayerAsync(
+            String username,
+            String pin,
+            Consumer<PlayerEntity> onSuccess,
+            Consumer<String> onFailure) {
+        if (playerDao == null) {
+            onFailure.accept("Database configuration unavailable.");
+            return;
+        }
+        String cleanUser = username == null ? "" : username.trim();
+        if (cleanUser.length() < 3 || cleanUser.length() > PlayerEntity.MAX_USERNAME_LENGTH) {
+            onFailure.accept("Username must be 3 to 32 characters.");
+            return;
+        }
+        if (!PinHasher.isValidPin(pin)) {
+            onFailure.accept("PIN must be exactly 4 numeric digits.");
+            return;
+        }
+
+        DbWorkerThread.runAsync(
+                "auth-player",
+                () -> {
+                    Optional<PlayerEntity> found = playerDao.findByUsername(cleanUser);
+                    databaseOnline = true;
+                    return found;
+                },
+                foundOpt -> {
+                    notifyDatabaseStatus(true, "MariaDB connected (Ranked ready)");
+                    if (foundOpt.isEmpty()) {
+                        onFailure.accept("Account not found: " + cleanUser);
+                        return;
+                    }
+                    PlayerEntity player = foundOpt.get();
+                    if (!PinHasher.matches(pin, player.getPinHash())) {
+                        onFailure.accept("Incorrect 4-digit PIN for " + cleanUser + ".");
+                        return;
+                    }
+                    onSuccess.accept(player);
+                },
+                err -> {
+                    databaseOnline = false;
+                    notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
+                    onFailure.accept("Database error: " + rootMessage(err));
+                });
+    }
+
+    public void registerPlayerAsync(
+            String username,
+            String pin,
+            Consumer<PlayerEntity> onSuccess,
+            Consumer<String> onFailure) {
+        if (playerDao == null) {
+            onFailure.accept("Database configuration unavailable.");
+            return;
+        }
+        String cleanUser = username == null ? "" : username.trim();
+        if (cleanUser.length() < 3 || cleanUser.length() > PlayerEntity.MAX_USERNAME_LENGTH) {
+            onFailure.accept("Username must be 3 to 32 characters.");
+            return;
+        }
+        if (!PinHasher.isValidPin(pin)) {
+            onFailure.accept("PIN must be exactly 4 numeric digits.");
+            return;
+        }
+
+        String pinHash = PinHasher.hash(pin);
+        DbWorkerThread.runAsync(
+                "register-player",
+                () -> {
+                    if (playerDao.existsByUsername(cleanUser)) {
+                        throw new IllegalArgumentException("Username '" + cleanUser + "' is already taken.");
+                    }
+                    PlayerEntity entity = new PlayerEntity(cleanUser, pinHash);
+                    long id = playerDao.insert(entity);
+                    entity.setPlayerId(id);
+                    databaseOnline = true;
+                    return entity;
+                },
+                created -> {
+                    notifyDatabaseStatus(true, "MariaDB connected (Ranked ready)");
+                    onSuccess.accept(created);
+                },
+                err -> {
+                    if (err instanceof IllegalArgumentException) {
+                        onFailure.accept(err.getMessage());
+                        return;
+                    }
+                    if (err instanceof SQLException) {
+                        databaseOnline = false;
+                        notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
+                    }
+                    onFailure.accept("Registration failed: " + rootMessage(err));
+                });
+    }
+
+    public void loadLeaderboardAsync(
+            int limit,
+            Consumer<List<LeaderboardEntry>> onSuccess,
+            Consumer<String> onFailure) {
+        if (playerDao == null) {
+            onFailure.accept("Database configuration unavailable.");
+            return;
+        }
+        DbWorkerThread.runAsync(
+                "load-leaderboard",
+                () -> {
+                    List<LeaderboardEntry> rows = playerDao.findLeaderboard(limit);
+                    databaseOnline = true;
+                    return rows;
+                },
+                rows -> {
+                    notifyDatabaseStatus(true, "MariaDB connected (Ranked ready)");
+                    onSuccess.accept(rows);
+                },
+                err -> {
+                    databaseOnline = false;
+                    notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
+                    onFailure.accept("Cannot load leaderboard: " + rootMessage(err));
+                });
+    }
+
+    public void shutdown() {
+        stopActiveWorkers();
+    }
+
+    private void handlePostActionOnEdt(GameSnapshot snapshot) {
+        if (listener != null) {
+            listener.onSnapshotUpdated(snapshot);
+            listener.onClockUpdated(
+                    snapshot.getWhiteTimeMs(),
+                    snapshot.getBlackTimeMs(),
+                    snapshot.getTimeControl(),
+                    snapshot.getActiveColor());
+            if (!snapshot.getLastEventSummary().isBlank()) {
+                listener.onBattleLog(snapshot.getLastEventSummary());
+            }
+            if (snapshot.getStatus() == MatchStatus.IN_PROGRESS && snapshot.isActiveKingInCheck()) {
+                listener.onBattleLog("CHECK: " + snapshot.getActiveColor() + " King is under attack!");
+            }
+        }
+
+        if (snapshot.getStatus().isTerminal()) {
+            stopActiveWorkers();
+            finalizeTerminalMatch(snapshot);
+            return;
+        }
+
+        if (currentConfig != null
+                && currentConfig.isVsAi()
+                && snapshot.getStatus() == MatchStatus.IN_PROGRESS
+                && snapshot.getActiveColor() == PlayerColor.BLACK) {
+            launchAiTurn(snapshot);
+        }
+    }
+
+    private void launchAiTurn(GameSnapshot currentSnapshot) {
+        cancelAiWorker();
+        GameState stateCopy = currentSession.getStateCopySynchronized();
+        long expectedRevision = stateCopy.getRevision();
+        TimeControl timeControl = stateCopy.getTimeControl();
+        long budgetMs = timeControl.computeAiBudgetMs(stateCopy.getBlackTimeMs());
+
+        if (listener != null) {
+            listener.onAiThinkingChanged(true);
+        }
+
+        aiWorkerThread = new AiWorkerThread(
+                currentSession,
+                stateCopy,
+                expectedRevision,
+                budgetMs,
+                aiSolver,
+                this::handlePostActionOnEdt,
+                () -> {
+                    if (listener != null) {
+                        listener.onAiThinkingChanged(false);
+                    }
+                });
+        aiWorkerThread.start();
+    }
+
+    private void handleClockTickOnEdt(GameSnapshot snapshot) {
+        if (listener != null) {
+            listener.onClockUpdated(
+                    snapshot.getWhiteTimeMs(),
+                    snapshot.getBlackTimeMs(),
+                    snapshot.getTimeControl(),
+                    snapshot.getActiveColor());
+        }
+    }
+
+    private void handleTimeoutOnEdt(GameSnapshot finalSnapshot) {
+        cancelAiWorker();
+        if (listener != null) {
+            listener.onSnapshotUpdated(finalSnapshot);
+            listener.onBattleLog(finalSnapshot.getLastEventSummary());
+        }
+        finalizeTerminalMatch(finalSnapshot);
+    }
+
+    private void finalizeTerminalMatch(GameSnapshot finalSnapshot) {
+        if (terminalHandled) {
+            return;
+        }
+        terminalHandled = true;
+        String summary = buildMatchEndSummary(finalSnapshot);
+        if (listener != null) {
+            listener.onMatchEnded(finalSnapshot, summary);
+        }
+    }
+
+    private String buildMatchEndSummary(GameSnapshot snapshot) {
+        String result;
+        if (snapshot.getStatus() == MatchStatus.WHITE_WIN) {
+            result = currentConfig != null
+                    ? currentConfig.whiteSeat().getDisplayName() + " (White) wins"
+                    : "White wins";
+        } else if (snapshot.getStatus() == MatchStatus.BLACK_WIN) {
+            result = currentConfig != null
+                    ? currentConfig.blackSeat().getDisplayName() + " (Black) wins"
+                    : "Black wins";
+        } else {
+            result = "Draw";
+        }
+        String reason = snapshot.getEndReason() == null ? "COMPLETED" : snapshot.getEndReason().name();
+        return result + " by " + reason + " (" + snapshot.getCurrentPly() + " plies)";
+    }
+
+    private void stopActiveWorkers() {
+        cancelAiWorker();
+        if (clockThread != null) {
+            clockThread.requestStop();
+            clockThread = null;
+        }
+    }
+
+    private void cancelAiWorker() {
+        if (aiWorkerThread != null) {
+            aiWorkerThread.cancel();
+            aiWorkerThread = null;
+        }
+        if (listener != null) {
+            listener.onAiThinkingChanged(false);
+        }
+    }
+
+    private void notifyBattleLog(String message) {
+        if (listener != null) {
+            listener.onBattleLog(message);
+        }
+    }
+
+    private void notifyDatabaseStatus(boolean online, String message) {
+        if (listener != null) {
+            listener.onDatabaseStatusChanged(online, message);
+        }
+    }
+
+    // Tactical 1-ply fallback until AlphaBetaAi is delivered in domain.ai.
+    private GameAction chooseFallbackTacticalAction(
+            GameState stateCopy,
+            long budgetMs,
+            BooleanSupplier cancelled) {
+        List<GameAction> legal = fallbackRuleEngine.generateLegalActions(stateCopy);
+        if (legal.isEmpty()) {
+            return null;
+        }
+        GameAction best = legal.get(0);
+        int bestScore = Integer.MIN_VALUE;
+        PlayerColor aiColor = stateCopy.getActiveColor();
+
+        for (GameAction candidate : legal) {
+            if (cancelled.getAsBoolean()) {
+                break;
+            }
+            GameState sim = stateCopy.deepCopy();
+            int score = 0;
+            ChessPiece targetBefore = sim.getBoard().getPiece(candidate.getTo());
+            if (targetBefore != null && targetBefore.getOwner() != aiColor) {
+                score += targetBefore.getMaterialValue();
+            }
+            if (fallbackRuleEngine.applyAction(sim, candidate)) {
+                if (sim.getStatus().isTerminal() && sim.getStatus().getWinnerColor() == aiColor) {
+                    return candidate;
+                }
+                if (fallbackRuleEngine.isKingInCheck(sim, aiColor.opponent())) {
+                    score += 60;
+                }
+            }
+            int centerDist = Math.abs(3 - candidate.getTo().row()) + Math.abs(3 - candidate.getTo().col());
+            score += (7 - centerDist) * 4;
+            if (score > bestScore) {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private static MariaDbConnectionFactory createSafeConnectionFactory() {
+        try {
+            return new MariaDbConnectionFactory();
+        } catch (IllegalStateException ex) {
+            return null;
+        }
+    }
+
+    private static String rootMessage(Throwable err) {
+        Throwable cur = err;
+        while (cur.getCause() != null) {
+            cur = cur.getCause();
+        }
+        String msg = cur.getMessage();
+        return (msg == null || msg.isBlank()) ? cur.getClass().getSimpleName() : msg;
+    }
+}
