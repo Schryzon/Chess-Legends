@@ -52,6 +52,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private final BattleLogPanel battleLogPanel;
     private final CombatAnnouncerBar announcerBar;
     private final MatchResultOverlay resultOverlay;
+    private final SoundEffects soundEffects;
 
     private final JLabel dbStatusBadge;
     private final JLabel controlHintLabel;
@@ -60,6 +61,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private final JComboBox<TimeControl> quickClockCombo;
     private final PlayerClockCard blackClockCard;
     private final PlayerClockCard whiteClockCard;
+    private final JButton sfxButton;
     private final JButton pauseButton;
     private final JButton resignButton;
 
@@ -68,6 +70,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private List<GameAction> selectedLegalActions = Collections.emptyList();
     private boolean skillTargetingMode;
     private boolean updatingQuickControls;
+    private long lastSoundedPly = -1L;
 
     private Position premoveSelected;
     private Set<Position> premoveTargets = Collections.emptySet();
@@ -78,6 +81,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         super("Chess Legends: Beng Beng");
         this.controller = controller;
         this.controller.setListener(this);
+        this.soundEffects = new SoundEffects();
 
         Image appIcon = ChessTheme.loadAppIcon();
         if (appIcon != null) {
@@ -88,14 +92,15 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                soundEffects.shutdown();
                 controller.shutdown();
                 dispose();
                 System.exit(0);
             }
         });
 
-        setMinimumSize(new Dimension(1120, 780));
-        setSize(new Dimension(1240, 840));
+        setMinimumSize(new Dimension(1180, 780));
+        setSize(new Dimension(1280, 840));
         setLocationRelativeTo(null);
 
         JPanel root = new JPanel(new BorderLayout(12, 8));
@@ -162,11 +167,13 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         JButton lobbyButton = ChessTheme.createPrimaryButton("Ranked Lobby");
         JButton leaderboardButton = ChessTheme.createSecondaryButton("Leaderboard");
+        sfxButton = ChessTheme.createSecondaryButton("SFX: ON");
         pauseButton = ChessTheme.createSecondaryButton("Pause");
         resignButton = ChessTheme.createDangerButton("Resign");
 
         lobbyButton.addActionListener(e -> openMatchLobby());
         leaderboardButton.addActionListener(e -> openLeaderboard());
+        sfxButton.addActionListener(e -> toggleSoundEffects());
         pauseButton.addActionListener(e -> controller.togglePause());
         resignButton.addActionListener(e -> controller.resignCurrentMatch());
 
@@ -178,6 +185,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         toolbar.add(quickClockCombo);
         toolbar.add(lobbyButton);
         toolbar.add(leaderboardButton);
+        toolbar.add(sfxButton);
         toolbar.add(pauseButton);
         toolbar.add(resignButton);
 
@@ -535,6 +543,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     public void onMatchStarted(MatchConfig config, GameSnapshot initialSnapshot) {
         resultOverlay.hideOverlay();
         this.latestSnapshot = initialSnapshot;
+        this.lastSoundedPly = initialSnapshot.getCurrentPly();
         this.selectedSquare = null;
         this.selectedLegalActions = Collections.emptyList();
         this.skillTargetingMode = false;
@@ -557,11 +566,13 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         updateControlsForStatus(initialSnapshot);
         battleLogPanel.updateStatus(initialSnapshot);
         syncSelectionViews();
+        soundEffects.play(SoundEffects.Cue.NOTIFY);
     }
 
     @Override
     public void onSnapshotUpdated(GameSnapshot snapshot) {
         this.latestSnapshot = snapshot;
+        playSoundIfPlyAdvanced(snapshot);
         if (selectedSquare != null) {
             ChessPiece selected = snapshot.getPieceAt(selectedSquare);
             if (selected == null || selected.getOwner() != snapshot.getActiveColor()) {
@@ -653,6 +664,36 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             bannerTitle = "DRAW";
         }
         resultOverlay.showResult(variant, bannerTitle, summaryMessage, this::startRematch, null);
+        soundEffects.play(SoundEffects.Cue.NOTIFY);
+    }
+
+    private void toggleSoundEffects() {
+        boolean nextMuted = !soundEffects.isMuted();
+        soundEffects.setMuted(nextMuted);
+        sfxButton.setText(nextMuted ? "SFX: OFF" : "SFX: ON");
+        if (!nextMuted) {
+            soundEffects.play(SoundEffects.Cue.NOTIFY);
+        }
+    }
+
+    private void playSoundIfPlyAdvanced(GameSnapshot snapshot) {
+        long ply = snapshot.getCurrentPly();
+        if (ply <= lastSoundedPly || snapshot.getMoveHistory().isEmpty()) {
+            return;
+        }
+        lastSoundedPly = ply;
+        RecordedMove last = snapshot.getMoveHistory().get(snapshot.getMoveHistory().size() - 1);
+        if (last.skillAction()) {
+            boolean movementSkill = last.pieceType() == PieceType.PAWN || last.pieceType() == PieceType.QUEEN;
+            soundEffects.play(movementSkill ? SoundEffects.Cue.MOVE : SoundEffects.Cue.NOTIFY);
+        } else if (last.capturedPiece() != null) {
+            soundEffects.play(SoundEffects.Cue.CAPTURE);
+        } else {
+            soundEffects.play(SoundEffects.Cue.MOVE);
+        }
+        if (snapshot.getStatus() == MatchStatus.IN_PROGRESS && snapshot.isActiveKingInCheck()) {
+            soundEffects.play(SoundEffects.Cue.NOTIFY);
+        }
     }
 
     private void startRematch() {
