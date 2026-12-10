@@ -19,6 +19,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.util.List;
@@ -266,6 +268,8 @@ public final class SkillPanel extends JPanel {
     private static final class CircularSkillButton extends JButton {
         private PieceType pieceType;
         private boolean targeting;
+        private boolean hovered;
+        private boolean pressed;
         private String badgeText = "--";
 
         CircularSkillButton() {
@@ -276,8 +280,37 @@ public final class SkillPanel extends JPanel {
             setBorderPainted(false);
             setFocusPainted(true);
             setOpaque(false);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             setEnabled(false);
+
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hovered = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hovered = false;
+                    pressed = false;
+                    repaint();
+                }
+
+                @Override
+                public void mousePressed(MouseEvent e) {
+                    if (isEnabled()) {
+                        pressed = true;
+                        repaint();
+                    }
+                }
+
+                @Override
+                public void mouseReleased(MouseEvent e) {
+                    pressed = false;
+                    repaint();
+                }
+            });
         }
 
         void configure(PieceType type, boolean enabled, boolean targeting, String badgeText) {
@@ -285,6 +318,7 @@ public final class SkillPanel extends JPanel {
             this.targeting = targeting;
             this.badgeText = badgeText == null ? "--" : badgeText;
             setEnabled(enabled);
+            setCursor(Cursor.getPredefinedCursor(enabled ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
             setToolTipText(enabled ? "Click or press [Q] to cast skill" : "Skill unavailable (" + this.badgeText + ")");
             repaint();
         }
@@ -296,16 +330,25 @@ public final class SkillPanel extends JPanel {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-                int d = Math.min(getWidth(), getHeight()) - 8;
+                int d = Math.min(getWidth(), getHeight()) - (pressed ? 11 : 8);
                 int x = (getWidth() - d) / 2;
                 int y = (getHeight() - d) / 2 - 2;
                 double cx = x + d * 0.5;
                 double cy = y + d * 0.5;
                 double r = d * 0.5;
 
+                if (isEnabled() && (hovered || targeting)) {
+                    g2.setPaint(new RadialGradientPaint(
+                            new Point2D.Double(cx, cy),
+                            (float) (r + 5),
+                            new float[]{0.6f, 1.0f},
+                            new Color[]{new Color(56, 189, 248, 120), new Color(56, 189, 248, 0)}));
+                    g2.fill(new Ellipse2D.Double(cx - r - 4, cy - r - 4, (r + 4) * 2, (r + 4) * 2));
+                }
+
                 Ellipse2D.Double circle = new Ellipse2D.Double(x, y, d, d);
                 Color inner = isEnabled()
-                        ? (targeting ? ChessTheme.MLBB_CYAN : ChessTheme.MLBB_AZURE)
+                        ? ((targeting || hovered) ? ChessTheme.MLBB_CYAN : ChessTheme.MLBB_AZURE)
                         : ChessTheme.BG_ELEVATED;
                 Color outer = isEnabled()
                         ? (targeting ? new Color(29, 78, 216) : new Color(15, 28, 52))
@@ -318,9 +361,9 @@ public final class SkillPanel extends JPanel {
                 g2.fill(circle);
 
                 g2.setColor(isEnabled()
-                        ? (targeting ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
+                        ? ((targeting || hovered) ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
                         : ChessTheme.BORDER_SUBTLE);
-                g2.setStroke(new BasicStroke(targeting ? 3.2f : 2.4f));
+                g2.setStroke(new BasicStroke((targeting || hovered) ? 3.2f : 2.4f));
                 g2.draw(circle);
 
                 if (pieceType != null) {

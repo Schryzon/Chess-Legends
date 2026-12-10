@@ -23,12 +23,14 @@ import java.util.List;
 // Pure Graphics2D mythical piece renderer (Celestial Ivory-Gold vs Abyssal Obsidian-Gold).
 public final class MythicalPieceRenderer {
 
-    private static final Color WHITE_TOP = new Color(255, 252, 240);
-    private static final Color WHITE_MID = new Color(235, 214, 165);
-    private static final Color WHITE_BASE = new Color(184, 146, 74);
-    private static final Color WHITE_STROKE = new Color(36, 28, 18);
-    private static final Color WHITE_GEM = new Color(56, 189, 248);
-    private static final Color WHITE_TRIM = new Color(255, 224, 118);
+    // White uses cool Celestial Alabaster-Silver armor so burnished gold and sapphire motifs pop.
+    private static final Color WHITE_TOP = new Color(255, 255, 255);
+    private static final Color WHITE_MID = new Color(228, 235, 245);
+    private static final Color WHITE_BASE = new Color(168, 184, 206);
+    private static final Color WHITE_STROKE = new Color(28, 38, 56);
+    private static final Color WHITE_GEM = new Color(29, 99, 216);
+    private static final Color WHITE_TRIM = new Color(166, 94, 4);
+    private static final Color WHITE_TRIM_HIGHLIGHT = new Color(217, 138, 12);
 
     private static final Color BLACK_TOP = new Color(56, 72, 102);
     private static final Color BLACK_MID = new Color(24, 33, 50);
@@ -207,7 +209,9 @@ public final class MythicalPieceRenderer {
         RoundRectangle2D upper = new RoundRectangle2D.Double(cx - 14.5 * s, bottom - 10 * s, 29 * s, 4.5 * s, 3 * s, 3 * s);
         fillAndStroke(g2, bodyPaint, stroke, lower, upper);
         g2.setColor(trim);
+        g2.setStroke(new BasicStroke((float) Math.max(1.8, 2.3 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.drawLine((int) (cx - 13 * s), (int) (bottom - 5.5 * s), (int) (cx + 13 * s), (int) (bottom - 5.5 * s));
+        g2.setStroke(new BasicStroke((float) Math.max(1.5, 1.9 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
     }
 
     private static void drawMythicalPawn(
@@ -241,8 +245,12 @@ public final class MythicalPieceRenderer {
         // Glowing visor slit + chest chevron
         g2.setColor(gem);
         g2.fill(new RoundRectangle2D.Double(cx - 5.5 * s, sy + 18 * s, 11 * s, 2.8 * s, 2 * s, 2 * s));
+        g2.setColor(stroke);
+        g2.setStroke(new BasicStroke((float) Math.max(1.0, 1.1 * s)));
+        g2.draw(new RoundRectangle2D.Double(cx - 5.5 * s, sy + 18 * s, 11 * s, 2.8 * s, 2 * s, 2 * s));
         g2.setColor(trim);
-        drawChevron(g2, cx, sy + 34 * s, 4.5 * s);
+        g2.setStroke(new BasicStroke((float) Math.max(2.0, 2.5 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        drawChevron(g2, cx, sy + 34 * s, 4.8 * s);
     }
 
     private static void drawMythicalKnight(
@@ -282,7 +290,9 @@ public final class MythicalPieceRenderer {
         g2.fill(eye);
 
         g2.setColor(trim);
+        g2.setStroke(new BasicStroke((float) Math.max(2.0, 2.5 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.drawLine((int) (cx - 10 * s), (int) (sy + 34 * s), (int) (cx + 7 * s), (int) (sy + 31 * s));
+        g2.drawLine((int) (cx - 8 * s), (int) (sy + 39 * s), (int) (cx + 9 * s), (int) (sy + 36 * s));
     }
 
     private static void drawMythicalBishop(
@@ -326,8 +336,9 @@ public final class MythicalPieceRenderer {
 
         // Arcane cross emblem
         g2.setColor(trim);
-        g2.drawLine((int) cx, (int) (sy + 23 * s), (int) cx, (int) (sy + 37 * s));
-        g2.drawLine((int) (cx - 5 * s), (int) (sy + 29 * s), (int) (cx + 5 * s), (int) (sy + 29 * s));
+        g2.setStroke(new BasicStroke((float) Math.max(2.1, 2.6 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine((int) cx, (int) (sy + 22 * s), (int) cx, (int) (sy + 38 * s));
+        g2.drawLine((int) (cx - 5.5 * s), (int) (sy + 29 * s), (int) (cx + 5.5 * s), (int) (sy + 29 * s));
     }
 
     private static void drawMythicalRook(
@@ -373,6 +384,7 @@ public final class MythicalPieceRenderer {
         g2.setColor(gem);
         g2.fill(core);
         g2.setColor(trim);
+        g2.setStroke(new BasicStroke((float) Math.max(1.8, 2.2 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.draw(core);
     }
 
@@ -410,9 +422,13 @@ public final class MythicalPieceRenderer {
             {cx + 8 * s, sy + 9.5 * s},
             {cx + 19 * s, sy + 15 * s}
         };
-        g2.setColor(trim);
         for (double[] tip : spireTips) {
-            g2.fill(new Ellipse2D.Double(tip[0] - 2.2 * s, tip[1] - 2.2 * s, 4.4 * s, 4.4 * s));
+            Ellipse2D pearl = new Ellipse2D.Double(tip[0] - 2.4 * s, tip[1] - 2.4 * s, 4.8 * s, 4.8 * s);
+            g2.setColor(trim);
+            g2.fill(pearl);
+            g2.setColor(stroke);
+            g2.setStroke(new BasicStroke((float) Math.max(1.0, 1.2 * s)));
+            g2.draw(pearl);
         }
 
         Path2D novaGem = new Path2D.Double();
@@ -424,6 +440,7 @@ public final class MythicalPieceRenderer {
         g2.setColor(gem);
         g2.fill(novaGem);
         g2.setColor(trim);
+        g2.setStroke(new BasicStroke((float) Math.max(1.8, 2.2 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.draw(novaGem);
     }
 
@@ -465,18 +482,24 @@ public final class MythicalPieceRenderer {
         swordCross.lineTo(cx - 7.5 * s, sy + 9 * s);
         swordCross.lineTo(cx - 2.5 * s, sy + 9 * s);
         swordCross.closePath();
+        Color finialTop = trim == WHITE_TRIM ? WHITE_TRIM_HIGHLIGHT : trim;
+        Color finialBottom = trim == WHITE_TRIM ? new Color(112, 60, 2) : ChessTheme.GOLD_PRIMARY;
         g2.setPaint(new GradientPaint(
-                (float) cx, (float) (sy + 4 * s), trim,
-                (float) cx, (float) (sy + 20 * s), ChessTheme.GOLD_PRIMARY));
+                (float) cx, (float) (sy + 4 * s), finialTop,
+                (float) cx, (float) (sy + 20 * s), finialBottom));
         g2.fill(swordCross);
         g2.setColor(stroke);
         g2.draw(swordCross);
 
-        // Radiant royal core gem
-        g2.setColor(gem);
-        g2.fill(new Ellipse2D.Double(cx - 4 * s, sy + 30 * s, 8 * s, 8 * s));
+        // Radiant royal core gem + burnished collar band
         g2.setColor(trim);
-        g2.draw(new Ellipse2D.Double(cx - 4 * s, sy + 30 * s, 8 * s, 8 * s));
+        g2.setStroke(new BasicStroke((float) Math.max(2.0, 2.4 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2.drawLine((int) (cx - 10 * s), (int) (sy + 24 * s), (int) (cx + 10 * s), (int) (sy + 24 * s));
+        Ellipse2D royalGem = new Ellipse2D.Double(cx - 4.2 * s, sy + 30 * s, 8.4 * s, 8.4 * s);
+        g2.setColor(gem);
+        g2.fill(royalGem);
+        g2.setColor(trim);
+        g2.draw(royalGem);
     }
 
     private static void drawForegroundStatusOverlay(
