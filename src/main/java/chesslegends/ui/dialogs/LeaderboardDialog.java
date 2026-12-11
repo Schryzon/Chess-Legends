@@ -21,6 +21,7 @@ import javax.swing.JTable;
 import javax.swing.KeyStroke;
 import javax.swing.table.DefaultTableModel;
 
+@SuppressWarnings("serial")
 public final class LeaderboardDialog extends JDialog {
 
     private static final int DEFAULT_LIMIT = 50;
@@ -64,6 +65,9 @@ public final class LeaderboardDialog extends JDialog {
         };
 
         JTable table = new JTable(tableModel);
+        table.getAccessibleContext().setAccessibleName("Player leaderboard");
+        table.getAccessibleContext().setAccessibleDescription(
+                "Registered player standings with rank, tier, rating, match record, and win rate.");
         table.setBackground(ChessTheme.BG_WINDOW);
         table.setForeground(ChessTheme.TEXT_PRIMARY);
         table.setGridColor(ChessTheme.BORDER_SUBTLE);

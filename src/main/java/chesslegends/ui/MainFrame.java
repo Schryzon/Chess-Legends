@@ -44,6 +44,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+@SuppressWarnings("serial")
 public final class MainFrame extends JFrame implements GameSessionListener {
 
     private final GameController controller;
@@ -126,7 +127,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         dbStatusBadge = new JLabel("Checking MariaDB...");
         dbStatusBadge.setFont(ChessTheme.FONT_SMALL);
         dbStatusBadge.setForeground(ChessTheme.TEXT_SECONDARY);
-        brandBox.add(dbStatusBadge);
 
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         toolbar.setOpaque(false);
@@ -171,6 +171,12 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         pauseButton = ChessTheme.createSecondaryButton("Pause");
         resignButton = ChessTheme.createDangerButton("Resign");
 
+        lobbyButton.setToolTipText("Configure ranked seats, opponent mode, and clock control.");
+        leaderboardButton.setToolTipText("View registered players and ELO standings.");
+        sfxButton.setToolTipText("Toggle sound effects.");
+        pauseButton.setToolTipText("Pause or resume the active match clock.");
+        resignButton.setToolTipText("Resign the current match.");
+
         lobbyButton.addActionListener(e -> openMatchLobby());
         leaderboardButton.addActionListener(e -> openLeaderboard());
         sfxButton.addActionListener(e -> toggleSoundEffects());
@@ -190,7 +196,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         toolbar.add(resignButton);
 
         topBar.add(brandBox, BorderLayout.WEST);
-        topBar.add(toolbar, BorderLayout.EAST);
+        topBar.add(dbStatusBadge, BorderLayout.EAST);
 
         // MLBB-inspired top combat announcer & capture scoreboard bar.
         announcerBar = new CombatAnnouncerBar();
@@ -198,7 +204,11 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         JPanel headerStack = new JPanel(new BorderLayout(0, 6));
         headerStack.setOpaque(false);
         headerStack.add(topBar, BorderLayout.NORTH);
-        headerStack.add(announcerBar, BorderLayout.SOUTH);
+        JPanel toolbarStack = new JPanel(new BorderLayout(0, 6));
+        toolbarStack.setOpaque(false);
+        toolbarStack.add(toolbar, BorderLayout.NORTH);
+        toolbarStack.add(announcerBar, BorderLayout.SOUTH);
+        headerStack.add(toolbarStack, BorderLayout.SOUTH);
 
         // Center column: Black card + Mythical Board + White card + on-board shortcut hint.
         JPanel centerColumn = new JPanel(new BorderLayout(0, 6));
@@ -667,6 +677,14 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         soundEffects.play(SoundEffects.Cue.NOTIFY);
     }
 
+    @Override
+    public void onSeatsUpdated(MatchConfig config) {
+        if (config != null) {
+            whiteClockCard.setSeatInfo(config.whiteSeat());
+            blackClockCard.setSeatInfo(config.blackSeat());
+        }
+    }
+
     private void toggleSoundEffects() {
         boolean nextMuted = !soundEffects.isMuted();
         soundEffects.setMuted(nextMuted);
@@ -770,6 +788,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     }
 
     // Top MLBB-inspired kill scoreboard + steel-and-gold announcer banner.
+    @SuppressWarnings("serial")
     private static final class CombatAnnouncerBar extends JPanel {
         private int whiteKills;
         private int blackKills;
@@ -851,6 +870,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
     }
 
+    @SuppressWarnings("serial")
     private static final class PlayerClockCard extends JPanel {
         private final JLabel nameLabel;
         private final JLabel rankLabel;

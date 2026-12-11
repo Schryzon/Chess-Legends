@@ -30,6 +30,14 @@ public final class MatchRecorder {
     }
 
     public void saveAsync(MatchConfig config, GameSnapshot finalSnapshot, Consumer<String> logOnEdt) {
+        saveAsync(config, finalSnapshot, logOnEdt, null);
+    }
+
+    public void saveAsync(
+            MatchConfig config,
+            GameSnapshot finalSnapshot,
+            Consumer<String> logOnEdt,
+            Runnable onSavedEdt) {
         if (config == null || finalSnapshot == null || !finalSnapshot.getStatus().isTerminal()) {
             return;
         }
@@ -44,6 +52,9 @@ public final class MatchRecorder {
                 matchId -> {
                     applyNewRatings(config, record.outcome());
                     logOnEdt.accept("Match #" + matchId + " saved. " + describeDeltas(record.match()));
+                    if (onSavedEdt != null) {
+                        onSavedEdt.run();
+                    }
                 },
                 error -> logOnEdt.accept("Match not saved: " + error.getMessage()));
     }

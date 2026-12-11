@@ -19,4 +19,7 @@ public interface GameSessionListener {
     void onDatabaseStatusChanged(boolean online, String statusMessage);
 
     void onMatchEnded(GameSnapshot finalSnapshot, String summaryMessage);
+
+    default void onSeatsUpdated(MatchConfig config) {
+    }
 }

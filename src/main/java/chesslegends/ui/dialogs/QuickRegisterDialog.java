@@ -20,6 +20,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
+@SuppressWarnings("serial")
 public final class QuickRegisterDialog extends JDialog {
 
     private final GameController controller;
@@ -56,6 +57,9 @@ public final class QuickRegisterDialog extends JDialog {
         usernameField = createStyledTextField(18);
         pinField = createStyledPinField();
         confirmPinField = createStyledPinField();
+        usernameField.getAccessibleContext().setAccessibleName("Username, 3 to 32 characters");
+        pinField.getAccessibleContext().setAccessibleName("Four digit PIN");
+        confirmPinField.getAccessibleContext().setAccessibleName("Confirm four digit PIN");
 
         addRow(form, gbc, 0, "Username (3-32 chars):", usernameField);
         addRow(form, gbc, 1, "4-Digit PIN:", pinField);

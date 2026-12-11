@@ -32,6 +32,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
+@SuppressWarnings("serial")
 public final class SkillPanel extends JPanel {
 
     private final JLabel warmupBadgeLabel;
@@ -265,6 +266,7 @@ public final class SkillPanel extends JPanel {
         return sb.toString();
     }
 
+    @SuppressWarnings("serial")
     private static final class CircularSkillButton extends JButton {
         private PieceType pieceType;
         private boolean targeting;

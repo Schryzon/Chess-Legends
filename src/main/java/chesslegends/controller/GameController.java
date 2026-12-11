@@ -1,11 +1,20 @@
 package chesslegends.controller;
 
-import chesslegends.concurrency.*;
+import chesslegends.concurrency.AiActionSolver;
+import chesslegends.concurrency.AiWorkerThread;
+import chesslegends.concurrency.DbWorkerThread;
+import chesslegends.concurrency.MatchClockThread;
 import chesslegends.domain.ai.AlphaBetaAi;
-import chesslegends.domain.model.*;
-import chesslegends.domain.model.actions.*;
-import chesslegends.domain.model.enums.*;
-import chesslegends.domain.rules.*;
+import chesslegends.domain.model.GameSession;
+import chesslegends.domain.model.GameSnapshot;
+import chesslegends.domain.model.GameState;
+import chesslegends.domain.model.Position;
+import chesslegends.domain.model.actions.GameAction;
+import chesslegends.domain.model.enums.AiDifficulty;
+import chesslegends.domain.model.enums.MatchStatus;
+import chesslegends.domain.model.enums.PlayerColor;
+import chesslegends.domain.model.enums.TimeControl;
+import chesslegends.domain.model.pieces.ChessPiece;
 import chesslegends.infrastructure.dao.JdbcPlayerDao;
 import chesslegends.infrastructure.dao.MariaDbConnectionFactory;
 import chesslegends.infrastructure.dao.PinHasher;
@@ -103,9 +112,16 @@ public final class GameController {
     }
 
     public void checkDatabaseAvailabilityAsync() {
+        checkDatabaseAvailabilityAsync(null);
+    }
+
+    public void checkDatabaseAvailabilityAsync(Consumer<Boolean> onComplete) {
         if (connectionFactory == null) {
             databaseOnline = false;
             notifyDatabaseStatus(false, "Database config missing - Guest (Unranked) mode");
+            if (onComplete != null) {
+                onComplete.accept(false);
+            }
             return;
         }
         DbWorkerThread.runAsync(
@@ -118,10 +134,16 @@ public final class GameController {
                     } else {
                         notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
                     }
+                    if (onComplete != null) {
+                        onComplete.accept(databaseOnline);
+                    }
                 },
                 err -> {
                     databaseOnline = false;
                     notifyDatabaseStatus(false, "MariaDB offline - Guest (Unranked) mode");
+                    if (onComplete != null) {
+                        onComplete.accept(false);
+                    }
                 });
     }
 
@@ -527,7 +549,12 @@ public final class GameController {
             listener.onMatchEnded(finalSnapshot, summary);
         }
         if (matchRecorder != null && databaseOnline) {
-            matchRecorder.saveAsync(currentConfig, finalSnapshot, this::notifyBattleLog);
+            MatchConfig savedConfig = currentConfig;
+            matchRecorder.saveAsync(savedConfig, finalSnapshot, this::notifyBattleLog, () -> {
+                if (listener != null && savedConfig != null) {
+                    listener.onSeatsUpdated(savedConfig);
+                }
+            });
         }
     }
 

@@ -33,6 +33,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
+@SuppressWarnings("serial")
 public final class MatchLobbyDialog extends JDialog {
 
     private final GameController controller;
@@ -77,7 +78,8 @@ public final class MatchLobbyDialog extends JDialog {
 
         dbBannerLabel = new JLabel("", JLabel.CENTER);
         dbBannerLabel.setFont(ChessTheme.FONT_SMALL);
-        updateDbBanner();
+        dbBannerLabel.setForeground(ChessTheme.TEXT_SECONDARY);
+        dbBannerLabel.setText("Checking MariaDB; Guest matches remain available.");
         header.add(dbBannerLabel, BorderLayout.SOUTH);
 
         JPanel body = new JPanel(new BorderLayout(0, 12));
@@ -103,6 +105,12 @@ public final class MatchLobbyDialog extends JDialog {
         timeControlCombo = new JComboBox<>(TimeControl.values());
         styleCombo(aiDifficultyCombo);
         styleCombo(timeControlCombo);
+        localPvpRadio.getAccessibleContext().setAccessibleDescription(
+                "Play against another person at this computer.");
+        vsAiRadio.getAccessibleContext().setAccessibleDescription(
+                "Play as White against the computer as Black.");
+        aiDifficultyCombo.getAccessibleContext().setAccessibleName("AI difficulty");
+        timeControlCombo.getAccessibleContext().setAccessibleName("Match clock control");
 
         if (initialConfig != null && initialConfig.isVsAi()) {
             vsAiRadio.setSelected(true);
@@ -185,6 +193,12 @@ public final class MatchLobbyDialog extends JDialog {
 
         refreshModeUi();
         setLocationRelativeTo(owner);
+        controller.checkDatabaseAvailabilityAsync(available -> {
+            updateDbBanner();
+            whiteSeatCard.refreshDatabaseAvailability();
+            blackSeatCard.refreshDatabaseAvailability();
+            refreshModeUi();
+        });
     }
 
     public MatchConfig getSelectedConfig() {
@@ -252,6 +266,7 @@ public final class MatchLobbyDialog extends JDialog {
         combo.setFont(ChessTheme.FONT_BODY);
     }
 
+    @SuppressWarnings("serial")
     private final class SeatAuthCard extends JPanel {
         private final PlayerColor color;
         private PlayerSeat seat;
@@ -285,6 +300,8 @@ public final class MatchLobbyDialog extends JDialog {
 
             usernameField = createField();
             pinField = createPinField();
+            usernameField.getAccessibleContext().setAccessibleName(color.name() + " username");
+            pinField.getAccessibleContext().setAccessibleName(color.name() + " four digit PIN");
 
             JPanel inputGrid = new JPanel(new GridBagLayout());
             inputGrid.setOpaque(false);
@@ -372,6 +389,10 @@ public final class MatchLobbyDialog extends JDialog {
             } else if ("Controlled by AI engine.".equals(feedbackLabel.getText())) {
                 feedbackLabel.setText(" ");
             }
+        }
+
+        void refreshDatabaseAvailability() {
+            setAiMode(aiMode, (AiDifficulty) aiDifficultyCombo.getSelectedItem());
         }
 
         private void signIn() {

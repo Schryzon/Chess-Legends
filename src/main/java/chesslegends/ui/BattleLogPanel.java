@@ -10,6 +10,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
+@SuppressWarnings("serial")
 public final class BattleLogPanel extends JPanel {
 
     private final JLabel turnStatusLabel;

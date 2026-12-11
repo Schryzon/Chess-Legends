@@ -26,6 +26,7 @@ import javax.swing.JComponent;
 import javax.swing.Timer;
 
 // Pure Graphics2D MLBB-inspired VICTORY / DEFEAT / DRAW match-end GlassPane overlay.
+@SuppressWarnings("serial")
 public final class MatchResultOverlay extends JComponent {
 
     public enum BannerVariant {
@@ -280,8 +281,8 @@ public final class MatchResultOverlay extends JComponent {
         // Inner pinstripe detail
         g2.setColor(new Color(255, 255, 255, 58));
         g2.setStroke(new BasicStroke(1.2f));
-        g2.drawLine((int) (-halfW * 0.78), -2, (int) (-128), -2);
-        g2.drawLine((int) (128), -2, (int) (halfW * 0.78), -2);
+        g2.drawLine((int) (-halfW * 0.78), -2, -128, -2);
+        g2.drawLine(128, -2, (int) (halfW * 0.78), -2);
     }
 
     private void drawTopMedallion(Graphics2D g2, Palette pal) {

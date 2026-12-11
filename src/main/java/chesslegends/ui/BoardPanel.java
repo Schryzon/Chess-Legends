@@ -40,6 +40,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+@SuppressWarnings("serial")
 public final class BoardPanel extends JPanel {
 
     private static final int COORD_MARGIN = 26;
@@ -80,6 +81,9 @@ public final class BoardPanel extends JPanel {
         setFocusable(true);
         setPreferredSize(new Dimension(600, 600));
         setMinimumSize(new Dimension(440, 440));
+        getAccessibleContext().setAccessibleName("Chess board");
+        getAccessibleContext().setAccessibleDescription(
+                "Eight by eight board. Use arrow keys to move focus, Enter or Space to select, Q to cast skill, and Escape to cancel.");
 
         this.animationTimer = new Timer(16, e -> tickAnimations());
 
