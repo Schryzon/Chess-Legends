@@ -215,7 +215,7 @@
     + findByMatchId()%
 };
 
-% Baris 5: ConnectionFactory & Rencana MatchPersistenceService
+% Baris 5: ConnectionFactory & MatchPersistenceService
 \node[umlclass, text width=4.6cm] (conn) at (1.8, -22.0) {%
     \textbf{MariaDbConnectionFactory}%
     \nodepart{two}%
@@ -226,13 +226,13 @@
     + isAvailable(): boolean%
 };
 
-\node[umlclass, text width=4.6cm, dashed] (plannedDao) at (10.2, -22.0) {%
-    $\ll$rencana integrasi 12 Des$\gg$\\\textbf{MatchPersistenceService}%
+\node[umlclass, text width=4.6cm] (persistSvc) at (10.2, -22.0) {%
+    \textbf{MatchPersistenceService}%
     \nodepart{two}%
     - playerDao: PlayerDao\\
     - matchDao / moveDao%
     \nodepart{three}%
-    + saveMatchTransactional()%
+    + recordCompletedMatch()%
 };
 
 % Relasi Baris 1 & Controller (100% ortogonal)
@@ -268,8 +268,8 @@
 \draw[solid, line width=0.55pt] (jdbcM.south) |- (1.8, -20.25);
 \draw[solid, line width=0.55pt] (jdbcMv.south) |- (1.8, -20.25);
 
-% Rencana koordinasi MatchPersistenceService -> MariaDbConnectionFactory
-\draw[dashed, -{Straight Barb[length=5pt]}] (plannedDao.west) -- (conn.east);
+% Koordinasi MatchPersistenceService -> MariaDbConnectionFactory
+\draw[assoc] (persistSvc.west) -- (conn.east);
 
 \end{tikzpicture}%
 }

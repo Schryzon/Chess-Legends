@@ -2,7 +2,7 @@
 
 \section{Kesimpulan}
 
-Berdasarkan perancangan, implementasi, serta pengujian yang telah dijalankan hingga 11 Desember 2026 pada 74 berkas sumber Java, beberapa simpulan utama dapat ditarik dari pengembangan \textbf{\NamaAplikasi}:
+Berdasarkan perancangan, implementasi, serta pengujian yang telah dijalankan hingga 11 Desember 2026 pada 77 berkas sumber Java, beberapa simpulan utama dapat ditarik dari pengembangan \textbf{\NamaAplikasi}:
 \begin{enumerate}
     \item Arsitektur empat lapis (\textit{domain}, \textit{infrastructure.dao}, \textit{controller/concurrency}, dan \textit{ui}) berhasil memisahkan logika catur dan \textit{skill} dari Java Swing maupun JDBC. Pemisahan itu memudahkan pengujian mandiri atas seluruh aturan gerak, rokade, \textit{en passant}, enam \textit{signature skill}, empat efek status, dan perhitungan ELO melalui kelas uji konsol.
     \item Algoritma \textit{Iterative Deepening Alpha-Beta Pruning} pada \texttt{AlphaBetaAi} mampu menentukan langkah taktis dalam batas anggaran waktu tiap mode (\textit{Normal}, \textit{Blitz}, dan \textit{Flash}). Pada pengujian konsol, pencarian pembukaan mode \textit{Flash} kesulitan \textit{Hard} tuntas dalam kisaran 251 milidetik.
@@ -12,6 +12,6 @@ Berdasarkan perancangan, implementasi, serta pengujian yang telah dijalankan hin
 
 \section{Saran}
 
-Menjelang pembekuan kode pada 13 Desember 2026 serta untuk pengembangan lanjutan pada masa mendatang, beberapa perbaikan berikut perlu diperhatikan. Pertama, penyelesaian kelas \texttt{MatchPersistenceService} perlu segera diintegrasikan ke metode \texttt{finalizeTerminalMatch()} milik \texttt{GameController} untuk mengoordinasikan \texttt{MatchDao}, \texttt{MatchMoveDao}, dan \texttt{PlayerDao}. Langkah itu akan memastikan setiap laga berperingkat tersimpan secara atomik lewat transaksi JDBC \texttt{commit}/\texttt{rollback} beserta pembaruan ELO pemain. Uji koneksi gagal juga perlu diulang sesudah integrasi.
+Menjelang pembekuan kode pada 13 Desember 2026 serta untuk pengembangan lanjutan pada masa mendatang, beberapa perbaikan berikut perlu diperhatikan. Pertama, pemanggilan \texttt{MatchPersistenceService.recordCompletedMatch()} bersama \texttt{EloCalculator} perlu segera disambungkan ke metode \texttt{finalizeTerminalMatch()} milik \texttt{GameController} melalui \texttt{DbWorkerThread}. Langkah itu akan memastikan setiap laga berperingkat tersimpan otomatis lewat transaksi JDBC \texttt{commit}/\texttt{rollback} beserta pembaruan ELO pemain. Uji koneksi gagal juga perlu diulang sesudah integrasi.
 
 Kedua, pengujian beban pada penyimpanan \textit{batch} \texttt{match\_moves} untuk pertandingan panjang di atas 100 \textit{ply} perlu dijalankan bersama ketiga anggota tim sebelum gladi demo. Pengujian tersebut sebaiknya juga mencakup kasus tepi \textit{checkmate}, \textit{stalemate}, dan aturan 50 langkah. Untuk pengembangan setelah praktikum, aplikasi dapat diperluas dengan fitur tayangan ulang pertandingan (\textit{match replay}) berbasis tabel \texttt{match\_moves}. Penambahan tabel transposisi (\textit{transposition table}) pada \texttt{AlphaBetaAi} serta mode permainan daring berbasis soket TCP juga akan meningkatkan kedalaman permainan. Arsitektur empat lapis mempermudah perluasan fitur tersebut.

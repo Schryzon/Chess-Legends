@@ -32,7 +32,7 @@ Entitas \texttt{matches} merekam ringkasan setiap laga berperingkat melalui dua 
 
 \section{\textit{Class Diagram}}
 
-Arsitektur \textbf{\NamaAplikasi} mencakup 74 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
+Arsitektur \textbf{\NamaAplikasi} mencakup 77 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
 
 \begin{figure}[H]
     \centering
@@ -50,7 +50,7 @@ Arsitektur \textbf{\NamaAplikasi} mencakup 74 berkas sumber Java yang tersebar p
     \label{fig:class_app}
 \end{figure}
 
-\textbf{Gambar \ref{fig:class_app}} menguraikan lapisan presentasi, pengendali, \textit{multi-threading}, dan persistensi data. Kelas \texttt{GameController} menghubungkan \texttt{MainFrame} (melalui kontrak \textit{listener} \texttt{GameSessionListener}) dengan tiga kelas pekerja latar belakang (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, dan \texttt{DbWorkerThread}) serta lapisan DAO MariaDB. Kotak bergaris putus-putus pada \texttt{MatchPersistenceService} menandai kontrak persistensi transaksi pascalaga yang dijadwalkan selesai pada integrasi 12 Desember 2026. Kontrak itu akan menyatukan penyimpanan keempat tabel secara atomik.
+\textbf{Gambar \ref{fig:class_app}} menguraikan lapisan presentasi, pengendali, \textit{multi-threading}, dan persistensi data. Kelas \texttt{GameController} menghubungkan \texttt{MainFrame} (melalui kontrak \textit{listener} \texttt{GameSessionListener}) dengan tiga kelas pekerja latar belakang (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, dan \texttt{DbWorkerThread}) serta lapisan DAO MariaDB. Kelas \texttt{MatchPersistenceService} mengoordinasikan keempat pasang DAO tersebut dalam satu transaksi atomik JDBC.
 
 \section{Deskripsi \textit{Class}}
 
@@ -114,6 +114,7 @@ Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari kee
         \item \texttt{PlayerDao} (\texttt{insert()}, \texttt{findByUsername()}, \texttt{updateElo()}, \texttt{findLeaderboard()}) : menangani pendaftaran akun, autentikasi PIN, pembaruan ELO, serta pembacaan papan peringkat dari \texttt{v\_leaderboard}.
         \item \texttt{TimeControlDao} (\texttt{findAll()}, \texttt{findByCode()}) : membaca parameter kontrol waktu \texttt{NORMAL}, \texttt{BLITZ}, dan \texttt{FLASH}.
         \item \texttt{MatchDao} dan \texttt{MatchMoveDao} (\texttt{insert()}, \texttt{findRecent()}, \texttt{insertBatch()}, \texttt{findByMatchId()}) : menyimpan ringkasan laga serta menyisipkan daftar langkah per \textit{ply} secara \textit{batch} pada koneksi transaksi bersama.
+        \item \texttt{MatchPersistenceService.recordCompletedMatch()} : menyatukan simpan header laga, \textit{batch} langkah, dan pembaruan ELO dalam satu transaksi JDBC (\texttt{setAutoCommit(false)}, \texttt{commit()}, dan \texttt{rollback()} otomatis saat gagal).
     \end{enumerate}
 
     \item \textit{Class} \texttt{GameController} dan Tiga Kelas Pekerja \textit{Concurrency} (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, \texttt{DbWorkerThread})
