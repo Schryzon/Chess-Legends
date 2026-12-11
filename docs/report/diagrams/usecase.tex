@@ -1,0 +1,95 @@
+% Use Case Diagram polos hitam-putih (UML minimal: aktor, oval, <<include>>, <<extend>>, <<time>>, <<system>>)
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    >=Straight Barb,
+    every node/.style={font=\footnotesize},
+    usecase/.style={
+        ellipse,
+        draw=black,
+        fill=white,
+        line width=0.6pt,
+        minimum width=3.3cm,
+        minimum height=0.95cm,
+        align=center,
+        inner sep=2pt
+    },
+    sysactor/.style={
+        rectangle,
+        draw=black,
+        fill=white,
+        line width=0.6pt,
+        minimum width=2.4cm,
+        minimum height=1.0cm,
+        align=center,
+        inner sep=4pt
+    },
+    inc/.style={dashed, line width=0.55pt, ->},
+    ext/.style={dashed, line width=0.55pt, ->},
+    assoc/.style={solid, line width=0.6pt}
+]
+
+% Batas sistem (System Boundary)
+\draw[line width=0.75pt] (2.6, 1.8) rectangle (13.6, -10.3);
+\node[font=\footnotesize\bfseries] at (8.1, 1.45) {Chess Legends: Beng Beng};
+
+% Aktor utama (kiri): stick figure Pemain
+\begin{scope}[shift={(0.9,-3.8)}]
+    \draw[line width=0.65pt] (0, 0.75) circle (0.24);
+    \draw[line width=0.65pt] (0, 0.51) -- (0, -0.18);
+    \draw[line width=0.65pt] (-0.36, 0.28) -- (0.36, 0.28);
+    \draw[line width=0.65pt] (0, -0.18) -- (-0.30, -0.68);
+    \draw[line width=0.65pt] (0, -0.18) -- (0.30, -0.68);
+    \node[below=0.78cm] {\textbf{Pemain}};
+    \coordinate (actorPemain) at (0.38, 0.1);
+\end{scope}
+
+% Aktor sekunder (kanan): <<system>> dan <<time>>
+\node[sysactor] (actorDb) at (15.5, -0.7) {$\ll$system$\gg$\\MariaDB\\Database};
+\node[sysactor] (actorAi) at (15.5, -5.6) {$\ll$system$\gg$\\Alpha-Beta AI};
+\node[sysactor] (actorClock) at (15.5, -8.3) {$\ll$time$\gg$\\Match Clock};
+
+% Use case kolom kiri (aksi utama pemain)
+\node[usecase] (ucSetup)   at (5.3,  0.4) {Konfigurasi \&\\Mulai Pertandingan};
+\node[usecase] (ucBoard)   at (5.3, -1.5) {Lihat Papan\\Peringkat};
+\node[usecase] (ucMove)    at (5.3, -3.5) {Jalankan Langkah\\Catur};
+\node[usecase] (ucSkill)   at (5.3, -5.4) {Aktifkan\\Signature Skill};
+\node[usecase] (ucPremove) at (5.3, -7.2) {Antre Premove};
+\node[usecase] (ucEnd)     at (5.3, -9.2) {Akhiri Laga \&\\Hitung ELO};
+
+% Use case kolom kanan (pendukung, sistem, waktu)
+\node[usecase] (ucLogin)   at (10.7,  0.7) {Login Kursi\\Pemain};
+\node[usecase] (ucReg)     at (10.7, -0.9) {Registrasi Akun\\Cepat};
+\node[usecase] (ucKing)    at (10.7, -3.9) {Validasi Keamanan\\Raja};
+\node[usecase] (ucAi)      at (10.7, -5.8) {Hitung Langkah\\AI};
+\node[usecase] (ucClock)   at (10.7, -7.8) {Hitung Mundur\\Waktu};
+\node[usecase] (ucSave)    at (10.7, -9.5) {Simpan Hasil \&\\Log Langkah};
+
+% Asosiasi aktor utama -> use case
+\draw[assoc] (actorPemain) -- (ucSetup.west);
+\draw[assoc] (actorPemain) -- (ucBoard.west);
+\draw[assoc] (actorPemain) -- (ucMove.west);
+\draw[assoc] (actorPemain) -- (ucSkill.west);
+\draw[assoc] (actorPemain) -- (ucPremove.west);
+\draw[assoc] (actorPemain) -- (ucEnd.west);
+
+% Relasi <<extend>> dan <<include>> sesuai arah standar UML
+\draw[ext] (ucLogin.west) -- node[above, sloped, font=\scriptsize] {$\ll$extend$\gg$} (ucSetup.east);
+\draw[ext] (ucReg.north) -- node[right, font=\scriptsize] {$\ll$extend$\gg$} (ucLogin.south);
+
+\draw[inc] (ucMove.east) -- node[above, sloped, font=\scriptsize] {$\ll$include$\gg$} (ucKing.west);
+\draw[inc] (ucSkill.east) -- node[below, sloped, font=\scriptsize] {$\ll$include$\gg$} (ucKing.south west);
+
+\draw[ext] (ucPremove.east) -- node[below, sloped, font=\scriptsize] {$\ll$extend$\gg$} (ucAi.south west);
+\draw[ext] (ucClock.west) -- node[above, sloped, font=\scriptsize] {$\ll$extend$\gg$} (ucEnd.north east);
+\draw[inc] (ucEnd.east) -- node[below, font=\scriptsize] {$\ll$include$\gg$} (ucSave.west);
+
+% Asosiasi aktor sekunder (<<system>>, <<time>>)
+\draw[assoc] (ucLogin.east) -- (actorDb.north west);
+\draw[assoc] (ucReg.east) -- (actorDb.west);
+\draw[assoc] (ucBoard.east) -- ($(ucBoard.east)+(1.2,0)$) |- ($(actorDb.west)-(0,0.28)$);
+\draw[assoc] (ucSave.east) -- ($(ucSave.east)+(1.15,0)$) -- ($(ucSave.east)+(1.15,7.9)$) -- ($(actorDb.south west)+(0.15,0)$);
+\draw[assoc] (ucAi.east) -- (actorAi.west);
+\draw[assoc] (ucClock.east) -- (actorClock.west);
+
+\end{tikzpicture}%
+}
