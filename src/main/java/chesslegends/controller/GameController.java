@@ -25,6 +25,7 @@ public final class GameController {
 
     private final MariaDbConnectionFactory connectionFactory;
     private final PlayerDao playerDao;
+    private final MatchRecorder matchRecorder;
 
     private GameSessionListener listener;
     private MatchConfig currentConfig;
@@ -44,6 +45,7 @@ public final class GameController {
     public GameController(MariaDbConnectionFactory connectionFactory) {
         this.connectionFactory = connectionFactory;
         this.playerDao = connectionFactory == null ? null : new JdbcPlayerDao(connectionFactory);
+        this.matchRecorder = connectionFactory == null ? null : new MatchRecorder(connectionFactory);
         this.aiSolver = this::solveWithAlphaBetaAi;
     }
 
@@ -523,6 +525,9 @@ public final class GameController {
         String summary = buildMatchEndSummary(finalSnapshot);
         if (listener != null) {
             listener.onMatchEnded(finalSnapshot, summary);
+        }
+        if (matchRecorder != null && databaseOnline) {
+            matchRecorder.saveAsync(currentConfig, finalSnapshot, this::notifyBattleLog);
         }
     }
 
