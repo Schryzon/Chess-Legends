@@ -1,0 +1,227 @@
+% Class Diagram polos hitam-putih (Bagian 2: Lapisan Aplikasi, Controller, Concurrency, UI Swing, dan DAO)
+% Jalur 100% ortogonal dan relasi komposisi MainFrame akurat terhadap kode sumber.
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    every node/.style={font=\scriptsize},
+    umlclass/.style={
+        rectangle split,
+        rectangle split parts=3,
+        draw=black,
+        fill=white,
+        line width=0.6pt,
+        align=left,
+        inner sep=3.5pt,
+        rectangle split part align={center, left, left}
+    },
+    inherit/.style={solid, line width=0.6pt, -{Triangle[open, length=6pt, width=5pt]}},
+    realize/.style={dashed, line width=0.6pt, -{Triangle[open, length=6pt, width=5pt]}},
+    compose/.style={solid, line width=0.6pt, {Diamond[length=6pt, width=4pt]}-},
+    assoc/.style={solid, line width=0.55pt, -{Straight Barb[length=5pt]}}
+]
+
+% Baris 1: Main, MainFrame, GameSessionListener
+\node[umlclass, text width=3.3cm] (mainCls) at (0.0, 0.0) {%
+    \textbf{Main}%
+    \nodepart{two}%
+    ~%
+    \nodepart{three}%
+    + main(String[]): void%
+};
+
+\node[umlclass, text width=4.6cm] (frame) at (5.4, 0.0) {%
+    \textbf{MainFrame}%
+    \nodepart{two}%
+    - controller: GameController\\
+    - boardPanel: BoardPanel\\
+    - skillPanel: SkillPanel\\
+    - resultOverlay: MatchResultOverlay\\
+    - soundEffects: SoundEffects%
+    \nodepart{three}%
+    + onMatchStarted()\\
+    + onSnapshotUpdated()\\
+    + onMatchEnded()%
+};
+
+\node[umlclass, text width=4.4cm] (listener) at (11.6, 0.0) {%
+    $\ll$interface$\gg$\\\textbf{GameSessionListener}%
+    \nodepart{two}%
+    ~%
+    \nodepart{three}%
+    + onMatchStarted()\\
+    + onSnapshotUpdated()\\
+    + onClockUpdated()\\
+    + onMatchEnded()%
+};
+
+% Baris 2: Empat komponen UI milik MainFrame (2x2 di kiri dengan batang tengah X = 2.65) & GameController di kanan
+\node[umlclass, text width=3.8cm] (boardPanel) at (0.0, -4.6) {%
+    \textbf{BoardPanel}%
+    \nodepart{two}%
+    - snapshot: GameSnapshot\\
+    - activeGlides: List\\
+    - animationTimer: Timer%
+    \nodepart{three}%
+    + updateState()\\
+    \# paintComponent()%
+};
+
+\node[umlclass, text width=3.8cm] (skillPanel) at (5.4, -4.4) {%
+    \textbf{SkillPanel}%
+    \nodepart{two}%
+    - circularSkillButton%
+    \nodepart{three}%
+    + updateState()%
+};
+
+\node[umlclass, text width=3.8cm] (overlay) at (0.0, -8.1) {%
+    \textbf{MatchResultOverlay}%
+    \nodepart{two}%
+    - variant: BannerVariant\\
+    - entranceTimer: Timer%
+    \nodepart{three}%
+    + showResult()\\
+    + hideOverlay()%
+};
+
+\node[umlclass, text width=3.8cm] (sfx) at (5.4, -8.1) {%
+    \textbf{SoundEffects}%
+    \nodepart{two}%
+    - rings: Map<Cue, Ring>\\
+    - muted: boolean%
+    \nodepart{three}%
+    + play(Cue): void\\
+    + shutdown(): void%
+};
+
+\node[umlclass, text width=4.8cm] (ctrl) at (11.6, -5.0) {%
+    \textbf{GameController}%
+    \nodepart{two}%
+    - currentSession: GameSession\\
+    - clockThread: MatchClockThread\\
+    - aiWorkerThread: AiWorkerThread\\
+    - playerDao: PlayerDao\\
+    - liveAiDifficulty: AiDifficulty%
+    \nodepart{three}%
+    + startMatch(MatchConfig)\\
+    + submitHumanAction(GameAction)\\
+    + setLiveAiDifficulty()\\
+    + authenticatePlayerAsync()%
+};
+
+% Baris 3: 3 Worker Threads (model 4-thread bersama Swing EDT)
+\node[umlclass, text width=4.0cm] (tClock) at (0.0, -11.9) {%
+    \textbf{MatchClockThread}\\(extends Thread)%
+    \nodepart{two}%
+    - session: GameSession\\
+    - running: volatile boolean%
+    \nodepart{three}%
+    + run(): void\\
+    + requestStop(): void%
+};
+
+\node[umlclass, text width=4.2cm] (tAi) at (5.7, -11.9) {%
+    \textbf{AiWorkerThread}\\(extends Thread)%
+    \nodepart{two}%
+    - snapshotCopy: GameState\\
+    - budgetMs / minThinkMs\\
+    - cancelled: volatile boolean%
+    \nodepart{three}%
+    + run(): void\\
+    + cancel(): void%
+};
+
+\node[umlclass, text width=4.2cm] (tDb) at (11.6, -11.9) {%
+    \textbf{DbWorkerThread}%
+    \nodepart{two}%
+    ~%
+    \nodepart{three}%
+    + runAsync(name, task,\\
+    \ \ onSuccess, onFailure)%
+};
+
+% Baris 4: Infrastructure DAO (MariaDB 3NF JDBC)
+\node[umlclass, text width=4.3cm] (conn) at (0.0, -15.7) {%
+    \textbf{MariaDbConnectionFactory}%
+    \nodepart{two}%
+    - jdbcUrl: String\\
+    - username: String%
+    \nodepart{three}%
+    + openConnection(): Connection\\
+    + isAvailable(): boolean%
+};
+
+\node[umlclass, text width=4.1cm] (pDao) at (5.7, -15.7) {%
+    $\ll$interface$\gg$\\\textbf{PlayerDao}%
+    \nodepart{two}%
+    ~%
+    \nodepart{three}%
+    + insert(PlayerEntity)\\
+    + findByUsername(String)\\
+    + findLeaderboard(int)%
+};
+
+\node[umlclass, text width=4.1cm] (tcDao) at (11.6, -15.7) {%
+    $\ll$interface$\gg$\\\textbf{TimeControlDao}%
+    \nodepart{two}%
+    ~%
+    \nodepart{three}%
+    + findAll(): List\\
+    + findByCode(String)%
+};
+
+\node[umlclass, text width=4.3cm, dashed] (plannedDao) at (0.0, -18.8) {%
+    $\ll$rencana integrasi 12 Des$\gg$\\\textbf{MatchPersistenceService}%
+    \nodepart{two}%
+    - matchDao: MatchDao\\
+    - moveDao: MatchMoveDao%
+    \nodepart{three}%
+    + saveMatchTransactional()%
+};
+
+\node[umlclass, text width=4.2cm] (jdbcP) at (5.7, -18.8) {%
+    \textbf{JdbcPlayerDao}%
+    \nodepart{two}%
+    - factory: ConnectionFactory%
+    \nodepart{three}%
+    + insert() / findByUsername()\\
+    + updateElo(Connection, ...)%
+};
+
+\node[umlclass, text width=4.2cm] (jdbcTc) at (11.6, -18.8) {%
+    \textbf{JdbcTimeControlDao}%
+    \nodepart{two}%
+    - factory: ConnectionFactory%
+    \nodepart{three}%
+    + findAll() / findByCode()%
+};
+
+% Relasi Baris 1 & Controller (100% ortogonal)
+\draw[assoc]   (mainCls.east) -- (frame.west);
+\draw[realize] (frame.east) -- (listener.west);
+\draw[assoc]   (ctrl.north) -- (listener.south);
+\draw[assoc]   (frame.south east) |- (8.3, -2.5) |- (ctrl.west);
+
+% Komposisi akurat: MainFrame memiliki BoardPanel, SkillPanel, MatchResultOverlay, dan SoundEffects
+\draw[compose] ($(frame.south west)+(0.45,0)$) |- (2.7, -2.4) -- (2.7, -8.1);
+\draw[solid, line width=0.6pt] (2.7, -4.6) -- (boardPanel.east);
+\draw[solid, line width=0.6pt] (2.7, -4.4) -- (skillPanel.west);
+\draw[solid, line width=0.6pt] (2.7, -8.1) -- (overlay.east);
+\draw[solid, line width=0.6pt] (2.7, -8.1) -- (sfx.west);
+
+% Bus Concurrency ortogonal dari GameController ke 3 Worker Threads (jalur bersih di Y = -9.95)
+\draw[assoc] (ctrl.south) -- (tDb.north);
+\draw[assoc] (11.6, -9.95) -| (tAi.north);
+\draw[assoc] (11.6, -9.95) -| (tClock.north);
+
+% Relasi GameController -> PlayerDao melalui koridor kanan X = 14.55 dan lorong Y = -13.95 (bebas TimeControlDao)
+\draw[assoc] (ctrl.east) -- (14.55, -5.0) |- (14.55, -13.95) -| (pDao.north);
+
+% Realisasi DAO & ketergantungan ke MariaDbConnectionFactory (lorong bersih di X = 2.95 & Y = -20.3)
+\draw[realize] (jdbcP.north) -- (pDao.south);
+\draw[realize] (jdbcTc.north) -- (tcDao.south);
+\draw[assoc]   (jdbcP.west) -- (2.95, -18.8) |- (conn.east);
+\draw[solid, line width=0.55pt] (jdbcTc.south) -- (11.6, -20.25) -| (2.95, -18.8);
+\draw[dashed, -{Straight Barb[length=5pt]}] (plannedDao.north) -- (conn.south);
+
+\end{tikzpicture}%
+}

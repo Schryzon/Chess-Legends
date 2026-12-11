@@ -2,8 +2,9 @@
 # Supervising Assistant Code: INYA
 # Default branch: master
 
-# Track 1: Domain Engine, Rules, Signature Skills, ELO, and Alpha-Beta AI
+# Track 1: Domain Engine, Rules, Signature Skills, ELO, Alpha-Beta AI, and XeLaTeX Project Report
 /src/main/java/chesslegends/domain/ @Schryzon
+/docs/report/ @Schryzon
 
 # Track 2: MariaDB 3NF Schema, JDBC Config, Entities, DAOs, and Persistence Service
 /database/ @MuhammadAkbar-Arthur

@@ -1,0 +1,174 @@
+\chapter{IMPLEMENTASI}
+
+\section{Implementasi Konsep Pemrograman Berorientasi Objek}
+
+Penerapan prinsip Pemrograman Berorientasi Objek pada \textbf{\NamaAplikasi} memisahkan tanggung jawab kode ke tiap paket secara tegas. Rancangan ini juga memastikan aturan catur, efek \textit{skill}, eksekusi \textit{thread}, dan query MariaDB bekerja melalui kontrak kelas yang jelas. Bagian berikut menguraikan tujuh pilar teknis utama beserta cuplikan kode sumber yang berjalan pada repositori.
+
+\subsection{\textit{Inheritance}}
+
+\textit{Inheritance} memungkinkan suatu kelas turunan (\textit{subclass}) mewarisi atribut dan perilaku dasar dari kelas induk (\textit{superclass}) sekaligus mengkhususkan perilakunya sendiri. Pada \textbf{\NamaAplikasi}, seluruh enam jenis bidak mewarisi \texttt{ChessPiece}, sedangkan keenam kelas \textit{skill} mewarisi \texttt{AbstractCooldownSkill}. Contoh penerapan pada bidak \texttt{Pawn} dan kemampuan \texttt{DoubleMarchSkill} terlihat pada potongan berikut.
+
+\begin{lstlisting}
+public final class Pawn extends ChessPiece {
+    public Pawn(PlayerColor owner, Position position) {
+        super(owner, PieceType.PAWN, position, new DoubleMarchSkill());
+    }
+    ...
+}
+
+public final class DoubleMarchSkill extends AbstractCooldownSkill {
+    public DoubleMarchSkill() {
+        super("Double March", 4, false);
+    }
+    ...
+}
+\end{lstlisting}
+
+\subsection{\textit{Abstract Class} \& \textit{Method Abstract}}
+
+\textit{Abstract class} menampung struktur data dan logika umum yang belum layak diinstansiasi secara langsung, sementara perilaku yang berbeda pada tiap turunan dideklarasikan sebagai \textit{method abstract}. Kelas \texttt{ChessPiece} mengelola kepemilikan warna, status efek, serta komposisi \texttt{Skill}, lalu mewajibkan setiap jenis bidak mengimplementasikan metode gerak dan serangannya sendiri.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+public abstract class ChessPiece {
+    private final PlayerColor owner;
+    private final PieceType pieceType;
+    private Position position;
+    private final List<StatusEffect> statuses;
+    private final Skill signatureSkill;
+
+    public abstract List<NormalMove> generatePseudoLegalMoves(ChessBoard board);
+    public abstract boolean attacksSquare(ChessBoard board, Position target);
+    public abstract ChessPiece deepCopy();
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{\textit{Interface}}
+
+\textit{Interface} menetapkan kontrak perilaku tanpa memaksa struktur pewarisan tunggal \cite{gamma1994}. Aplikasi memakai beberapa \textit{interface} inti untuk memutus ketergantungan antarlapisan. Pada sisi logika, kontrak itu mencakup \texttt{Skill}, \texttt{GameAction}, dan \texttt{AiEngine}, sedangkan pada sisi integrasi terdapat \texttt{GameSessionListener}, \texttt{PlayerDao}, dan \texttt{TimeControlDao}.
+
+\begin{lstlisting}
+public interface Skill {
+    String getName();
+    int getCooldownTurns();
+    int getRemainingCooldown();
+    boolean isReady();
+    boolean isUnstoppable();
+    void tickCooldown();
+    List<Position> generateSkillTargets(GameState state, ChessPiece caster);
+    void execute(GameState state, ChessPiece caster, Position target);
+    Skill deepCopy();
+}
+\end{lstlisting}
+
+\subsection{\textit{Polymorphism} \& \textit{Encapsulation}}
+
+\textit{Polymorphism} bekerja pada \texttt{RuleEngine} saat memproses daftar \texttt{ChessPiece} dan \texttt{GameAction} secara seragam tanpa percabangan tipe bidak yang berulang. Setiap pemanggilan \texttt{piece.generatePseudoLegalMoves(board)} dan \texttt{skill.execute(state, caster, target)} secara dinamis mengeksekusi implementasi konkret masing-masing bidak. Di sisi lain, \textit{encapsulation} dijaga melalui field \texttt{private}, pembungkus \texttt{GameSession} yang mengunci mutasi \texttt{GameState}, serta \texttt{GameSnapshot} yang hanya mengekspos salinan baca bagi antarmuka grafis.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+if (action instanceof NormalMove normalMove) {
+    captured = executeNormalMove(state, mover, normalMove);
+    summary = buildNormalMoveSummary(mover, normalMove, captured);
+} else if (action instanceof SkillAction skillAction) {
+    Skill skill = mover.getSignatureSkill();
+    skill.execute(state, mover, skillAction.getTo());
+    summary = buildSkillSummary(mover, skill, skillAction.getTo());
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{GUI}
+
+Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graphics2D} memakai palet baja gelap dan emas yang selaras dengan identitas merek aplikasi. Komponen \texttt{BoardPanel} menggambar bidak mitis secara prosedural melalui \texttt{MythicalPieceRenderer} serta menampilkan sorotan \textit{hover} dan perubahan kursor. Panel itu juga menggerakkan animasi geser bidak 60 fps tanpa memblokir input, lalu \texttt{SoundEffects} memutar efek suara WAV. Seluruh audio memakai \texttt{javax.sound.sampled} tanpa pustaka eksternal.
+
+\begin{figure}[H]
+    \centering
+    \framedimage{0.94}{assets/screenshots/ui-main-board.png}
+    \caption{Tampilan Layar Utama Permainan dan HUD Taktis \NamaAplikasi}
+    \label{fig:ui_main}
+\end{figure}
+
+\textbf{Gambar \ref{fig:ui_main}} menampilkan jendela utama \texttt{MainFrame}. Bilah atas menyediakan pengatur cepat mode permainan (\textit{Vs AI} atau \textit{Local PvP}), tingkat kesulitan AI langsung, dan kontrol waktu. Di sebelah kanannya tersusun tombol \textit{Ranked Lobby}, \textit{Leaderboard}, sakelar efek suara (\texttt{SFX: ON}), jeda, dan menyerah. Bagian tengah menampilkan bilah pengumuman tempur, papan catur mitis 8x8, dan kartu jam kedua pemain, sedangkan sisi kanan memuat panel \textit{Signature Skill} beserta \textit{Battle Log}. Seluruh tombol aktif merespons sorotan tetikus.
+
+\begin{figure}[H]
+    \centering
+    \framedimage{0.94}{assets/screenshots/ui-skill-targeting.png}
+    \caption{Tampilan Bola \textit{Skill} Mengambang pada Papan dan Penargetan \textit{Shadow Pin}}
+    \label{fig:ui_skill}
+\end{figure}
+
+\textbf{Gambar \ref{fig:ui_skill}} memperlihatkan mekanisme aktivasi \textit{skill} langsung pada papan setelah fase pemanasan 6 \textit{ply} berakhir. Ketika pemain memilih \textit{White Knight} pada petak \texttt{f3}, bola \textit{skill} bulat berpinggir emas muncul tepat di sisi bidak. Pemain dapat langsung memicu \textit{Shadow Pin} lewat klik bola, klik kanan, atau tombol \texttt{Q} tanpa menyeret tetikus keluar dari papan. Petak sasaran sah (\texttt{e5}) disorot lingkaran biru muda, sementara panel kanan menampilkan deskripsi dan status \textit{cooldown} bidak.
+
+\begin{figure}[H]
+    \centering
+    \framedimage{0.68}{assets/screenshots/ui-lobby-dialog.png}
+    \caption{Tampilan Dialog \textit{Match Lobby} dan Autentikasi Kursi Pemain}
+    \label{fig:ui_lobby}
+\end{figure}
+
+\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan dialog \texttt{MatchLobbyDialog} tempat pemain mengatur mode permainan, kontrol waktu, serta masuk memakai nama pengguna dan PIN empat digit pada kursi Putih maupun Hitam. Ketika koneksi MariaDB tidak tersedia, dialog menampilkan spanduk status \textit{offline} dan mengarahkan sesi secara aman ke mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi. Permainan tetap dapat langsung dimulai tanpa akun.
+
+\begin{figure}[H]
+    \centering
+    \framedimage{0.94}{assets/screenshots/ui-victory-overlay.png}
+    \caption{Tampilan Spanduk Akhir Pertandingan (\textit{MatchResultOverlay})}
+    \label{fig:ui_victory}
+\end{figure}
+
+\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana kemenangan atau kekalahan beserta ringkasan hasil, tombol \textit{Rematch}, dan opsi \textit{Inspect Board} untuk memeriksa posisi akhir papan. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
+
+\subsection{\textit{Multi-threading}}
+
+Sesuai kaidah pemrograman konkurensi Java dan aturan keamanan \textit{thread} Swing \cite{goetz2006}, aplikasi membagi pekerjaan ke dalam empat jalur eksekusi. Pemisahan itu menjaga antarmuka tetap responsif saat pencarian AI atau akses basis data berlangsung:
+\begin{enumerate}
+    \item \textit{Swing Event Dispatch Thread} (EDT) khusus menangani lukisan komponen, interaksi klik, \textit{premove}, dan \texttt{javax.swing.Timer} animasi papan.
+    \item \texttt{MatchClockThread} berjalan sebagai \textit{daemon thread} pengukur selisih waktu berbasis \texttt{System.nanoTime()} setiap sekitar 100 milidetik dan mengirim pembaruan jam ke EDT lewat \texttt{SwingUtilities.invokeLater}.
+    \item \texttt{AiWorkerThread} mengeksekusi \texttt{AlphaBetaAi} pada salinan \texttt{GameState.deepCopy()} dengan anggaran waktu per mode, jeda pikir alami yang dapat dibatalkan seketika melalui flag \texttt{volatile boolean cancelled}, serta penjaga revisi giliran.
+    \item \texttt{DbWorkerThread} menjalankan seluruh pemanggilan JDBC DAO di luar EDT agar kegagalan atau latensi MariaDB tidak memblokir antarmuka.
+\end{enumerate}
+
+\begin{lstlisting}
+@Override
+public void run() {
+    try {
+        long startNs = System.nanoTime();
+        long deadlineNs = startNs + budgetMs * 1_000_000L;
+        GameAction chosen = solver.chooseAction(
+                snapshotCopy, budgetMs,
+                () -> cancelled || System.nanoTime() >= deadlineNs);
+        if (cancelled || chosen == null) {
+            return;
+        }
+        waitRemainingHumanPace(startNs);
+        if (!cancelled && session.applyActionSynchronized(chosen, expectedRevision)) {
+            GameSnapshot updated = session.createSnapshotSynchronized();
+            SwingUtilities.invokeLater(() -> onActionCommitted.accept(updated));
+        }
+    } finally {
+        SwingUtilities.invokeLater(onWorkerFinished);
+    }
+}
+\end{lstlisting}
+
+\subsection{\textit{Database} MariaDB \& Pola DAO}
+
+Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}. Setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+@Override
+public Optional<PlayerEntity> findByUsername(String username) throws SQLException {
+    String sql = "SELECT player_id, username, pin_hash, elo_rating, created_at "
+            + "FROM players WHERE username = ?";
+    try (Connection conn = connectionFactory.openConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, username);
+        try (ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? Optional.of(mapPlayer(rs)) : Optional.empty();
+        }
+    }
+}
+\end{lstlisting}
+\end{minipage}

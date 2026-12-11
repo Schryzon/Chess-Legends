@@ -1,0 +1,41 @@
+% Lampiran kode sumber terpilih yang terhubung langsung ke berkas repositori via \lstinputlisting
+\newpage
+\phantomsection
+\addcontentsline{toc}{section}{\textbf{LAMPIRAN}}
+\begin{center}
+    {\fontsize{12}{15}\selectfont\bfseries LAMPIRAN\par}
+\end{center}
+\vspace{6pt}
+
+Lampiran ini memuat cuplikan dan daftar berkas kode sumber representatif dari keempat lapisan arsitektur \textbf{\NamaAplikasi} yang dibaca langsung dari direktori \texttt{src/main/java/} dan \texttt{database/} sehingga isi lampiran selalu selaras dengan pembaruan repositori.
+
+\begin{singlespace}
+\begin{enumerate}[leftmargin=0.8cm]
+    \item \textit{Skema Basis Data 3NF MariaDB} (\texttt{database/schema.sql})
+    \lstinputlisting[language=SQL]{../../database/schema.sql}
+
+    \item \textit{Interface} \texttt{Skill} (\texttt{chesslegends/domain/skills/Skill.java})
+    \lstinputlisting{../../src/main/java/chesslegends/domain/skills/Skill.java}
+
+    \item \textit{Abstract Class} \texttt{ChessPiece} (\texttt{chesslegends/domain/model/pieces/ChessPiece.java})
+    \lstinputlisting{../../src/main/java/chesslegends/domain/model/pieces/ChessPiece.java}
+
+    \item \textit{Class} \texttt{EloCalculator} (\texttt{chesslegends/domain/rules/EloCalculator.java})
+    \lstinputlisting{../../src/main/java/chesslegends/domain/rules/EloCalculator.java}
+
+    \item \textit{Class} \texttt{MariaDbConnectionFactory} (\texttt{chesslegends/infrastructure/dao/MariaDbConnectionFactory.java})
+    \lstinputlisting{../../src/main/java/chesslegends/infrastructure/dao/MariaDbConnectionFactory.java}
+
+    \item \textit{Class} \texttt{PinHasher} (\texttt{chesslegends/infrastructure/dao/PinHasher.java})
+    \lstinputlisting{../../src/main/java/chesslegends/infrastructure/dao/PinHasher.java}
+
+    \item \textit{Class} \texttt{AiWorkerThread} (\texttt{chesslegends/concurrency/AiWorkerThread.java})
+    \lstinputlisting{../../src/main/java/chesslegends/concurrency/AiWorkerThread.java}
+
+    \item \textit{Class} \texttt{MatchClockThread} (\texttt{chesslegends/concurrency/MatchClockThread.java})
+    \lstinputlisting{../../src/main/java/chesslegends/concurrency/MatchClockThread.java}
+
+    \item \textit{Class} \texttt{Main} (\texttt{chesslegends/app/Main.java})
+    \lstinputlisting{../../src/main/java/chesslegends/app/Main.java}
+\end{enumerate}
+\end{singlespace}

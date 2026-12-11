@@ -1,0 +1,38 @@
+\chapter{PENDAHULUAN}
+
+\section{Latar Belakang}
+
+Permainan papan strategi seperti catur telah lama menjadi sarana uji komputasi untuk pemodelan aturan deterministik dan pencarian pohon keputusan. Pada catur klasik, setiap jenis bidak hanya membawa satu pola gerak tetap tanpa variasi kemampuan aktif. Sebaliknya, permainan \textit{Multiplayer Online Battle Arena} (MOBA) populer karena memadukan peran unik tiap karakter dengan waktu tunggu (\textit{cooldown}). Selain itu, efek status antargiliran juga dapat mengubah keseimbangan taktis secara cepat. Penggabungan dua ranah mekanika tersebut menghadirkan tantangan perancangan perangkat lunak yang relevan untuk praktikum Pemrograman Berorientasi Objek (PBO).
+
+Pengembangan aplikasi catur taktis menuntut pemisahan tanggung jawab yang tegas agar aturan permainan, antarmuka grafis, eksekusi latar belakang, dan penyimpanan data tidak saling mengikat. Penerapan pola desain berorientasi objek seperti abstraksi, pewarisan, polimorfisme, serta pemisahan lapisan akses data memudahkan pemeliharaan kode saat jumlah kelas berkembang \cite{gamma1994,alur2003}. Untuk fitur lawan komputer, permainan bergiliran memerlukan algoritma pencarian pohon adversial seperti \textit{alpha-beta pruning}. Algoritma itu memangkas cabang langkah yang tidak menjanjikan agar komputer dapat memilih langkah dalam batas waktu singkat \cite{knuth1975,russell2020}.
+
+Atas dasar kebutuhan tersebut, tim merancang dan membangun \textbf{\NamaAplikasi}, sebuah aplikasi permainan catur desktop berbasis Java dengan parodi peran MOBA. Aplikasi ini memadukan aturan catur standar dengan enam \textit{signature skill}, empat efek status formal, dan tiga kontrol waktu \textit{sudden-death}. Mesin lawan memakai agen AI berbasis \textit{Iterative Deepening Alpha-Beta}, sedangkan penyimpanan data memanfaatkan basis data relasional MariaDB berstruktur Bentuk Normal Ketiga (3NF) \cite{codd1970,silberschatz2020}. Seluruh komponen dibangun memakai pustaka standar Java (\texttt{java.awt}, \texttt{javax.swing}, \textit{core Java threads}, dan JDBC MariaDB). Proyek ini sama sekali tidak memakai mesin catur eksternal ataupun kerangka kerja ORM. Seluruh kode inti dibangun sendiri memakai JDK 21.
+
+\section{Deskripsi Aplikasi}
+
+\textbf{\NamaAplikasi} adalah aplikasi catur taktis berbasis giliran yang berjalan pada sistem operasi desktop melalui antarmuka Java Swing dan AWT. Pemain dapat memilih mode \textit{Local PvP} dua pemain pada satu perangkat atau mode \textit{Vs AI} melawan komputer. Tingkat kesulitan AI (\textit{Easy}, \textit{Medium}, dan \textit{Hard}) juga dapat diubah langsung dari bilah atas saat pertandingan berjalan. Aplikasi ini menyediakan tiga kontrol waktu \textit{sudden-death} tanpa tambahan waktu per langkah: \textit{Normal} (10 menit per sisi), \textit{Blitz} (3 menit), dan \textit{Flash} (1 menit). Aturan waktu itu berlaku sama bagi manusia maupun AI.
+
+Setiap jenis bidak membawa satu peran MOBA beserta satu \textit{signature skill} unik yang baru terbuka setelah fase pembukaan enam \textit{ply} (\texttt{currentPly >= 6}). Keenam kemampuan tersebut mencakup \textit{Double March} untuk \textit{Pawn}, \textit{Shadow Pin} untuk \textit{Knight}, \textit{Purify} untuk \textit{Bishop}, dan \textit{Aegis Fortify} untuk \textit{Rook}. Dua bidak utama lain memiliki \textit{Flicker Nova} untuk \textit{Queen} serta jurus satu kali pakai \textit{Royal Sanctuary} untuk \textit{King}. Aturan keselamatan raja tetap berlaku mutlak atas seluruh langkah normal maupun \textit{skill}. Setiap aktivasi kemampuan itu dapat memasang atau menghapus empat status terdefinisi: \texttt{SHIELDED} (2 \textit{ply}), \texttt{IMMUNE} (4 \textit{ply}), \texttt{ROOTED} (4 \textit{ply}), dan \texttt{SILENCED} (4 \textit{ply}). Tidak ada \textit{skill} yang memberi giliran tambahan berantai.
+
+Arsitektur perangkat lunak dipecah ke dalam empat lapisan agar setiap tanggung jawab tetap terpisah. Lapisan \textit{domain} ditulis dalam Java murni tanpa ketergantungan UI maupun SQL, sedangkan lapisan \textit{infrastructure.dao} menangani akses MariaDB melalui pola \textit{Data Access Object} (DAO). Lapisan \textit{controller} beserta \textit{concurrency} mengelola empat \textit{thread} Java, lalu lapisan \textit{ui} menggambar papan dan bidak bergaya mitis memakai \textit{Graphics2D}. Sistem ini mendukung autentikasi kursi pemain dengan nama pengguna dan PIN empat digit ber-hash SHA-256 \cite{nist2015}, lengkap dengan perhitungan peringkat ELO \cite{elo1978}. Apabila peladen MariaDB tidak aktif, permainan otomatis menyediakan mode \textit{Guest (Unranked)}. Pada papan permainan, pemain dapat mengaktifkan \textit{skill} lewat bola \textit{skill} mengambang, klik kanan, atau tombol \texttt{Q}. Pemain juga dapat mengantrekan \textit{premove} saat giliran AI serta memantau kejadian laga melalui panel log tempur dan efek suara Java Sound. Antrean \textit{premove} batal seketika lewat klik kanan.
+
+\section{Batasan Masalah}
+
+Pengembangan aplikasi \textbf{\NamaAplikasi} dibatasi pada ruang lingkup berikut agar rancangan tetap terukur sesuai ketentuan praktikum:
+\begin{enumerate}
+    \item Antarmuka pengguna dibangun murni memakai pustaka \texttt{java.awt} dan \texttt{javax.swing} tanpa JavaFX ataupun pustaka tampilan pihak ketiga.
+    \item Seluruh aturan catur standar ditulis sendiri dalam Java murni tanpa mesin catur eksternal. Cakupan aturan itu meliputi rokade, \textit{en passant} dari langkah awal dua petak \textit{Pawn}, promosi otomatis menjadi \textit{Queen}, \textit{checkmate}, \textit{stalemate}, \textit{insufficient material}, dan aturan 50 langkah.
+    \item Permainan tidak menyediakan dialog \textit{under-promotion}, tidak menambah waktu per langkah (\textit{increment}), dan tidak mendukung permainan daring lintas jaringan.
+    \item Penyimpanan persisten memakai MariaDB melalui raw JDBC (\texttt{org.mariadb.jdbc.Driver}) dengan pola DAO atas empat tabel 3NF tanpa pustaka ORM maupun \textit{connection pool}.
+    \item Hingga tahap laporan 11 Desember 2026, modul \textit{domain}, AI, GUI, konkurensi empat \textit{thread}, \texttt{PlayerDao}, dan \texttt{TimeControlDao} telah berjalan penuh. Sementara itu, \texttt{MatchDao}, \texttt{MatchMoveDao}, dan \texttt{MatchPersistenceService} dijadwalkan tuntas pada tahap integrasi 12 Desember 2026.
+\end{enumerate}
+
+\section{Tujuan}
+
+Penyusunan dan implementasi proyek \textbf{\NamaAplikasi} diarahkan untuk mencapai tujuan berikut:
+\begin{enumerate}
+    \item Menerapkan pilar Pemrograman Berorientasi Objek secara nyata pada sistem permainan berskala menengah, meliputi enkapsulasi, abstraksi, pewarisan, antarmuka, polimorfisme, serta pemisahan arsitektur empat lapis.
+    \item Mengimplementasikan pemrosesan paralel yang aman terhadap \textit{race condition} memakai \textit{Swing Event Dispatch Thread} (EDT), \textit{MatchClockThread}, \textit{AiWorkerThread}, dan \textit{DbWorkerThread} yang disinkronisasi melalui objek \texttt{GameSession} \cite{goetz2006}.
+    \item Membangun agen AI catur taktis memakai \textit{Iterative Deepening Alpha-Beta Pruning}. Fungsi evaluasinya menghitung nilai material, posisi papan, keselamatan raja, status aktif, serta kesiapan \textit{skill} sesuai anggaran waktu tiap mode.
+    \item Merancang skema basis data relasional MariaDB yang memenuhi Bentuk Normal Ketiga (3NF) serta mengaksesnya secara terisolasi melalui pola DAO dan \textit{PreparedStatement} JDBC.
+\end{enumerate}

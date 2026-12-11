@@ -1,0 +1,152 @@
+% Entity Relationship Diagram (Notasi Klasik Peter Chen: persegi panjang entitas, oval atribut, belah ketupat relasi)
+% Skema 3NF database/schema.sql (players, time_controls, matches, match_moves)
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    every node/.style={font=\scriptsize},
+    entity/.style={
+        rectangle,
+        draw=black,
+        fill=white,
+        line width=0.7pt,
+        minimum width=2.45cm,
+        minimum height=0.82cm,
+        align=center,
+        font=\footnotesize\bfseries
+    },
+    weakentity/.style={
+        rectangle,
+        draw=black,
+        double,
+        double distance=1.6pt,
+        fill=white,
+        line width=0.6pt,
+        minimum width=2.55cm,
+        minimum height=0.82cm,
+        align=center,
+        font=\footnotesize\bfseries
+    },
+    rel/.style={
+        diamond,
+        aspect=2.0,
+        draw=black,
+        fill=white,
+        line width=0.65pt,
+        minimum width=2.0cm,
+        minimum height=0.85cm,
+        align=center,
+        inner sep=1pt
+    },
+    weakrel/.style={
+        diamond,
+        aspect=2.0,
+        draw=black,
+        double,
+        double distance=1.5pt,
+        fill=white,
+        line width=0.55pt,
+        minimum width=2.15cm,
+        minimum height=0.9cm,
+        align=center,
+        inner sep=1pt
+    },
+    attr/.style={
+        ellipse,
+        draw=black,
+        fill=white,
+        line width=0.55pt,
+        minimum width=1.65cm,
+        minimum height=0.55cm,
+        align=center,
+        inner sep=1.5pt
+    },
+    edge/.style={solid, line width=0.55pt}
+]
+
+% Empat entitas inti 3NF
+\node[entity]     (players) at (0, 0) {players};
+\node[entity]     (matches) at (7.8, 0) {matches};
+\node[entity]     (tc)      at (15.4, 0) {time\_controls};
+\node[weakentity] (moves)   at (7.8, -7.4) {match\_moves};
+
+% Relasi (belah ketupat) dengan jarak vertikal lega untuk atribut bawah matches
+\node[rel]     (rWhite) at (3.9,  1.25) {bermain\\putih};
+\node[rel]     (rBlack) at (3.9, -1.25) {bermain\\hitam};
+\node[rel]     (rTc)    at (11.6, 0)    {menggunakan};
+\node[weakrel] (rHas)   at (7.8, -4.35) {memiliki\\langkah};
+
+% Hubungan dan kardinalitas
+\draw[edge] (players.north east) -- node[above, pos=0.35] {1} (rWhite.west);
+\draw[edge] (rWhite.east)        -- node[above, pos=0.65] {N} (matches.north west);
+
+\draw[edge] (players.south east) -- node[below, pos=0.35] {1} (rBlack.west);
+\draw[edge] (rBlack.east)        -- node[above, pos=0.55] {N} (matches.south west);
+
+\draw[edge] (matches.east) -- node[above] {N} (rTc.west);
+\draw[edge] (rTc.east)     -- node[above] {1} (tc.west);
+
+\draw[edge] (matches.south) -- node[right, pos=0.35] {1} (rHas.north);
+\draw[edge, double, double distance=1.3pt] (rHas.south) -- node[right] {N} (moves.north);
+
+% Atribut entitas players (oval)
+\node[attr] (pId)   at (-1.8,  2.25) {\underline{player\_id}};
+\node[attr] (pUser) at ( 0.5,  2.55) {username};
+\node[attr] (pPin)  at (-2.8,  0.75) {pin\_hash};
+\node[attr] (pElo)  at (-2.7, -1.25) {elo\_rating};
+\node[attr] (pCr)   at (-0.5, -2.35) {created\_at};
+
+\draw[edge] (players) -- (pId);
+\draw[edge] (players) -- (pUser);
+\draw[edge] (players) -- (pPin);
+\draw[edge] (players) -- (pElo);
+\draw[edge] (players) -- (pCr);
+
+% Atribut entitas time_controls (oval)
+\node[attr] (tCode) at (15.4,  2.35) {\underline{time\_control\_code}};
+\node[attr] (tInit) at (18.0,  0.80) {initial\_time\_ms};
+\node[attr] (tAi)   at (17.7, -1.75) {ai\_max\_think\_ms};
+
+\draw[edge] (tc) -- (tCode);
+\draw[edge] (tc) -- (tInit);
+\draw[edge] (tc) -- (tAi);
+
+% Atribut entitas matches (oval pada sudut radial lebar bebas tabrakan label dan belah ketupat)
+\node[attr] (mId)   at ( 5.0,  3.15) {\underline{match\_id}};
+\node[attr] (mAi)   at ( 7.7,  3.55) {ai\_difficulty};
+\node[attr] (mWin)  at (10.4,  3.15) {winner\_color};
+\node[attr] (mEnd)  at (12.4,  2.05) {end\_reason};
+\node[attr] (mFn)   at ( 2.5, -2.95) {finished\_at};
+\node[attr] (mWd)   at ( 5.3, -2.95) {white\_elo\_delta};
+\node[attr] (mBd)   at (10.4, -2.95) {black\_elo\_delta};
+\node[attr] (mSt)   at (13.2, -2.55) {started\_at};
+
+\draw[edge] (matches) -- (mId);
+\draw[edge] (matches) -- (mAi);
+\draw[edge] (matches) -- (mWin);
+\draw[edge] (matches) -- (mEnd);
+\draw[edge] (matches.south) -- (mFn);
+\draw[edge] (matches.south) -- (mWd);
+\draw[edge] (matches.south) -- (mBd);
+\draw[edge] (matches.south) -- (mSt);
+
+% Atribut entitas lemah match_moves (partial key ply_number bergaris bawah putus-putus gaya Chen)
+\node[attr] (mvPly)  at ( 3.4, -6.5) {%
+    \begin{tikzpicture}[baseline=(k.base)]
+        \node[inner sep=0pt] (k) {ply\_number};
+        \draw[dashed, line width=0.5pt] (k.south west) -- (k.south east);
+    \end{tikzpicture}%
+};
+\node[attr] (mvPce)  at ( 3.4, -8.3) {piece\_type};
+\node[attr] (mvAct)  at ( 5.7, -9.7) {action\_type};
+\node[attr] (mvFrm)  at ( 9.1, -9.7) {from\_square};
+\node[attr] (mvTo)   at (11.8, -8.5) {to\_square};
+\node[attr] (mvCap)  at (12.1, -6.5) {captured\_piece};
+
+\draw[edge] (moves) -- (mvPly);
+\draw[edge] (moves) -- (mvPce);
+\draw[edge] (moves) -- (mvAct);
+\draw[edge] (moves) -- (mvFrm);
+\draw[edge] (moves) -- (mvTo);
+\draw[edge] (moves) -- (mvCap);
+
+\end{tikzpicture}%
+}

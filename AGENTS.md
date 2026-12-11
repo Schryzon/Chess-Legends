@@ -28,9 +28,9 @@ This project **must be finished before December 14, 2026** (`2026-12-14 00:00 UT
 
 ### 0.3 Mandatory Ownership Enforcement (CODEOWNERS Gate)
 Work is strictly partitioned across three teammates in `.github/CODEOWNERS` and `PLAN.md`:
-- `@Schryzon` (I Nyoman Widiyasa Jayananda): `src/main/java/chesslegends/domain/**` (Domain models, rules, 6 signature skills, ELO calculator, Alpha-Beta AI).
-- `@MuhammadAkbar-Arthur` (Muhammad Akbar): `database/**` and `src/main/java/chesslegends/infrastructure/dao/**` (MariaDB 3NF DDL, JDBC connection factory, PIN hasher, entities, 4 DAOs, transactional persistence service).
-- `@samarawards` (Samara Wardasadiya): `src/main/java/chesslegends/app/**`, `controller/**`, `concurrency/**`, `ui/**`, and `assets/**` (Swing/AWT GUI, controller, 4-thread wiring, app bootstrap, branding assets).
+- `@Schryzon` (I Nyoman Widiyasa Jayananda, `F1D02410053`): `src/main/java/chesslegends/domain/**` and `docs/report/**` (Domain models, rules, 6 signature skills, ELO calculator, Alpha-Beta AI, and periodic XeLaTeX project report).
+- `@MuhammadAkbar-Arthur` (Muhammad Akbar, `F1D02410075`): `database/**` and `src/main/java/chesslegends/infrastructure/dao/**` (MariaDB 3NF DDL, JDBC connection factory, PIN hasher, entities, 4 DAOs, transactional persistence service).
+- `@samarawards` (Samara Wardasadiya, `F1D02410023`): `src/main/java/chesslegends/app/**`, `controller/**`, `concurrency/**`, `ui/**`, and `assets/**` (Swing/AWT GUI, controller, 4-thread wiring, app bootstrap, branding assets).
 
 Before modifying or generating files in any owned directory:
 1. Check the active contributor's identity (`git config user.name`, `git config user.email`, or `gh api user --jq .login`).
@@ -54,7 +54,34 @@ Every future AI agent working on UI, user-facing copy, Markdown docs, or Java co
 - **Swing/AWT UI & Accessibility (`antislop-ui`, `antislop-human`)**: Anchor colors and identity to the project's actual gold-and-obsidian visual brand (`assets/Logo-Wide.png`, `assets/App-Icon.png`) rather than generic AI purple-neon palettes. Enforce WCAG AA contrast (at least 4.5:1 for normal text, 3:1 for large text). Support keyboard navigation (`Tab`, `Enter`, `Escape` on dialogs, clear focus states). Ship real empty, loading, and error states (offline MariaDB banner, empty leaderboard/history state, AI thinking indicator). Never ship dead buttons or non-functional menu items.
 - **Copy & Markdown (`antislop-copywriting`)**: Zero em dashes (`U+2014`), zero AI buzzwords, zero fake statistics, zero decorative emojis, zero inline-header bold spam, and zero template filler sections.
 - **Code Comments (`antislop-code`)**: Zero decorative ASCII separator banners (`// ======`), zero obvious line-by-line narration (`// Increment counter`), zero signature-echo Javadoc, and zero vague TODOs. Keep concise 1-to-2-line comments only where they document non-obvious invariants, concurrency constraints, chess edge cases, or JDBC transaction boundaries.
-- **Indonesian Prose (`https://github.com/adhiprib/humanizer-indonesia`)**: `README.md`, `PLAN.md`, and `Chess_Legends_Brief_Blueprint.md` are written in Bahasa Indonesia. Keep zero em/en dashes in prose, zero `di mana`/`yang mana` relative pronouns, zero anticipatory negations (*bukan sekadar X, melainkan Y*), zero light-verb nominalizations (*melakukan validasi*), zero software personification, numbered tables cited by number, and natural sentence rhythm. `AGENTS.md`, Java source code, SQL identifiers, and commit messages stay in English.
+- **Indonesian Prose (`https://github.com/adhiprib/humanizer-indonesia`)**: `README.md`, `PLAN.md`, `Chess_Legends_Brief_Blueprint.md`, and `docs/report/**/*.tex` are written in Bahasa Indonesia. Keep zero em/en dashes in prose, zero `di mana`/`yang mana` relative pronouns, zero anticipatory negations (*bukan sekadar X, melainkan Y*), zero light-verb nominalizations (*melakukan validasi*), zero software personification, numbered tables cited by number, and natural sentence rhythm. `AGENTS.md`, Java source code, SQL identifiers, and commit messages stay in English.
+
+### 0.7 Periodic XeLaTeX Project Report and Plain Diagram Policy
+Agents must maintain the modular Indonesian project report under `docs/report/` periodically as major architectural milestones, classes, database tables, or UI features evolve, strictly obeying every gate below:
+- **Hard Engine and Identity Gate (Never Force-Install)**:
+  1. First check whether `xelatex` is already installed on the local machine (`Get-Command xelatex` on Windows or `command -v xelatex` on macOS/Linux). **Never install or prompt to auto-install MiKTeX, TeX Live, or XeLaTeX.**
+  2. Modify or generate `.tex` files under `docs/report/` **only if** `xelatex` is already installed locally **and** either the active Git/GitHub username is `Schryzon` (primary report owner under `.github/CODEOWNERS`) or another contributor with `xelatex` installed explicitly overrides ownership. If `xelatex` is absent, skip `.tex` updates completely and proceed with code work normally.
+- **Deferred End-of-Session Rendering (Resource Conservation)**:
+  - Do not compile `.tex` files after routine edits. Keep `.tex` edits lightweight during the session.
+  - Run `xelatex` **only when verification or milestone PDF delivery is genuinely necessary**, and perform that render strictly **at the end of the session** so repeated TeX compilations do not consume CPU/RAM mid-workflow.
+- **Strict Format Lock (`docs-example/CONTOH.docx` and `CONTOH.pdf`)**:
+  - Paper and margins: A4 (`21.0 cm x 29.7 cm`), `2.54 cm` (1 inch) margins on all four sides, bottom-right Arabic footer at ~`1.84 cm` from the bottom edge.
+  - Typography: `Times New Roman` via XeLaTeX `fontspec` (`TeX Gyre Termes` / `Liberation Serif` fallback on non-Windows hosts); `Courier New` 10pt single-spaced inside a thin 1px black rectangular frame for all code listings.
+  - Exact sizes and styling: Cover and `LEMBAR PENGESAHAN` titles in 14pt **Bold** ALL CAPS centered (with thick+thin double rule below `SEMESTER GANJIL 2026` on Cover); Cover/Pengesahan section labels and signatory lines in 12pt **Bold** with student name and `(NIM)` aligned in 12pt regular sorted by ascending NIM; Chapter headers (`BAB I`..`BAB IV`, `DAFTAR ISI`, `DAFTAR PUSTAKA`, `LAMPIRAN`) in 12pt **Bold** ALL CAPS centered (two lines for numbered chapters); Subsections (`1.1`, `2.1`, `3.1.1`) in 12pt **Bold** left-aligned with foreign/English terms in **Bold Italic**; Body text in 12pt justified, 1.5 line spacing, `0.8 cm` first-line paragraph indent, with English technical terms italicized per EYD V; Figures framed in a thin full-width black border with 10pt centered caption below (`\textbf{Gambar X.Y}` + italicized English terms); In-text references bold (`\textbf{Gambar X.Y}`, `\textbf{Tabel X.Y}`).
+  - Pagination: Unnumbered (`empty`) on Cover, `LEMBAR PENGESAHAN`, and `DAFTAR ISI`; Arabic numerals (`1, 2, 3, ...`) at bottom-right starting on `BAB I`.
+  - Structure: Cover -> `LEMBAR PENGESAHAN` -> `DAFTAR ISI` -> `BAB I PENDAHULUAN` (`1.1 Latar Belakang`, `1.2 Deskripsi Aplikasi`, `1.3 Batasan Masalah`, `1.4 Tujuan`) -> `BAB II ANALISIS DAN DESAIN` (`2.1 Use Case Diagram`, `2.2 Entity Relationship Diagram (ERD)`, `2.3 Class Diagram`, `2.4 Deskripsi Class`) -> `BAB III IMPLEMENTASI` (`3.1 Implementasi Konsep Pemrograman Berorientasi Objek` with OOP sub-sections, real UI screenshots, threading, and MariaDB DAO) -> `BAB IV PENUTUP` (`4.1 Kesimpulan`, `4.2 Saran`) -> `DAFTAR PUSTAKA` (IEEE numeric `[1]` style, preferring verified English academic and official technical references) -> `LAMPIRAN` (live `\lstinputlisting` source listings).
+- **Plain Minimal Diagram Rules (TikZ Vector Only)**:
+  - Render all required architecture diagrams cleanly in plain black-and-white TikZ (thin black borders, white fill, zero colors, zero gradients, zero drop shadows):
+    1. **Use Case Diagram**: System boundary, stick-figure primary actor, oval actions, dashed `<<include>>` and `<<extend>>` arrows, plus `<<time>>` and `<<system>>` secondary actors.
+    2. **Entity Relationship Diagram (ERD)**: Classic Peter Chen notation using rectangles for entities (double-bordered weak entity where identifying), ovals for attributes with underlined primary keys, and diamonds for relationships with cardinalities.
+    3. **Class Diagram**: Standard minimal 3-compartment UML boxes with inheritance, interface realization, composition, and association arrows reflecting actual repository classes honestly.
+- **Official Report Metadata (Universitas Mataram, Semester Ganjil 2026)**:
+  - Authors (ascending NIM): `Samara Wardasadiya (F1D02410023)`, `I Nyoman Widiyasa Jayananda (F1D02410053)`, `Muhammad Akbar (F1D02410075)`.
+  - `Asisten Pembimbing`: `Rafly Ridho' Sukardi (F1D02310134)` (preserve the apostrophe in `Ridho'`; never write the alias `INYA` inside the project report).
+  - `Dosen Pengampu`: `Royana Afwani, S.T., M.T.` (`NIP: 19850707 201404 2 001`).
+  - `Koordinator Asisten`: `Nengah Anggi Juwita Sari` (`NIM: F1D02310021`).
+  - `Kepala Laboratorium Praktikum`: `Nadiyasari Agitha, S.Kom., M.M.T.` (`NIP: 19860813 201803 2 001`).
+  - Keep `docs-example/`, LaTeX build artifacts, and generated `docs/report/*.pdf` gitignored so only clean `.tex` sources and project-owned assets are tracked.
 
 ## 1. Hard Technology Constraints
 
