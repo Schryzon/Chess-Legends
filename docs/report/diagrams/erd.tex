@@ -109,15 +109,15 @@
 \draw[edge] (tc) -- (tInit);
 \draw[edge] (tc) -- (tAi);
 
-% Atribut entitas matches (oval)
-\node[attr] (mId)   at ( 5.1,  3.1) {\underline{match\_id}};
-\node[attr] (mAi)   at ( 7.4,  3.4) {ai\_difficulty};
-\node[attr] (mWin)  at ( 9.9,  3.1) {winner\_color};
-\node[attr] (mEnd)  at (11.7,  2.0) {end\_reason};
-\node[attr] (mWd)   at ( 4.4, -2.5) {white\_elo\_delta};
-\node[attr] (mBd)   at (11.0, -2.1) {black\_elo\_delta};
-\node[attr] (mSt)   at (12.2, -3.4) {started\_at};
-\node[attr] (mFn)   at ( 3.6, -3.7) {finished\_at};
+% Atribut entitas matches (oval pada sudut radial terpisah agar tidak ada garis menimpa oval)
+\node[attr] (mId)   at ( 5.0,  3.1) {\underline{match\_id}};
+\node[attr] (mAi)   at ( 7.5,  3.5) {ai\_difficulty};
+\node[attr] (mWin)  at (10.1,  3.1) {winner\_color};
+\node[attr] (mEnd)  at (12.1,  2.1) {end\_reason};
+\node[attr] (mFn)   at ( 2.5, -2.9) {finished\_at};
+\node[attr] (mWd)   at ( 5.1, -2.9) {white\_elo\_delta};
+\node[attr] (mBd)   at (10.2, -2.9) {black\_elo\_delta};
+\node[attr] (mSt)   at (13.0, -2.5) {started\_at};
 
 \draw[edge] (matches) -- (mId);
 \draw[edge] (matches) -- (mAi);

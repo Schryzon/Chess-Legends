@@ -164,7 +164,7 @@
     + evaluate(state, color): int%
 };
 
-\node[umlclass, text width=4.0cm] (elo) at (11.0, -11.5) {%
+\node[umlclass, text width=3.8cm] (elo) at (11.7, -11.5) {%
     \textbf{EloCalculator}%
     \nodepart{two}%
     + INITIAL\_ELO: 1200\\
@@ -204,8 +204,8 @@
 \draw[solid, line width=0.6pt] (s2.north) -- (skillJoin);
 \draw[solid, line width=0.6pt] (s3.north) |- (skillJoin);
 \draw[solid, line width=0.6pt] (s4.west) -| (2.05, -9.85) -- (skillJoin);
-\draw[solid, line width=0.6pt] (s5.south) -- (5.6, -12.55) -| (9.2, -9.85) -- (skillJoin);
-\draw[solid, line width=0.6pt] (s6.east) -| (9.2, -9.85);
+\draw[solid, line width=0.6pt] (s5.south) -- (5.6, -12.55) -| (9.15, -9.85) -- (skillJoin);
+\draw[solid, line width=0.6pt] (s6.east) -| (9.15, -9.85);
 
 % Relasi AI
 \draw[realize] (aiImpl.west) -| (aiIf.south);

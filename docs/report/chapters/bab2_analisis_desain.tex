@@ -1,0 +1,130 @@
+\chapter{ANALISIS DAN DESAIN}
+
+\section{\textit{Use Case Diagram}}
+
+\begin{figure}[H]
+    \centering
+    \framedtikz{\input{diagrams/usecase}}
+    \caption{\textit{Use Case Diagram} \NamaAplikasi}
+    \label{fig:usecase}
+\end{figure}
+
+\textbf{Gambar \ref{fig:usecase}} menyajikan \textit{Use Case Diagram} \textbf{\NamaAplikasi} menurut notasi standar \textit{Unified Modeling Language} (UML) \cite{booch2005}. Diagram tersebut memetakan interaksi antara aktor utama \textbf{Pemain} di sisi kiri dengan tiga aktor sekunder di sisi kanan, yakni \texttt{<<system>> MariaDB Database}, \texttt{<<system>> Alpha-Beta AI}, serta \texttt{<<time>> Match Clock}.
+
+Pada fase persiapan laga, pemain menjalankan \textit{Konfigurasi \& Mulai Pertandingan} untuk memilih mode \textit{Local PvP} atau \textit{Vs AI}, kontrol waktu, serta tingkat kesulitan AI. Jika ingin memainkan pertandingan berperingkat, pemain memakai \textit{Login Kursi Pemain} yang memperluas (\texttt{<<extend>>}) persiapan laga. Pengguna baru dapat mendaftar lewat \textit{Registrasi Akun Cepat} melalui koneksi ke \texttt{<<system>> MariaDB Database}. Apabila basis data sedang tidak aktif, permainan tetap dapat dimulai pada mode \textit{Guest (Unranked)}. Pemain juga dapat membuka \textit{Lihat Papan Peringkat} yang membaca \textit{view} \texttt{v\_leaderboard} pada basis data. Urutan peringkat disusun langsung berdasarkan nilai ELO tertinggi.
+
+Selama pertandingan berlangsung, aksi \textit{Jalankan Langkah Catur} maupun \textit{Aktifkan Signature Skill} wajib menyertakan (\texttt{<<include>>}) proses \textit{Validasi Keamanan Raja} agar tidak ada aksi yang meninggalkan raja sendiri dalam posisi \textit{check}. Pada mode melawan komputer, aktor \texttt{<<system>> Alpha-Beta AI} mengeksekusi \textit{Hitung Langkah AI}, sedangkan pemain dapat memakai \textit{Antre Premove} sebagai perluasan opsional saat AI sedang menghitung langkah. Di sisi paralel, aktor temporal \texttt{<<time>> Match Clock} mengurangi sisa waktu aktif secara berkala dan memicu pengakhiran laga apabila waktu mencapai nol. Saat pertandingan selesai, proses \textit{Akhiri Laga \& Hitung ELO} mengevaluasi skor akhir serta menyertakan penyimpanan hasil dan catatan langkah ke basis data untuk laga berperingkat. Hasil seri tidak memihak warna mana pun.
+
+\section{\textit{Entity Relationship Diagram} (ERD)}
+
+\begin{figure}[H]
+    \centering
+    \framedtikz{\input{diagrams/erd}}
+    \caption{\textit{Entity Relationship Diagram} (ERD) 3NF \NamaAplikasi}
+    \label{fig:erd}
+\end{figure}
+
+\textbf{Gambar \ref{fig:erd}} menampilkan rancangan \textit{Entity Relationship Diagram} (ERD) dalam notasi klasik Peter Chen \cite{chen1976}. Diagram itu memakai persegi panjang untuk entitas, oval untuk atribut dengan garis bawah pada kunci primer, serta belah ketupat untuk relasi antarentitas. Perancangan tersebut diterapkan langsung pada berkas \texttt{database/schema.sql} dan disusun agar memenuhi Bentuk Normal Ketiga (3NF) tanpa ketergantungan parsial maupun transitif \cite{codd1970,silberschatz2020}.
+
+Skema basis data tersusun atas empat tabel utama dan satu \textit{view} bacaan. Entitas \texttt{players} menyimpan identitas akun (\texttt{player\_id}, \texttt{username}, \texttt{pin\_hash} 64 karakter heksadesimal SHA-256, \texttt{elo\_rating} awal 1200, dan \texttt{created\_at}) tanpa kolom agregat turunan seperti jumlah menang atau kalah. Statistik menang, kalah, seri, dan total laga dihitung secara dinamis melalui \texttt{VIEW v\_leaderboard} agar tidak muncul anomali pembaruan data. Entitas \texttt{time\_controls} memisahkan parameter durasi awal (\texttt{initial\_time\_ms}) dan batas pikir AI (\texttt{ai\_max\_think\_ms}) berdasarkan kunci primer \texttt{time\_control\_code} (\texttt{NORMAL}, \texttt{BLITZ}, \texttt{FLASH}) supaya konfigurasi tersebut tidak diulang pada tiap baris pertandingan.
+
+Entitas \texttt{matches} merekam ringkasan setiap laga berperingkat melalui dua relasi \textit{one-to-many} dari \texttt{players} (\texttt{white\_player\_id} dan \texttt{black\_player\_id}) serta satu relasi \textit{many-to-one} ke \texttt{time\_controls}. Kolom \texttt{ai\_difficulty} bernilai \texttt{NULL} menandai pertandingan \textit{Local PvP}, sedangkan \texttt{winner\_color} bernilai \texttt{NULL} menyatakan hasil seri. Entitas lemah \texttt{match\_moves} bergantung penuh pada keberadaan \texttt{matches} dengan kunci primer komposit \texttt{(match\_id, ply\_number)} dan menyimpan tiap aksi secara atomik (\texttt{piece\_type}, \texttt{action\_type}, \texttt{from\_square}, \texttt{to\_square}, dan \texttt{captured\_piece}). Warna pemain penggerak tidak disimpan sebagai kolom terpisah karena ditentukan langsung oleh paritas \texttt{ply\_number} (ganjil untuk Putih, genap untuk Hitam). Demikian pula nama \textit{skill} cukup diturunkan dari pasangan \texttt{piece\_type} dan \texttt{action\_type}. Pengurangan kolom berlebih itu menjaga skema tetap ringkas.
+
+\section{\textit{Class Diagram}}
+
+Arsitektur \textbf{\NamaAplikasi} mencakup 68 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
+
+\begin{figure}[H]
+    \centering
+    \framedtikz{\input{diagrams/classdiagram_domain}}
+    \caption{\textit{Class Diagram} Lapisan \textit{Domain}, \textit{Skill}, \textit{RuleEngine}, ELO, dan AI}
+    \label{fig:class_domain}
+\end{figure}
+
+\textbf{Gambar \ref{fig:class_domain}} memperlihatkan struktur lapisan \textit{domain} yang sepenuhnya bebas dari impor Swing, AWT, maupun JDBC. Kelas \texttt{GameSession} membungkus \texttt{GameState} dan \texttt{RuleEngine} di balik mekanisme \texttt{synchronized} agar pembacaan dan mutasi status papan aman diakses bersamaan oleh beberapa \textit{thread}. Setiap objek papan (\texttt{ChessBoard}), bidak (\texttt{ChessPiece}), \textit{skill} (\texttt{Skill}), dan efek status (\texttt{StatusEffect}) menyediakan metode \texttt{deepCopy()} sehingga simulasi validasi raja maupun pencarian \texttt{AlphaBetaAi} bekerja pada salinan memori yang terisolasi. Papan hidup tidak pernah termutasi saat simulasi berlangsung.
+
+\begin{figure}[H]
+    \centering
+    \framedtikz{\input{diagrams/classdiagram_app}}
+    \caption{\textit{Class Diagram} Lapisan Aplikasi, \textit{Controller}, \textit{Concurrency}, UI Swing, dan DAO}
+    \label{fig:class_app}
+\end{figure}
+
+\textbf{Gambar \ref{fig:class_app}} menguraikan lapisan presentasi, pengendali, \textit{multi-threading}, dan persistensi data. Kelas \texttt{GameController} menghubungkan \texttt{MainFrame} (melalui kontrak \textit{listener} \texttt{GameSessionListener}) dengan tiga kelas pekerja latar belakang (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, dan \texttt{DbWorkerThread}) serta lapisan DAO MariaDB. Kotak bergaris putus-putus pada \texttt{MatchPersistenceService} menandai kontrak persistensi transaksi pascalaga yang dijadwalkan selesai pada integrasi 12 Desember 2026. Kontrak itu akan menyatukan penyimpanan keempat tabel secara atomik.
+
+\section{Deskripsi \textit{Class}}
+
+Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari keempat lapisan arsitektur \textbf{\NamaAplikasi}.
+
+\begin{enumerate}
+    \item \textit{Class} \texttt{ChessPiece} (\textit{abstract}) dan Subclass Bidak (\texttt{Pawn}, \texttt{Knight}, \texttt{Bishop}, \texttt{Rook}, \texttt{Queen}, \texttt{King})
+
+    \textit{Class} \texttt{ChessPiece} adalah \textit{abstract class} induk yang menyimpan kepemilikan warna, posisi papan, status pergerakan awal, daftar \texttt{StatusEffect}, serta objek komposisi \texttt{Skill}. Keenam \textit{subclass} bidak mewarisi kelas itu dan mengimplementasikan geometri gerakannya sendiri dengan empat \textit{method} utama berikut.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{generatePseudoLegalMoves(ChessBoard)} : menghasilkan kandidat langkah normal sesuai pola gerak bidak dengan mematuhi blokir \texttt{ROOTED} dan pelindung \texttt{SHIELDED}.
+        \item \texttt{attacksSquare(ChessBoard, Position)} : memeriksa apakah bidak menyerang petak tertentu secara geometris untuk deteksi \textit{check}, tetap aktif walaupun bidak terkena \texttt{ROOTED}.
+        \item \texttt{addOrRefreshStatus(StatusEffect)} : memasang atau memperpanjang masa berlaku efek status dengan mengambil nilai \texttt{expiresAtPly} terbesar.
+        \item \texttt{deepCopy()} : menyalin bidak beserta status dan sisa \textit{cooldown} \textit{skill} secara deterministik.
+    \end{enumerate}
+
+    \item \textit{Interface} \texttt{Skill}, \textit{Abstract Class} \texttt{AbstractCooldownSkill}, dan Enam \textit{Class Skill} Konkret
+
+    \textit{Interface} \texttt{Skill} mendefinisikan kontrak target, eksekusi, dan penyalinan kemampuan aktif. \textit{Class} \texttt{AbstractCooldownSkill} menyimpan logika \textit{cooldown} bersama untuk \texttt{DoubleMarchSkill}, \texttt{ShadowPinSkill}, \texttt{PurifySkill}, \texttt{AegisFortifySkill}, \texttt{FlickerNovaSkill}, dan \texttt{RoyalSanctuarySkill}.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{generateSkillTargets(GameState, ChessPiece)} : menghasilkan daftar petak sasaran sah sesuai syarat \texttt{currentPly >= 6}, jarak Chebyshev, dan kekebalan sasaran.
+        \item \texttt{execute(GameState, ChessPiece, Position)} : menerapkan efek \textit{skill} ke salinan papan dan mengatur sisa \textit{cooldown}.
+        \item \texttt{tickCooldown()} : menurunkan \texttt{remainingCooldown} sebesar 1 pada awal giliran pemilik bidak.
+    \end{enumerate}
+
+    \item \textit{Class} \texttt{RuleEngine}
+
+    \textit{Class} ini menjadi pengawas aturan catur dan MOBA sekaligus validator keselamatan raja.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{generateLegalActions(GameState)} : mengumpulkan seluruh \texttt{NormalMove} (termasuk rokade dan \textit{en passant}) serta \texttt{SkillAction} yang tidak membahayakan raja sendiri.
+        \item \texttt{applyAction(GameState, GameAction)} : mengeksekusi aksi terpilih, mempromosikan \textit{Pawn} ke \textit{Queen} pada baris akhir, menaikkan \texttt{currentPly}, menghapus status kedaluwarsa, dan mengevaluasi kondisi terminal pertandingan.
+        \item \texttt{isKingInCheck(GameState, PlayerColor)} : mengecek apakah petak raja berada dalam jangkauan serangan bidak lawan.
+    \end{enumerate}
+
+    \item \textit{Class} \texttt{GameState}, \texttt{GameSnapshot}, dan \texttt{GameSession}
+
+    \textit{Class} \texttt{GameState} menyimpan seluruh kondisi laga yang dapat disalin penuh lewat \texttt{deepCopy()}, \texttt{GameSnapshot} menyediakan potret \textit{immutable} bagi GUI, sedangkan \texttt{GameSession} mengelola akses terkoordinasi lintas \textit{thread}.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{applyActionSynchronized(GameAction, long)} : menerapkan langkah secara atomik hanya jika nomor revisi cocok dengan status terkini.
+        \item \texttt{tickClockSynchronized(long)} : mengurangi sisa waktu pemain aktif dan menetapkan kekalahan waktu (\texttt{TIMEOUT}) ketika jam habis.
+        \item \texttt{createSnapshotSynchronized()} : membangun salinan \textit{GameSnapshot} yang aman dibaca Swing EDT.
+    \end{enumerate}
+
+    \item \textit{Interface} \texttt{AiEngine}, \textit{Class} \texttt{AlphaBetaAi}, dan \textit{Class} \texttt{BoardEvaluator}
+
+    Paket \texttt{chesslegends.domain.ai} mengatur pemilihan langkah komputer berbasis \textit{Iterative Deepening Alpha-Beta Pruning} \cite{knuth1975}.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{chooseAction(GameState, long, BooleanSupplier)} : mencari langkah secara bertahap dari kedalaman 1 hingga batas \texttt{AiDifficulty}. Proses ini memakai pemangkasan \textit{alpha-beta}, pengurutan langkah MVV-LVA, dan pengecekan batas waktu nano-detik.
+        \item \texttt{evaluate(GameState, PlayerColor)} : menghitung skor posisi dari material bidak, tabel posisi papan, keamanan raja, status aktif, dan kesiapan \textit{skill}.
+    \end{enumerate}
+
+    \item \textit{Class} \texttt{EloCalculator} dan \textit{Record} \texttt{EloOutcome}
+
+    \textit{Class} utilitas domain ini menghitung perubahan peringkat ELO setelah laga selesai \cite{elo1978}. Perhitungannya memakai faktor $K = 32$ untuk \textit{Local PvP} dan $K = 16$ untuk \textit{Vs AI}, dengan batas bawah peringkat 100 poin.
+
+    \item \textit{Class} \texttt{MariaDbConnectionFactory}, \texttt{PinHasher}, \texttt{PlayerDao}/\texttt{JdbcPlayerDao}, dan \texttt{TimeControlDao}/\texttt{JdbcTimeControlDao}
+
+    Lapisan akses basis data MariaDB melalui pola DAO \cite{alur2003} menggunakan \texttt{PreparedStatement} dan hash PIN SHA-256 \cite{nist2015}.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{openConnection()} dan \texttt{isAvailable()} : membuka koneksi JDBC MariaDB berbekal konfigurasi \texttt{database/db.properties} dan menguji ketersediaan peladen.
+        \item \texttt{insert()}, \texttt{findByUsername()}, \texttt{updateElo()}, dan \texttt{findLeaderboard()} : menangani pendaftaran akun, autentikasi PIN, pembaruan ELO, serta pembacaan papan peringkat dari \texttt{v\_leaderboard}.
+        \item \texttt{findAll()} dan \texttt{findByCode()} : membaca parameter kontrol waktu \texttt{NORMAL}, \texttt{BLITZ}, dan \texttt{FLASH}.
+    \end{enumerate}
+
+    \item \textit{Class} \texttt{GameController} dan Tiga Kelas Pekerja \textit{Concurrency} (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, \texttt{DbWorkerThread})
+
+    \textit{Class} \texttt{GameController} mengorkestrasi jalannya pertandingan, penyesuaian kesulitan AI secara langsung, autentikasi asinkron, dan sinkronisasi tampilan.
+    \begin{enumerate}[label=\alph*.]
+        \item \texttt{startMatch(MatchConfig)} dan \texttt{startQuickMatch()} : mereset sesi, menghentikan \textit{worker} lama, dan menyalakan \texttt{MatchClockThread}.
+        \item \texttt{submitHumanAction(GameAction)} : meneruskan aksi pemain ke \texttt{GameSession} lalu memicu \texttt{AiWorkerThread} apabila giliran berpindah ke AI.
+        \item \texttt{setLiveAiDifficulty(AiDifficulty)} : mengubah tingkat kesulitan AI saat pertandingan berjalan tanpa memutus sesi.
+    \end{enumerate}
+
+    \item \textit{Class} \texttt{MainFrame}, \texttt{BoardPanel}, \texttt{MythicalPieceRenderer}, \texttt{SkillPanel}, \texttt{BattleLogPanel}, \texttt{MatchResultOverlay}, dan \texttt{SoundEffects}
+
+    Lapisan antarmuka Swing/AWT ini menangani visualisasi bidak mitis \textit{Graphics2D}, bola \textit{skill} mengambang pada papan, \textit{premove}, dan animasi geser bidak 60 fps. Selain itu, paket tersebut memuat spanduk akhir laga bergaya MOBA serta pemutar efek suara WAV melalui \texttt{javax.sound.sampled}.
+\end{enumerate}

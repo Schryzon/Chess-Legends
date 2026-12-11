@@ -61,7 +61,7 @@
     - animationTimer: Timer%
     \nodepart{three}%
     + updateState()\\
-    # paintComponent()%
+    \# paintComponent()%
 };
 
 \node[umlclass, text width=3.6cm] (skillPanel) at (4.4, -4.3) {%
@@ -207,12 +207,12 @@
 
 \draw[assoc]   (ctrl.south) -- (tDb.north);
 \draw[assoc]   (ctrl.south west) -- (tAi.north east);
-\draw[assoc]   (ctrl.west) -- ++(-1.1,0) |- (tClock.north east);
+\draw[assoc]   (ctrl.west) -- ++(-0.85,0) |- (5.3, -9.55) -| (tClock.north);
 
 \draw[realize] (jdbcP.north) -- (pDao.south);
 \draw[realize] (jdbcTc.north) -- (tcDao.south);
 \draw[assoc]   (jdbcP.west) -- (conn.south east);
-\draw[assoc]   (jdbcTc.west) -- ++(-0.55,0) |- ($(conn.east)-(0,0.4)$);
+\draw[assoc]   (jdbcTc.west) -- ++(-0.45,0) |- (5.5, -13.2) -| (conn.north east);
 \draw[assoc]   (ctrl.east) -- ++(0.65,0) |- (pDao.east);
 \draw[dashed, -{Straight Barb[length=5pt]}] (plannedDao.north) -- (conn.south);
 
