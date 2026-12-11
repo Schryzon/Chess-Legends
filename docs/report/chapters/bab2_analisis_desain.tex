@@ -32,7 +32,7 @@ Entitas \texttt{matches} merekam ringkasan setiap laga berperingkat melalui dua 
 
 \section{\textit{Class Diagram}}
 
-Arsitektur \textbf{\NamaAplikasi} mencakup 68 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
+Arsitektur \textbf{\NamaAplikasi} mencakup 74 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
 
 \begin{figure}[H]
     \centering
@@ -106,13 +106,14 @@ Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari kee
 
     \textit{Class} utilitas domain ini menghitung perubahan peringkat ELO setelah laga selesai \cite{elo1978}. Perhitungannya memakai faktor $K = 32$ untuk \textit{Local PvP} dan $K = 16$ untuk \textit{Vs AI}, dengan batas bawah peringkat 100 poin.
 
-    \item \textit{Class} \texttt{MariaDbConnectionFactory}, \texttt{PinHasher}, \texttt{PlayerDao}/\texttt{JdbcPlayerDao}, dan \texttt{TimeControlDao}/\texttt{JdbcTimeControlDao}
+    \item \textit{Class} \texttt{MariaDbConnectionFactory}, \texttt{PinHasher}, dan Keempat Pasang DAO (\texttt{PlayerDao}, \texttt{TimeControlDao}, \texttt{MatchDao}, \texttt{MatchMoveDao} beserta implementasi \texttt{Jdbc*Dao})
 
     Lapisan akses basis data MariaDB melalui pola DAO \cite{alur2003} menggunakan \texttt{PreparedStatement} dan hash PIN SHA-256 \cite{nist2015}.
     \begin{enumerate}[label=\alph*.]
         \item \texttt{openConnection()} dan \texttt{isAvailable()} : membuka koneksi JDBC MariaDB berbekal konfigurasi \texttt{database/db.properties} dan menguji ketersediaan peladen.
-        \item \texttt{insert()}, \texttt{findByUsername()}, \texttt{updateElo()}, dan \texttt{findLeaderboard()} : menangani pendaftaran akun, autentikasi PIN, pembaruan ELO, serta pembacaan papan peringkat dari \texttt{v\_leaderboard}.
-        \item \texttt{findAll()} dan \texttt{findByCode()} : membaca parameter kontrol waktu \texttt{NORMAL}, \texttt{BLITZ}, dan \texttt{FLASH}.
+        \item \texttt{PlayerDao} (\texttt{insert()}, \texttt{findByUsername()}, \texttt{updateElo()}, \texttt{findLeaderboard()}) : menangani pendaftaran akun, autentikasi PIN, pembaruan ELO, serta pembacaan papan peringkat dari \texttt{v\_leaderboard}.
+        \item \texttt{TimeControlDao} (\texttt{findAll()}, \texttt{findByCode()}) : membaca parameter kontrol waktu \texttt{NORMAL}, \texttt{BLITZ}, dan \texttt{FLASH}.
+        \item \texttt{MatchDao} dan \texttt{MatchMoveDao} (\texttt{insert()}, \texttt{findRecent()}, \texttt{insertBatch()}, \texttt{findByMatchId()}) : menyimpan ringkasan laga serta menyisipkan daftar langkah per \textit{ply} secara \textit{batch} pada koneksi transaksi bersama.
     \end{enumerate}
 
     \item \textit{Class} \texttt{GameController} dan Tiga Kelas Pekerja \textit{Concurrency} (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, \texttt{DbWorkerThread})

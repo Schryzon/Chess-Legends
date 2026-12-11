@@ -24,7 +24,7 @@ Pengembangan aplikasi \textbf{\NamaAplikasi} dibatasi pada ruang lingkup berikut
     \item Seluruh aturan catur standar ditulis sendiri dalam Java murni tanpa mesin catur eksternal. Cakupan aturan itu meliputi rokade, \textit{en passant} dari langkah awal dua petak \textit{Pawn}, promosi otomatis menjadi \textit{Queen}, \textit{checkmate}, \textit{stalemate}, \textit{insufficient material}, dan aturan 50 langkah.
     \item Permainan tidak menyediakan dialog \textit{under-promotion}, tidak menambah waktu per langkah (\textit{increment}), dan tidak mendukung permainan daring lintas jaringan.
     \item Penyimpanan persisten memakai MariaDB melalui raw JDBC (\texttt{org.mariadb.jdbc.Driver}) dengan pola DAO atas empat tabel 3NF tanpa pustaka ORM maupun \textit{connection pool}.
-    \item Hingga tahap laporan 11 Desember 2026, modul \textit{domain}, AI, GUI, konkurensi empat \textit{thread}, \texttt{PlayerDao}, dan \texttt{TimeControlDao} telah berjalan penuh. Sementara itu, \texttt{MatchDao}, \texttt{MatchMoveDao}, dan \texttt{MatchPersistenceService} dijadwalkan tuntas pada tahap integrasi 12 Desember 2026.
+    \item Hingga tahap laporan 11 Desember 2026, modul \textit{domain}, AI, GUI, konkurensi empat \textit{thread}, serta keempat pasang DAO (\texttt{PlayerDao}, \texttt{TimeControlDao}, \texttt{MatchDao}, dan \texttt{MatchMoveDao}) telah berjalan penuh. Sementara itu, koordinator transaksi \texttt{MatchPersistenceService} dijadwalkan tuntas pada tahap integrasi 12 Desember 2026.
 \end{enumerate}
 
 \section{Tujuan}

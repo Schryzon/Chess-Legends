@@ -46,7 +46,7 @@ public abstract class ChessPiece {
 
 \subsection{\textit{Interface}}
 
-\textit{Interface} menetapkan kontrak perilaku tanpa memaksa struktur pewarisan tunggal \cite{gamma1994}. Aplikasi memakai beberapa \textit{interface} inti untuk memutus ketergantungan antarlapisan. Pada sisi logika, kontrak itu mencakup \texttt{Skill}, \texttt{GameAction}, dan \texttt{AiEngine}, sedangkan pada sisi integrasi terdapat \texttt{GameSessionListener}, \texttt{PlayerDao}, dan \texttt{TimeControlDao}.
+\textit{Interface} menetapkan kontrak perilaku tanpa memaksa struktur pewarisan tunggal \cite{gamma1994}. Aplikasi memakai beberapa \textit{interface} inti untuk memutus ketergantungan antarlapisan. Pada sisi logika, kontrak itu mencakup \texttt{Skill}, \texttt{GameAction}, dan \texttt{AiEngine}, sedangkan pada sisi integrasi terdapat \texttt{GameSessionListener} serta empat antarmuka DAO (\texttt{PlayerDao}, \texttt{TimeControlDao}, \texttt{MatchDao}, dan \texttt{MatchMoveDao}).
 
 \begin{lstlisting}
 public interface Skill {
@@ -154,7 +154,7 @@ public void run() {
 
 \subsection{\textit{Database} MariaDB \& Pola DAO}
 
-Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}. Setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
+Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}, sementara \texttt{JdbcMatchDao} dan \texttt{JdbcMatchMoveDao} menyimpan header laga serta \textit{batch} langkah memakai \texttt{PreparedStatement.addBatch()}. Setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
 
 \noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
