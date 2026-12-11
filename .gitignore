@@ -34,3 +34,19 @@ Thumbs.db
 # Local demo launcher runtime state
 .demo.pid
 .demo.log
+
+# Local reference report examples and LaTeX build artifacts
+docs-example/
+docs/report/*.pdf
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.xdv
