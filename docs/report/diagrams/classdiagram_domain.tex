@@ -1,4 +1,5 @@
-% Class Diagram polos hitam-putih (Bagian 1: Lapisan Domain, Skill, RuleEngine, ELO, dan Alpha-Beta AI)
+% Class Diagram polos hitam-putih (Bagian 1: Lapisan Domain, Skill, RuleEngine, ELO, dan AI)
+% Seluruh konektor menggunakan jalur ortogonal 90 derajat tanpa garis miring atau tumpang tindih.
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
     every node/.style={font=\scriptsize},
@@ -20,7 +21,7 @@
         align=center,
         inner sep=3pt,
         minimum width=1.85cm,
-        minimum height=0.65cm
+        minimum height=0.66cm
     },
     inherit/.style={solid, line width=0.6pt, -{Triangle[open, length=6pt, width=5pt]}},
     realize/.style={dashed, line width=0.6pt, -{Triangle[open, length=6pt, width=5pt]}},
@@ -28,8 +29,8 @@
     assoc/.style={solid, line width=0.55pt, -{Straight Barb[length=5pt]}}
 ]
 
-% Baris 1: GameSession, GameState, ChessBoard, RuleEngine
-\node[umlclass, text width=4.3cm] (session) at (0, 0) {%
+% Baris 1: GameSession, GameState, ChessBoard (sumbu Y = 0, jarak kolom lega)
+\node[umlclass, text width=4.3cm] (session) at (0.0, 0.0) {%
     \textbf{GameSession}%
     \nodepart{two}%
     - state: GameState\\
@@ -40,7 +41,7 @@
     + createSnapshotSynchronized()%
 };
 
-\node[umlclass, text width=4.3cm] (state) at (5.6, 0) {%
+\node[umlclass, text width=4.3cm] (state) at (6.1, 0.0) {%
     \textbf{GameState}%
     \nodepart{two}%
     - board: ChessBoard\\
@@ -52,7 +53,7 @@
     + incrementPly(): void%
 };
 
-\node[umlclass, text width=3.9cm] (board) at (11.0, 0) {%
+\node[umlclass, text width=4.1cm] (board) at (12.4, 0.0) {%
     \textbf{ChessBoard}%
     \nodepart{two}%
     - grid: ChessPiece[8][8]%
@@ -62,18 +63,28 @@
     + deepCopy(): ChessBoard%
 };
 
-\node[umlclass, text width=4.2cm] (rule) at (0, -4.3) {%
+% Baris 2: RuleEngine, Skill, ChessPiece (sejajar horizontal di Y = -4.6)
+\node[umlclass, text width=4.3cm] (rule) at (0.0, -4.6) {%
     \textbf{RuleEngine}%
     \nodepart{two}%
-    ~%
+    - FIFTY\_MOVE\_LIMIT: 100%
     \nodepart{three}%
     + generateLegalActions()\\
     + applyAction(state, act)\\
     + isKingInCheck(state, col)%
 };
 
-% Baris 2: ChessPiece & Skill & Action
-\node[umlclass, text width=4.4cm] (piece) at (11.0, -4.4) {%
+\node[umlclass, text width=4.2cm] (skillIf) at (6.1, -4.6) {%
+    $\ll$interface$\gg$\\\textbf{Skill}%
+    \nodepart{two}%
+    ~%
+    \nodepart{three}%
+    + generateSkillTargets()\\
+    + execute(state, caster, to)\\
+    + deepCopy(): Skill%
+};
+
+\node[umlclass, text width=4.4cm] (piece) at (12.4, -4.6) {%
     $\ll$abstract$\gg$\\\textbf{\textit{ChessPiece}}%
     \nodepart{two}%
     - owner: PlayerColor\\
@@ -86,17 +97,18 @@
     + \textit{deepCopy}(): ChessPiece%
 };
 
-\node[umlclass, text width=4.1cm] (skillIf) at (5.6, -4.3) {%
-    $\ll$interface$\gg$\\\textbf{Skill}%
+% Baris 3: GameAction, AbstractCooldownSkill, dan 6 Subclass Bidak
+\node[umlclass, text width=4.3cm] (actionIf) at (0.0, -8.3) {%
+    $\ll$interface$\gg$\\\textbf{GameAction}%
     \nodepart{two}%
     ~%
     \nodepart{three}%
-    + generateSkillTargets()\\
-    + execute(state, caster, to)\\
-    + deepCopy(): Skill%
+    + getFrom(): Position\\
+    + getTo(): Position\\
+    + isSkillAction(): boolean%
 };
 
-\node[umlclass, text width=4.1cm] (absSkill) at (5.6, -7.8) {%
+\node[umlclass, text width=4.2cm] (absSkill) at (6.1, -8.3) {%
     $\ll$abstract$\gg$\\\textbf{\textit{AbstractCooldownSkill}}%
     \nodepart{two}%
     - cooldownTurns: int\\
@@ -107,37 +119,36 @@
     + markActivated(): void%
 };
 
-% Subclass ChessPiece (6 bidak)
-\node[umlbox] (pPawn)   at ( 8.9, -8.3) {\textbf{Pawn}};
-\node[umlbox] (pKnight) at (11.0, -8.3) {\textbf{Knight}};
-\node[umlbox] (pBishop) at (13.1, -8.3) {\textbf{Bishop}};
-\node[umlbox] (pRook)   at ( 8.9, -9.4) {\textbf{Rook}};
-\node[umlbox] (pQueen)  at (11.0, -9.4) {\textbf{Queen}};
-\node[umlbox] (pKing)   at (13.1, -9.4) {\textbf{King}};
+\node[umlbox] (pPawn)   at (10.3, -8.6) {\textbf{Pawn}};
+\node[umlbox] (pKnight) at (12.4, -8.6) {\textbf{Knight}};
+\node[umlbox] (pBishop) at (14.5, -8.6) {\textbf{Bishop}};
+\node[umlbox] (pRook)   at (10.3, -9.8) {\textbf{Rook}};
+\node[umlbox] (pQueen)  at (12.4, -9.8) {\textbf{Queen}};
+\node[umlbox] (pKing)   at (14.5, -9.8) {\textbf{King}};
 
-% Subclass Skill (6 skill)
-\node[umlbox, minimum width=2.2cm] (s1) at (3.3, -10.8) {DoubleMarch\\Skill};
-\node[umlbox, minimum width=2.2cm] (s2) at (5.6, -10.8) {ShadowPin\\Skill};
-\node[umlbox, minimum width=2.2cm] (s3) at (7.9, -10.8) {PurifySkill};
-\node[umlbox, minimum width=2.2cm] (s4) at (3.3, -11.9) {AegisFortify\\Skill};
-\node[umlbox, minimum width=2.2cm] (s5) at (5.6, -11.9) {FlickerNova\\Skill};
-\node[umlbox, minimum width=2.2cm] (s6) at (7.9, -11.9) {RoyalSanctuary\\Skill};
+% Baris 4: NormalMove/SkillAction, 6 Subclass Skill, dan EloCalculator
+\node[umlbox, minimum width=1.95cm] (actNorm)  at (-1.15, -10.8) {\textbf{NormalMove}};
+\node[umlbox, minimum width=1.95cm] (actSkill) at ( 1.15, -10.8) {\textbf{SkillAction}};
 
-% Kiri bawah: GameAction, EloCalculator, AiEngine, AlphaBetaAi, BoardEvaluator
-\node[umlclass, text width=4.1cm] (actionIf) at (0, -7.6) {%
-    $\ll$interface$\gg$\\\textbf{GameAction}%
+\node[umlbox, minimum width=2.15cm] (s1) at (3.85, -11.3) {DoubleMarch\\Skill};
+\node[umlbox, minimum width=2.15cm] (s2) at (6.10, -11.3) {ShadowPin\\Skill};
+\node[umlbox, minimum width=2.15cm] (s3) at (8.35, -11.3) {PurifySkill};
+\node[umlbox, minimum width=2.15cm] (s4) at (3.85, -12.5) {AegisFortify\\Skill};
+\node[umlbox, minimum width=2.15cm] (s5) at (6.10, -12.5) {FlickerNova\\Skill};
+\node[umlbox, minimum width=2.15cm] (s6) at (8.35, -12.5) {RoyalSanctuary\\Skill};
+
+\node[umlclass, text width=4.1cm] (elo) at (12.4, -12.1) {%
+    \textbf{EloCalculator}%
     \nodepart{two}%
-    ~%
+    + INITIAL\_ELO: 1200\\
+    + MIN\_ELO: 100%
     \nodepart{three}%
-    + getFrom(): Position\\
-    + getTo(): Position\\
-    + isSkillAction(): boolean%
+    + calculatePvp(): EloOutcome\\
+    + calculateVsAi(): EloOutcome%
 };
 
-\node[umlbox, minimum width=1.9cm] (actNorm)  at (-1.1, -10.1) {\textbf{NormalMove}};
-\node[umlbox, minimum width=1.9cm] (actSkill) at ( 1.1, -10.1) {\textbf{SkillAction}};
-
-\node[umlclass, text width=4.1cm] (aiIf) at (0, -12.3) {%
+% Baris 5: AiEngine, AlphaBetaAi, BoardEvaluator
+\node[umlclass, text width=4.3cm] (aiIf) at (0.0, -13.2) {%
     $\ll$interface$\gg$\\\textbf{AiEngine}%
     \nodepart{two}%
     ~%
@@ -145,7 +156,7 @@
     + chooseAction(state, ms, stop)%
 };
 
-\node[umlclass, text width=4.3cm] (aiImpl) at (5.6, -14.1) {%
+\node[umlclass, text width=4.3cm] (aiImpl) at (6.1, -15.2) {%
     \textbf{AlphaBetaAi}%
     \nodepart{two}%
     - ruleEngine: RuleEngine\\
@@ -156,7 +167,7 @@
     - alphaBeta(): int%
 };
 
-\node[umlclass, text width=4.0cm] (eval) at (11.0, -14.1) {%
+\node[umlclass, text width=4.1cm] (eval) at (12.4, -15.2) {%
     \textbf{BoardEvaluator}%
     \nodepart{two}%
     - ruleEngine: RuleEngine%
@@ -164,50 +175,44 @@
     + evaluate(state, color): int%
 };
 
-\node[umlclass, text width=3.8cm] (elo) at (11.7, -11.5) {%
-    \textbf{EloCalculator}%
-    \nodepart{two}%
-    + INITIAL\_ELO: 1200\\
-    + MIN\_ELO: 100%
-    \nodepart{three}%
-    + calculatePvp(): EloOutcome\\
-    + calculateVsAi(): EloOutcome%
-};
-
-% Relasi antar kelas
+% Relasi utama (100% ortogonal)
 \draw[compose] (session.east) -- (state.west);
 \draw[assoc]   (session.south) -- (rule.north);
 \draw[compose] (state.east) -- (board.west);
 \draw[compose] (board.south) -- (piece.north);
 \draw[compose] (piece.west) -- (skillIf.east);
-\draw[assoc]   (rule.east) -- (state.south west);
+\draw[assoc]   (rule.east) -- (3.05, -4.6) |- (3.05, -2.1) -| (state.south);
 \draw[assoc]   (rule.south) -- (actionIf.north);
 
 \draw[realize] (absSkill.north) -- (skillIf.south);
-\draw[realize] (actNorm.north) -- ($(actionIf.south)-(0.7,0)$);
-\draw[realize] (actSkill.north) -- ($(actionIf.south)+(0.7,0)$);
 
-% Garis pewarisan 6 subclass bidak ke ChessPiece
-\coordinate (pieceJoin) at (11.0, -7.2);
+% Realisasi ortogonal GameAction <- NormalMove, SkillAction
+\coordinate (actFork) at (0.0, -10.0);
+\draw[realize] (actFork) -- (actionIf.south);
+\draw[dashed, line width=0.6pt] (actNorm.north) |- (actFork);
+\draw[dashed, line width=0.6pt] (actSkill.north) |- (actFork);
+
+% Bus pewarisan 6 subclass bidak ke ChessPiece (koridor lega di X = 8.95 dan X = 15.85)
+\coordinate (pieceJoin) at (12.4, -7.55);
 \draw[inherit] (pieceJoin) -- (piece.south);
 \draw[solid, line width=0.6pt] (pPawn.north) |- (pieceJoin);
 \draw[solid, line width=0.6pt] (pKnight.north) -- (pieceJoin);
 \draw[solid, line width=0.6pt] (pBishop.north) |- (pieceJoin);
-\draw[solid, line width=0.6pt] (pRook.west) -| (7.75, -7.2) -- (pieceJoin);
-\draw[solid, line width=0.6pt] (pQueen.south) -- (11.0, -10.0) -| (14.25, -7.2) -- (pieceJoin);
-\draw[solid, line width=0.6pt] (pKing.east) -| (14.25, -7.2);
+\draw[solid, line width=0.6pt] (pRook.west) -| (8.95, -7.55) -- (pieceJoin);
+\draw[solid, line width=0.6pt] (pQueen.south) -- (12.4, -10.45) -| (15.85, -7.55) -- (pieceJoin);
+\draw[solid, line width=0.6pt] (pKing.east) -| (15.85, -7.55);
 
-% Garis pewarisan 6 subclass skill ke AbstractCooldownSkill
-\coordinate (skillJoin) at (5.6, -9.85);
+% Bus pewarisan 6 subclass skill ke AbstractCooldownSkill (koridor lega di X = 2.45 dan X = 9.75)
+\coordinate (skillJoin) at (6.1, -10.25);
 \draw[inherit] (skillJoin) -- (absSkill.south);
 \draw[solid, line width=0.6pt] (s1.north) |- (skillJoin);
 \draw[solid, line width=0.6pt] (s2.north) -- (skillJoin);
 \draw[solid, line width=0.6pt] (s3.north) |- (skillJoin);
-\draw[solid, line width=0.6pt] (s4.west) -| (2.05, -9.85) -- (skillJoin);
-\draw[solid, line width=0.6pt] (s5.south) -- (5.6, -12.55) -| (9.15, -9.85) -- (skillJoin);
-\draw[solid, line width=0.6pt] (s6.east) -| (9.15, -9.85);
+\draw[solid, line width=0.6pt] (s4.west) -| (2.45, -10.25) -- (skillJoin);
+\draw[solid, line width=0.6pt] (s5.south) -- (6.1, -13.2) -| (9.75, -10.25) -- (skillJoin);
+\draw[solid, line width=0.6pt] (s6.east) -| (9.75, -10.25);
 
-% Relasi AI
+% Relasi AI (100% ortogonal)
 \draw[realize] (aiImpl.west) -| (aiIf.south);
 \draw[compose] (aiImpl.east) -- (eval.west);
 

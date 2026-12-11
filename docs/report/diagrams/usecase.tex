@@ -8,8 +8,8 @@
         draw=black,
         fill=white,
         line width=0.6pt,
-        minimum width=3.3cm,
-        minimum height=0.95cm,
+        minimum width=3.4cm,
+        minimum height=0.98cm,
         align=center,
         inner sep=2pt
     },
@@ -18,8 +18,8 @@
         draw=black,
         fill=white,
         line width=0.6pt,
-        minimum width=2.4cm,
-        minimum height=1.0cm,
+        minimum width=2.45cm,
+        minimum height=1.05cm,
         align=center,
         inner sep=4pt
     },
@@ -28,12 +28,12 @@
     assoc/.style={solid, line width=0.6pt}
 ]
 
-% Batas sistem (System Boundary)
-\draw[line width=0.75pt] (2.6, 1.8) rectangle (13.6, -10.3);
-\node[font=\footnotesize\bfseries] at (8.1, 1.45) {Chess Legends: Beng Beng};
+% Batas sistem (System Boundary) dengan ruang judul lega di atas oval teratas
+\draw[line width=0.75pt] (2.6, 2.65) rectangle (14.1, -11.15);
+\node[font=\footnotesize\bfseries] at (8.35, 2.22) {Chess Legends: Beng Beng};
 
 % Aktor utama (kiri): stick figure Pemain
-\begin{scope}[shift={(0.9,-3.8)}]
+\begin{scope}[shift={(0.9,-4.5)}]
     \draw[line width=0.65pt] (0, 0.75) circle (0.24);
     \draw[line width=0.65pt] (0, 0.51) -- (0, -0.18);
     \draw[line width=0.65pt] (-0.36, 0.28) -- (0.36, 0.28);
@@ -44,25 +44,25 @@
 \end{scope}
 
 % Aktor sekunder (kanan): <<system>> dan <<time>>
-\node[sysactor] (actorDb) at (15.5, -0.7) {$\ll$system$\gg$\\MariaDB\\Database};
-\node[sysactor] (actorAi) at (15.5, -5.6) {$\ll$system$\gg$\\Alpha-Beta AI};
-\node[sysactor] (actorClock) at (15.5, -8.3) {$\ll$time$\gg$\\Match Clock};
+\node[sysactor] (actorDb)    at (16.1, -0.1) {$\ll$system$\gg$\\MariaDB\\Database};
+\node[sysactor] (actorAi)    at (16.1, -6.8) {$\ll$system$\gg$\\Alpha-Beta AI};
+\node[sysactor] (actorClock) at (16.1, -8.6) {$\ll$time$\gg$\\Match Clock};
 
 % Use case kolom kiri (aksi utama pemain)
-\node[usecase] (ucSetup)   at (5.3,  0.4) {Konfigurasi \&\\Mulai Pertandingan};
-\node[usecase] (ucBoard)   at (5.3, -1.5) {Lihat Papan\\Peringkat};
-\node[usecase] (ucMove)    at (5.3, -3.5) {Jalankan Langkah\\Catur};
-\node[usecase] (ucSkill)   at (5.3, -5.4) {Aktifkan\\Signature Skill};
-\node[usecase] (ucPremove) at (5.3, -7.2) {Antre Premove};
-\node[usecase] (ucEnd)     at (5.3, -9.2) {Akhiri Laga \&\\Hitung ELO};
+\node[usecase] (ucSetup)   at (5.4,  0.85) {Konfigurasi \&\\Mulai Pertandingan};
+\node[usecase] (ucBoard)   at (5.4, -2.65) {Lihat Papan\\Peringkat};
+\node[usecase] (ucMove)    at (5.4, -4.55) {Jalankan Langkah\\Catur};
+\node[usecase] (ucSkill)   at (5.4, -6.35) {Aktifkan\\Signature Skill};
+\node[usecase] (ucPremove) at (5.4, -8.05) {Antre Premove};
+\node[usecase] (ucEnd)     at (5.4, -10.0) {Akhiri Laga \&\\Hitung ELO};
 
 % Use case kolom kanan (pendukung, sistem, waktu)
-\node[usecase] (ucLogin)   at (10.7,  0.7) {Login Kursi\\Pemain};
-\node[usecase] (ucReg)     at (10.7, -0.9) {Registrasi Akun\\Cepat};
-\node[usecase] (ucKing)    at (10.7, -3.9) {Validasi Keamanan\\Raja};
-\node[usecase] (ucAi)      at (10.7, -5.8) {Hitung Langkah\\AI};
-\node[usecase] (ucClock)   at (10.7, -7.8) {Hitung Mundur\\Waktu};
-\node[usecase] (ucSave)    at (10.7, -9.5) {Simpan Hasil \&\\Log Langkah};
+\node[usecase] (ucLogin)   at (11.1,  1.05) {Login Kursi\\Pemain};
+\node[usecase] (ucReg)     at (11.1, -1.05) {Registrasi Akun\\Cepat};
+\node[usecase] (ucKing)    at (11.1, -4.85) {Validasi Keamanan\\Raja};
+\node[usecase] (ucAi)      at (11.1, -6.80) {Hitung Langkah\\AI};
+\node[usecase] (ucClock)   at (11.1, -8.60) {Hitung Mundur\\Waktu};
+\node[usecase] (ucSave)    at (11.1, -10.2) {Simpan Hasil \&\\Log Langkah};
 
 % Asosiasi aktor utama -> use case
 \draw[assoc] (actorPemain) -- (ucSetup.west);
@@ -83,13 +83,13 @@
 \draw[ext] (ucClock.west) -- node[above, sloped, font=\scriptsize] {$\ll$extend$\gg$} (ucEnd.north east);
 \draw[inc] (ucEnd.east) -- node[below, font=\scriptsize] {$\ll$include$\gg$} (ucSave.west);
 
-% Asosiasi aktor sekunder (<<system>>, <<time>>)
-\draw[assoc] (ucLogin.east) -- (actorDb.north west);
-\draw[assoc] (ucReg.east) -- (actorDb.west);
-\draw[assoc] (ucBoard.east) -- ($(ucBoard.east)+(1.2,0)$) |- ($(actorDb.west)-(0,0.28)$);
-\draw[assoc] (ucSave.east) -- ($(ucSave.east)+(1.15,0)$) -- ($(ucSave.east)+(1.15,7.9)$) -- ($(actorDb.south west)+(0.15,0)$);
+% Asosiasi aktor sekunder (jalur bebas tabrakan oval dan garis)
+\draw[assoc] (ucLogin.east) -- ($(actorDb.west)+(0,0.32)$);
+\draw[assoc] (ucReg.east) -- ($(actorDb.west)+(0,-0.12)$);
+\draw[assoc] (ucBoard.east) -- (14.45, -2.65) |- ($(actorDb.west)+(0,-0.42)$);
 \draw[assoc] (ucAi.east) -- (actorAi.west);
 \draw[assoc] (ucClock.east) -- (actorClock.west);
+\draw[assoc] (ucSave.east) -- (17.85, -10.2) |- (actorDb.east);
 
 \end{tikzpicture}%
 }

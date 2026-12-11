@@ -8,8 +8,8 @@
         draw=black,
         fill=white,
         line width=0.7pt,
-        minimum width=2.4cm,
-        minimum height=0.8cm,
+        minimum width=2.45cm,
+        minimum height=0.82cm,
         align=center,
         font=\footnotesize\bfseries
     },
@@ -20,7 +20,7 @@
         double distance=1.6pt,
         fill=white,
         line width=0.6pt,
-        minimum width=2.5cm,
+        minimum width=2.55cm,
         minimum height=0.82cm,
         align=center,
         font=\footnotesize\bfseries
@@ -44,8 +44,8 @@
         double distance=1.5pt,
         fill=white,
         line width=0.55pt,
-        minimum width=2.1cm,
-        minimum height=0.85cm,
+        minimum width=2.15cm,
+        minimum height=0.9cm,
         align=center,
         inner sep=1pt
     },
@@ -64,35 +64,35 @@
 
 % Empat entitas inti 3NF
 \node[entity]     (players) at (0, 0) {players};
-\node[entity]     (matches) at (7.6, 0) {matches};
-\node[entity]     (tc)      at (15.0, 0) {time\_controls};
-\node[weakentity] (moves)   at (7.6, -6.0) {match\_moves};
+\node[entity]     (matches) at (7.8, 0) {matches};
+\node[entity]     (tc)      at (15.4, 0) {time\_controls};
+\node[weakentity] (moves)   at (7.8, -7.4) {match\_moves};
 
-% Relasi (belah ketupat)
-\node[rel]     (rWhite) at (3.8,  1.15) {bermain\\putih};
-\node[rel]     (rBlack) at (3.8, -1.15) {bermain\\hitam};
-\node[rel]     (rTc)    at (11.4, 0)    {menggunakan};
-\node[weakrel] (rHas)   at (7.6, -3.0)  {memiliki\\langkah};
+% Relasi (belah ketupat) dengan jarak vertikal lega untuk atribut bawah matches
+\node[rel]     (rWhite) at (3.9,  1.25) {bermain\\putih};
+\node[rel]     (rBlack) at (3.9, -1.25) {bermain\\hitam};
+\node[rel]     (rTc)    at (11.6, 0)    {menggunakan};
+\node[weakrel] (rHas)   at (7.8, -4.35) {memiliki\\langkah};
 
 % Hubungan dan kardinalitas
 \draw[edge] (players.north east) -- node[above, pos=0.35] {1} (rWhite.west);
 \draw[edge] (rWhite.east)        -- node[above, pos=0.65] {N} (matches.north west);
 
 \draw[edge] (players.south east) -- node[below, pos=0.35] {1} (rBlack.west);
-\draw[edge] (rBlack.east)        -- node[below, pos=0.65] {N} (matches.south west);
+\draw[edge] (rBlack.east)        -- node[above, pos=0.55] {N} (matches.south west);
 
 \draw[edge] (matches.east) -- node[above] {N} (rTc.west);
 \draw[edge] (rTc.east)     -- node[above] {1} (tc.west);
 
-\draw[edge] (matches.south) -- node[right] {1} (rHas.north);
+\draw[edge] (matches.south) -- node[right, pos=0.35] {1} (rHas.north);
 \draw[edge, double, double distance=1.3pt] (rHas.south) -- node[right] {N} (moves.north);
 
 % Atribut entitas players (oval)
-\node[attr] (pId)   at (-1.9,  2.2) {\underline{player\_id}};
-\node[attr] (pUser) at ( 0.4,  2.5) {username};
-\node[attr] (pPin)  at (-2.8,  0.7) {pin\_hash};
-\node[attr] (pElo)  at (-2.7, -1.2) {elo\_rating};
-\node[attr] (pCr)   at (-0.5, -2.3) {created\_at};
+\node[attr] (pId)   at (-1.8,  2.25) {\underline{player\_id}};
+\node[attr] (pUser) at ( 0.5,  2.55) {username};
+\node[attr] (pPin)  at (-2.8,  0.75) {pin\_hash};
+\node[attr] (pElo)  at (-2.7, -1.25) {elo\_rating};
+\node[attr] (pCr)   at (-0.5, -2.35) {created\_at};
 
 \draw[edge] (players) -- (pId);
 \draw[edge] (players) -- (pUser);
@@ -101,40 +101,45 @@
 \draw[edge] (players) -- (pCr);
 
 % Atribut entitas time_controls (oval)
-\node[attr] (tCode) at (15.0,  2.3) {\underline{time\_control\_code}};
-\node[attr] (tInit) at (17.5,  0.8) {initial\_time\_ms};
-\node[attr] (tAi)   at (17.2, -1.6) {ai\_max\_think\_ms};
+\node[attr] (tCode) at (15.4,  2.35) {\underline{time\_control\_code}};
+\node[attr] (tInit) at (18.0,  0.80) {initial\_time\_ms};
+\node[attr] (tAi)   at (17.7, -1.75) {ai\_max\_think\_ms};
 
 \draw[edge] (tc) -- (tCode);
 \draw[edge] (tc) -- (tInit);
 \draw[edge] (tc) -- (tAi);
 
-% Atribut entitas matches (oval pada sudut radial terpisah agar tidak ada garis menimpa oval)
-\node[attr] (mId)   at ( 5.0,  3.1) {\underline{match\_id}};
-\node[attr] (mAi)   at ( 7.5,  3.5) {ai\_difficulty};
-\node[attr] (mWin)  at (10.1,  3.1) {winner\_color};
-\node[attr] (mEnd)  at (12.1,  2.1) {end\_reason};
-\node[attr] (mFn)   at ( 2.5, -2.9) {finished\_at};
-\node[attr] (mWd)   at ( 5.1, -2.9) {white\_elo\_delta};
-\node[attr] (mBd)   at (10.2, -2.9) {black\_elo\_delta};
-\node[attr] (mSt)   at (13.0, -2.5) {started\_at};
+% Atribut entitas matches (oval pada sudut radial lebar bebas tabrakan label dan belah ketupat)
+\node[attr] (mId)   at ( 5.0,  3.15) {\underline{match\_id}};
+\node[attr] (mAi)   at ( 7.7,  3.55) {ai\_difficulty};
+\node[attr] (mWin)  at (10.4,  3.15) {winner\_color};
+\node[attr] (mEnd)  at (12.4,  2.05) {end\_reason};
+\node[attr] (mFn)   at ( 2.5, -2.95) {finished\_at};
+\node[attr] (mWd)   at ( 5.3, -2.95) {white\_elo\_delta};
+\node[attr] (mBd)   at (10.4, -2.95) {black\_elo\_delta};
+\node[attr] (mSt)   at (13.2, -2.55) {started\_at};
 
 \draw[edge] (matches) -- (mId);
 \draw[edge] (matches) -- (mAi);
 \draw[edge] (matches) -- (mWin);
 \draw[edge] (matches) -- (mEnd);
-\draw[edge] (matches) -- (mWd);
-\draw[edge] (matches) -- (mBd);
-\draw[edge] (matches) -- (mSt);
-\draw[edge] (matches) -- (mFn);
+\draw[edge] (matches.south) -- (mFn);
+\draw[edge] (matches.south) -- (mWd);
+\draw[edge] (matches.south) -- (mBd);
+\draw[edge] (matches.south) -- (mSt);
 
-% Atribut entitas lemah match_moves (oval, partial key ply_number bergaris putus-putus)
-\node[attr] (mvPly)  at ( 3.4, -5.2) {\underline{ply\_number} (PK)};
-\node[attr] (mvPce)  at ( 3.4, -6.9) {piece\_type};
-\node[attr] (mvAct)  at ( 5.6, -8.3) {action\_type};
-\node[attr] (mvFrm)  at ( 8.5, -8.3) {from\_square};
-\node[attr] (mvTo)   at (11.3, -7.4) {to\_square};
-\node[attr] (mvCap)  at (11.7, -5.4) {captured\_piece};
+% Atribut entitas lemah match_moves (partial key ply_number bergaris bawah putus-putus gaya Chen)
+\node[attr] (mvPly)  at ( 3.4, -6.5) {%
+    \begin{tikzpicture}[baseline=(k.base)]
+        \node[inner sep=0pt] (k) {ply\_number};
+        \draw[dashed, line width=0.5pt] (k.south west) -- (k.south east);
+    \end{tikzpicture}%
+};
+\node[attr] (mvPce)  at ( 3.4, -8.3) {piece\_type};
+\node[attr] (mvAct)  at ( 5.7, -9.7) {action\_type};
+\node[attr] (mvFrm)  at ( 9.1, -9.7) {from\_square};
+\node[attr] (mvTo)   at (11.8, -8.5) {to\_square};
+\node[attr] (mvCap)  at (12.1, -6.5) {captured\_piece};
 
 \draw[edge] (moves) -- (mvPly);
 \draw[edge] (moves) -- (mvPce);
