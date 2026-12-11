@@ -1,0 +1,95 @@
+% Halaman Sampul (Cover), Lembar Pengesahan, dan Daftar Isi tanpa nomor halaman.
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{singlespace}
+    \centering
+    {\fontsize{14}{18}\selectfont\bfseries
+        \JudulLaporan\\[0.35cm]
+        \NamaPraktikum\\[0.35cm]
+        \SemesterLaporan\par
+    }
+    \vspace{0.25cm}
+    % Garis ganda tebal-tipis selebar halaman teks sesuai halaman sampul contoh
+    \noindent\rule{\linewidth}{2.2pt}\\[-0.42cm]
+    \noindent\rule{\linewidth}{0.7pt}\par
+
+    \vspace{1.2cm}
+    {\fontsize{12}{16}\selectfont\bfseries Disusun Oleh:\par}
+    \vspace{0.55cm}
+    {\fontsize{12}{18}\selectfont
+    \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+        \PenulisSatuNama & (\PenulisSatuNIM) \\
+        \PenulisDuaNama  & (\PenulisDuaNIM)  \\
+        \PenulisTigaNama & (\PenulisTigaNIM) \\
+    \end{tabular}\par
+    }
+
+    \vspace{1.2cm}
+    {\fontsize{12}{16}\selectfont\bfseries Asisten Pembimbing:\par}
+    \vspace{0.2cm}
+    {\fontsize{12}{16}\selectfont \AsistenPembimbingNama\ (\AsistenPembimbingNIM)\par}
+
+    \vspace{1.2cm}
+    \includegraphics[width=5.4cm,keepaspectratio]{assets/logo-unram.png}\par
+
+    \vfill
+    {\fontsize{14}{19}\selectfont\bfseries
+        \NamaProdi\\[0.25cm]
+        \NamaFakultas\\[0.25cm]
+        \NamaUniversitas\\[0.25cm]
+        \TahunLaporan\par
+    }
+    \end{singlespace}
+\end{titlepage}
+
+% Halaman 2: Lembar Pengesahan
+\newpage
+\thispagestyle{empty}
+\begin{singlespace}
+    \begin{center}
+        {\fontsize{14}{18}\selectfont\bfseries
+            LEMBAR PENGESAHAN\\[0.3cm]
+            \JudulLaporan\\[0.3cm]
+            \NamaPraktikum\par
+        }
+        \vspace{1.3cm}
+        {\fontsize{12}{16}\selectfont\bfseries Dikerjakan Oleh:\par}
+        \vspace{0.55cm}
+        {\fontsize{12}{18}\selectfont
+        \begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+            \PenulisSatuNama & (\PenulisSatuNIM) \\
+            \PenulisDuaNama  & (\PenulisDuaNIM)  \\
+            \PenulisTigaNama & (\PenulisTigaNIM) \\
+        \end{tabular}\par
+        }
+    \end{center}
+
+    \vspace{1.6cm}
+    \noindent
+    {\fontsize{12}{16}\selectfont\bfseries
+    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l c@{}}
+        Mengetahui & \\
+        Dosen Pengampu, & Koordinator Asisten, \\[2.4cm]
+        (\DosenPengampuNama) & (\KoordinatorAsistenNama) \\
+        NIP: \DosenPengampuNIP & NIM: \KoordinatorAsistenNIM \\
+    \end{tabular*}
+    }
+
+    \vspace{1.8cm}
+    \begin{center}
+        {\fontsize{12}{16}\selectfont\bfseries
+            Kepala Laboratorium Praktikum,\\[2.4cm]
+            (\KepalaLabNama)\\
+            NIP: \KepalaLabNIP\par
+        }
+    \end{center}
+\end{singlespace}
+
+% Halaman 3: Daftar Isi otomatis tanpa nomor halaman
+\newpage
+\thispagestyle{empty}
+\begin{singlespace}
+    \tableofcontents
+    \thispagestyle{empty}
+\end{singlespace}
