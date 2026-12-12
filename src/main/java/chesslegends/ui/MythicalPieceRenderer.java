@@ -13,7 +13,9 @@ import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.LinearGradientPaint;
 import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
@@ -75,6 +77,52 @@ public final class MythicalPieceRenderer {
         }
 
         drawForegroundStatusOverlay(g2, piece, sx, sy, tile, s);
+    }
+
+    // Draws a compact mythical piece silhouette using uniform affine scaling for crisp HUD icons.
+    public static void drawMiniPiece(
+            Graphics2D g2,
+            PieceType type,
+            PlayerColor owner,
+            int sx,
+            int sy,
+            int size) {
+        if (type == null || owner == null || size <= 0) {
+            return;
+        }
+        Graphics2D mini = (Graphics2D) g2.create();
+        try {
+            mini.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            mini.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            AffineTransform tx = mini.getTransform();
+            tx.translate(sx, sy);
+            double scale = size / 64.0;
+            tx.scale(scale, scale);
+            mini.setTransform(tx);
+
+            boolean isWhite = owner == PlayerColor.WHITE;
+            LinearGradientPaint bodyPaint = createBodyGradient(isWhite, 0, 0, 64);
+            Color stroke = isWhite ? WHITE_STROKE : BLACK_STROKE;
+            Color gem = isWhite ? WHITE_GEM : BLACK_GEM;
+            Color trim = isWhite ? WHITE_TRIM : BLACK_TRIM;
+
+            // Soft backing halo separates tightly overlapped captured icons cleanly on dark cards.
+            mini.setColor(new Color(8, 12, 20, 130));
+            mini.fill(new Ellipse2D.Double(12, 10, 40, 48));
+
+            mini.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            drawMythicalPedestal(mini, 32.0, 54.4, 1.0, bodyPaint, stroke, trim);
+            switch (type) {
+                case PAWN -> drawMythicalPawn(mini, 32.0, 0, 1.0, bodyPaint, stroke, gem, trim);
+                case KNIGHT -> drawMythicalKnight(mini, 32.0, 0, 1.0, bodyPaint, stroke, gem, trim);
+                case BISHOP -> drawMythicalBishop(mini, 32.0, 0, 1.0, bodyPaint, stroke, gem, trim);
+                case ROOK -> drawMythicalRook(mini, 32.0, 0, 1.0, bodyPaint, stroke, gem, trim);
+                case QUEEN -> drawMythicalQueen(mini, 32.0, 0, 1.0, bodyPaint, stroke, gem, trim);
+                case KING -> drawMythicalKing(mini, 32.0, 0, 1.0, bodyPaint, stroke, gem, trim);
+            }
+        } finally {
+            mini.dispose();
+        }
     }
 
     public static void drawSkillGlyph(Graphics2D g2, PieceType type, double cx, double cy, double r, Color color) {

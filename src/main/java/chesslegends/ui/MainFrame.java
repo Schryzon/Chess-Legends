@@ -31,6 +31,7 @@ import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.geom.Path2D;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -214,8 +215,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         JPanel centerColumn = new JPanel(new BorderLayout(0, 6));
         centerColumn.setOpaque(false);
 
-        blackClockCard = new PlayerClockCard("Bot (MEDIUM)");
-        whiteClockCard = new PlayerClockCard("White");
+        blackClockCard = new PlayerClockCard("Bot (MEDIUM)", PlayerColor.BLACK);
+        whiteClockCard = new PlayerClockCard("White", PlayerColor.WHITE);
 
         boardPanel = new BoardPanel();
         boardPanel.setSquareClickListener(this::handleBoardSquareClick);
@@ -572,6 +573,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 : "LOCAL PVP  |  OPENING WARMUP 0/6";
         announcerBar.updateScoreboard(0, 0, 0);
         announcerBar.setHeadline(banner, ChessTheme.GOLD_PRIMARY);
+        updateCapturedMaterialFromSnapshot(initialSnapshot);
 
         updateControlsForStatus(initialSnapshot);
         battleLogPanel.updateStatus(initialSnapshot);
@@ -594,6 +596,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             }
         }
         updateAnnouncerFromSnapshot(snapshot);
+        updateCapturedMaterialFromSnapshot(snapshot);
         updateControlsForStatus(snapshot);
         battleLogPanel.updateStatus(snapshot);
         syncSelectionViews();
@@ -655,6 +658,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     public void onMatchEnded(GameSnapshot finalSnapshot, String summaryMessage) {
         this.latestSnapshot = finalSnapshot;
         clearAllSelections();
+        updateCapturedMaterialFromSnapshot(finalSnapshot);
         updateControlsForStatus(finalSnapshot);
         battleLogPanel.updateStatus(finalSnapshot);
         announcerBar.setHeadline("MATCH ENDED: " + summaryMessage.toUpperCase(), ChessTheme.GOLD_HOVER);
@@ -773,6 +777,41 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 ChessTheme.TEXT_PRIMARY);
     }
 
+    private void updateCapturedMaterialFromSnapshot(GameSnapshot snapshot) {
+        List<PieceType> capturedByWhite = new ArrayList<>();
+        List<PieceType> capturedByBlack = new ArrayList<>();
+        for (RecordedMove move : snapshot.getMoveHistory()) {
+            PieceType captured = move.capturedPiece();
+            if (captured == null) {
+                continue;
+            }
+            if (move.getActorColor() == PlayerColor.WHITE) {
+                capturedByWhite.add(captured);
+            } else {
+                capturedByBlack.add(captured);
+            }
+        }
+        int whiteMaterial = sumBoardMaterialPoints(snapshot.getPieces(PlayerColor.WHITE));
+        int blackMaterial = sumBoardMaterialPoints(snapshot.getPieces(PlayerColor.BLACK));
+        int diff = whiteMaterial - blackMaterial;
+        whiteClockCard.updateCapturedMaterial(capturedByWhite, Math.max(0, diff));
+        blackClockCard.updateCapturedMaterial(capturedByBlack, Math.max(0, -diff));
+    }
+
+    private static int sumBoardMaterialPoints(List<ChessPiece> pieces) {
+        int total = 0;
+        for (ChessPiece piece : pieces) {
+            total += switch (piece.getPieceType()) {
+                case PAWN -> 1;
+                case KNIGHT, BISHOP -> 3;
+                case ROOK -> 5;
+                case QUEEN -> 9;
+                case KING -> 0;
+            };
+        }
+        return total;
+    }
+
     private void updateControlsForStatus(GameSnapshot snapshot) {
         boolean terminal = snapshot.getStatus().isTerminal();
         pauseButton.setEnabled(!terminal);
@@ -874,9 +913,10 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private static final class PlayerClockCard extends JPanel {
         private final JLabel nameLabel;
         private final JLabel rankLabel;
+        private final CapturedPiecesStrip capturedStrip;
         private final JLabel clockLabel;
 
-        PlayerClockCard(String defaultTitle) {
+        PlayerClockCard(String defaultTitle, PlayerColor cardColor) {
             setLayout(new BorderLayout(10, 0));
             setBackground(ChessTheme.BG_SURFACE);
             setBorder(ChessTheme.cardBorder());
@@ -894,17 +934,26 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             left.add(nameLabel, BorderLayout.NORTH);
             left.add(rankLabel, BorderLayout.SOUTH);
 
+            capturedStrip = new CapturedPiecesStrip(cardColor.opponent());
+
             clockLabel = new JLabel("10:00");
             clockLabel.setFont(ChessTheme.FONT_MONO_CLOCK);
             clockLabel.setForeground(ChessTheme.TEXT_PRIMARY);
 
             add(left, BorderLayout.WEST);
+            add(capturedStrip, BorderLayout.CENTER);
             add(clockLabel, BorderLayout.EAST);
         }
 
         void setSeatInfo(PlayerSeat seat) {
-            nameLabel.setText(seat.getDisplayName() + " (" + seat.color().name() + ")");
+            String display = seat.getDisplayName();
+            String colorSuffix = "(" + seat.color().name() + ")";
+            nameLabel.setText(display.endsWith(colorSuffix) ? display : display + " " + colorSuffix);
             rankLabel.setText(seat.getRankBadgeText());
+        }
+
+        void updateCapturedMaterial(List<PieceType> capturedPieces, int materialLead) {
+            capturedStrip.updateMaterial(capturedPieces, materialLead);
         }
 
         void updateClock(long remainingMs, TimeControl timeControl, boolean isTurn) {
