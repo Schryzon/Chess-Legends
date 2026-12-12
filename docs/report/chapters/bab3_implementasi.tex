@@ -90,16 +90,16 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_main}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_main}} menampilkan jendela utama \texttt{MainFrame}. Bilah atas menyediakan pengatur cepat mode permainan (\textit{Vs AI} atau \textit{Local PvP}), tingkat kesulitan AI langsung, dan kontrol waktu. Di sebelah kanannya tersusun tombol \textit{Ranked Lobby}, \textit{Leaderboard}, sakelar efek suara (\texttt{SFX: ON}), jeda, dan menyerah. Bagian tengah menampilkan bilah pengumuman tempur, papan catur mitis 8x8, dan kartu jam kedua pemain, sedangkan sisi kanan memuat panel \textit{Signature Skill} beserta \textit{Battle Log}. Seluruh tombol aktif merespons sorotan tetikus.
+\textbf{Gambar \ref{fig:ui_main}} menampilkan jendela utama \texttt{MainFrame}. Baris paling atas menampilkan logo aplikasi beserta status koneksi MariaDB, diikuti baris bilah alat untuk memilih mode permainan (\textit{Vs AI} atau \textit{Local PvP}), tingkat kesulitan AI, kontrol waktu, \textit{Ranked Lobby}, \textit{Leaderboard}, sakelar efek suara (\texttt{SFX: ON}), jeda, dan menyerah. Bagian tengah memuat bilah pengumuman tempur, papan catur mitis 8x8, serta kartu jam pemain yang kini dilengkapi komponen \texttt{CapturedPiecesStrip} untuk menampilkan ikon miniatur bidak tertangkap dan lencana selisih poin material (seperti \texttt{+3}). Sisi kanan menampilkan panel \textit{Signature Skill} beserta \textit{Battle Log}. Seluruh tombol aktif merespons sorotan tetikus.
 
 \begin{figure}[H]
     \centering
     \framedimage{0.94}{assets/screenshots/ui-skill-targeting.png}
-    \caption{Tampilan Bola \textit{Skill} Mengambang pada Papan dan Penargetan \textit{Shadow Pin}}
+    \caption{Tampilan Bola \textit{Skill} Mengambang pada Papan dan Penargetan \textit{Flicker Nova}}
     \label{fig:ui_skill}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_skill}} memperlihatkan mekanisme aktivasi \textit{skill} langsung pada papan setelah fase pemanasan 6 \textit{ply} berakhir. Ketika pemain memilih \textit{White Knight} pada petak \texttt{f3}, bola \textit{skill} bulat berpinggir emas muncul tepat di sisi bidak. Pemain dapat langsung memicu \textit{Shadow Pin} lewat klik bola, klik kanan, atau tombol \texttt{Q} tanpa menyeret tetikus keluar dari papan. Petak sasaran sah (\texttt{e5}) disorot lingkaran biru muda, sementara panel kanan menampilkan deskripsi dan status \textit{cooldown} bidak.
+\textbf{Gambar \ref{fig:ui_skill}} memperlihatkan mekanisme aktivasi \textit{skill} langsung pada papan setelah fase pemanasan 6 \textit{ply} berakhir. Ketika pemain memilih \textit{White Queen} pada petak \texttt{d4}, bola \textit{skill} bulat berpinggir emas muncul tepat di sisi bidak. Pemain dapat langsung memicu \textit{Flicker Nova} lewat klik bola, klik kanan, atau tombol \texttt{Q} tanpa menyeret tetikus keluar dari papan. Petak kosong sasaran sah dalam radius dua disorot lingkaran biru muda, sedangkan petak \texttt{c6} otomatis disaring karena pendaratan di petak itu akan langsung menempatkan raja lawan pada \texttt{e8} dalam kondisi \textit{check}. Panel kanan menampilkan deskripsi dan status \textit{cooldown} bidak.
 
 \begin{figure}[H]
     \centering
@@ -154,7 +154,7 @@ public void run() {
 
 \subsection{\textit{Database} MariaDB \& Pola DAO}
 
-Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}, sementara \texttt{JdbcMatchDao} dan \texttt{JdbcMatchMoveDao} menyimpan header laga serta \textit{batch} langkah memakai \texttt{PreparedStatement.addBatch()}. Seluruh penulisan pascalaga dikoordinasikan secara atomik oleh \texttt{MatchPersistenceService.recordCompletedMatch()}, dan setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
+Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}, sementara \texttt{JdbcMatchDao} dan \texttt{JdbcMatchMoveDao} menyimpan header laga serta \textit{batch} langkah memakai \texttt{PreparedStatement.addBatch()}. Seluruh penulisan pascalaga kini dipicu otomatis oleh \texttt{MatchRecorder.saveAsync()} di dalam \texttt{DbWorkerThread} lalu dikoordinasikan secara atomik oleh \texttt{MatchPersistenceService.recordCompletedMatch()}. Sesudah transaksi berhasil, nilai ELO pada kartu pemain langsung diperbarui melalui \texttt{onSeatsUpdated()}, dan seluruh alur \textit{batch} 120 \textit{ply}, \texttt{v\_leaderboard}, serta \texttt{rollback()} telah teruji lewat \texttt{DaoIntegrationTest}. Setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
 
 \noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}

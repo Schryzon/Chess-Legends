@@ -34,12 +34,12 @@
     - controller: GameController\\
     - boardPanel: BoardPanel\\
     - skillPanel: SkillPanel\\
-    - resultOverlay: MatchResultOverlay\\
-    - soundEffects: SoundEffects%
+    - capturedStrip: CapturedPiecesStrip\\
+    - resultOverlay / soundEffects%
     \nodepart{three}%
     + onMatchStarted()\\
     + onSnapshotUpdated()\\
-    + onMatchEnded()%
+    + onSeatsUpdated() / onMatchEnded()%
 };
 
 \node[umlclass, text width=4.4cm] (listener) at (12.0, 0.0) {%
@@ -93,23 +93,30 @@
     + shutdown(): void%
 };
 
-\node[umlclass, text width=4.8cm] (ctrl) at (12.0, -5.0) {%
+\node[umlclass, text width=4.8cm] (ctrl) at (12.0, -4.6) {%
     \textbf{GameController}%
     \nodepart{two}%
     - currentSession: GameSession\\
-    - clockThread: MatchClockThread\\
-    - aiWorkerThread: AiWorkerThread\\
+    - clockThread / aiWorkerThread\\
     - playerDao: PlayerDao\\
-    - liveAiDifficulty: AiDifficulty%
+    - matchRecorder: MatchRecorder%
     \nodepart{three}%
     + startMatch(MatchConfig)\\
     + submitHumanAction(GameAction)\\
-    + setLiveAiDifficulty()\\
     + authenticatePlayerAsync()%
 };
 
+\node[umlclass, text width=4.8cm] (recorder) at (12.0, -8.5) {%
+    \textbf{MatchRecorder}%
+    \nodepart{two}%
+    - persistenceService%
+    \nodepart{three}%
+    + saveAsync(config, snap, cb)\\
+    + buildRecord(config, snap)%
+};
+
 % Baris 3: 3 Worker Threads (model 4-thread bersama Swing EDT)
-\node[umlclass, text width=4.0cm] (tClock) at (-0.1, -11.9) {%
+\node[umlclass, text width=4.0cm] (tClock) at (-0.1, -12.3) {%
     \textbf{MatchClockThread}\\(extends Thread)%
     \nodepart{two}%
     - session: GameSession\\
@@ -119,7 +126,7 @@
     + requestStop(): void%
 };
 
-\node[umlclass, text width=4.2cm] (tAi) at (5.8, -11.9) {%
+\node[umlclass, text width=4.2cm] (tAi) at (5.8, -12.3) {%
     \textbf{AiWorkerThread}\\(extends Thread)%
     \nodepart{two}%
     - snapshotCopy: GameState\\
@@ -130,7 +137,7 @@
     + cancel(): void%
 };
 
-\node[umlclass, text width=4.2cm] (tDb) at (12.0, -11.9) {%
+\node[umlclass, text width=4.2cm] (tDb) at (12.0, -12.3) {%
     \textbf{DbWorkerThread}%
     \nodepart{two}%
     ~%
@@ -248,13 +255,19 @@
 \draw[solid, line width=0.6pt] (2.7, -8.1) -- (overlay.east);
 \draw[solid, line width=0.6pt] (2.7, -8.1) -- (sfx.west);
 
-% Bus Concurrency ortogonal dari GameController ke 3 Worker Threads (jalur bersih di Y = -9.95)
-\draw[assoc] (ctrl.south) -- (tDb.north);
-\draw[assoc] (12.0, -9.95) -| (tAi.north);
-\draw[assoc] (12.0, -9.95) -| (tClock.north);
+% Relasi GameController -> MatchRecorder -> DbWorkerThread & MatchPersistenceService
+\draw[assoc] (ctrl.south) -- (recorder.north);
+\draw[assoc] (recorder.south) -- (tDb.north);
 
-% Relasi GameController -> PlayerDao melalui koridor kanan X = 14.95 dan lorong Y = -13.95
-\draw[assoc] (ctrl.east) -- (14.95, -5.0) |- (14.95, -13.95) -| (pDao.north);
+% Bus Concurrency ortogonal dari GameController ke MatchClockThread & AiWorkerThread (koridor X = 8.75, Y = -10.5)
+\draw[assoc] ($(ctrl.west)+(0,-1.05)$) -- (8.75, -5.65) |- (5.8, -10.5) -- (tAi.north);
+\draw[assoc] (5.8, -10.5) -| (tClock.north);
+
+% Relasi GameController -> PlayerDao melalui koridor kanan X = 15.0 dan lorong Y = -14.2
+\draw[assoc] (ctrl.east) -- (15.0, -4.6) |- (15.0, -14.2) -| (pDao.north);
+
+% Relasi MatchRecorder -> MatchPersistenceService melalui koridor terluar X = 15.65 (nol silangan)
+\draw[assoc] (recorder.east) -- (15.65, -8.5) |- (persistSvc.east);
 
 % Realisasi 4 pasang DAO
 \draw[realize] (jdbcP.north) -- (pDao.south);

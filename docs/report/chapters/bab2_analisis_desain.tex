@@ -32,7 +32,7 @@ Entitas \texttt{matches} merekam ringkasan setiap laga berperingkat melalui dua 
 
 \section{\textit{Class Diagram}}
 
-Arsitektur \textbf{\NamaAplikasi} mencakup 77 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
+Arsitektur \textbf{\NamaAplikasi} mencakup 79 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
 
 \begin{figure}[H]
     \centering
@@ -50,7 +50,7 @@ Arsitektur \textbf{\NamaAplikasi} mencakup 77 berkas sumber Java yang tersebar p
     \label{fig:class_app}
 \end{figure}
 
-\textbf{Gambar \ref{fig:class_app}} menguraikan lapisan presentasi, pengendali, \textit{multi-threading}, dan persistensi data. Kelas \texttt{GameController} menghubungkan \texttt{MainFrame} (melalui kontrak \textit{listener} \texttt{GameSessionListener}) dengan tiga kelas pekerja latar belakang (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, dan \texttt{DbWorkerThread}) serta lapisan DAO MariaDB. Kelas \texttt{MatchPersistenceService} mengoordinasikan keempat pasang DAO tersebut dalam satu transaksi atomik JDBC.
+\textbf{Gambar \ref{fig:class_app}} menguraikan lapisan presentasi, pengendali, \textit{multi-threading}, dan persistensi data. Kelas \texttt{GameController} menghubungkan \texttt{MainFrame} (melalui kontrak \textit{listener} \texttt{GameSessionListener}) dengan tiga kelas pekerja latar belakang (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, dan \texttt{DbWorkerThread}) serta lapisan DAO MariaDB. Saat laga berperingkat tuntas, \texttt{MatchRecorder} memetakan hasil domain beserta perubahan ELO lalu meneruskannya ke \texttt{MatchPersistenceService} melalui \texttt{DbWorkerThread} dalam satu transaksi atomik JDBC.
 
 \section{Deskripsi \textit{Class}}
 
@@ -98,8 +98,8 @@ Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari kee
 
     Paket \texttt{chesslegends.domain.ai} mengatur pemilihan langkah komputer berbasis \textit{Iterative Deepening Alpha-Beta Pruning} \cite{knuth1975}.
     \begin{enumerate}[label=\alph*.]
-        \item \texttt{chooseAction(GameState, long, BooleanSupplier)} : mencari langkah secara bertahap dari kedalaman 1 hingga batas \texttt{AiDifficulty}. Proses ini memakai pemangkasan \textit{alpha-beta}, pengurutan langkah MVV-LVA, dan pengecekan batas waktu nano-detik.
-        \item \texttt{evaluate(GameState, PlayerColor)} : menghitung skor posisi dari material bidak, tabel posisi papan, keamanan raja, status aktif, dan kesiapan \textit{skill}.
+        \item \texttt{chooseAction(GameState, long, BooleanSupplier)} : mencari langkah secara bertahap dari kedalaman 1 hingga batas \texttt{AiDifficulty}. Proses ini memakai pemangkasan \textit{alpha-beta}, pencarian \textit{quiescence} taktis, pengurutan langkah MVV-LVA, dan pengecekan batas waktu nano-detik.
+        \item \texttt{evaluate(GameState, PlayerColor)} : menghitung skor posisi dari material bidak, tabel posisi fase tengah dan akhir (\textit{endgame}), pion bebas (\textit{passed pawn}), status kontekstual, serta kesiapan \textit{skill}.
     \end{enumerate}
 
     \item \textit{Class} \texttt{EloCalculator} dan \textit{Record} \texttt{EloOutcome}
@@ -117,16 +117,16 @@ Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari kee
         \item \texttt{MatchPersistenceService.recordCompletedMatch()} : menyatukan simpan header laga, \textit{batch} langkah, dan pembaruan ELO dalam satu transaksi JDBC (\texttt{setAutoCommit(false)}, \texttt{commit()}, dan \texttt{rollback()} otomatis saat gagal).
     \end{enumerate}
 
-    \item \textit{Class} \texttt{GameController} dan Tiga Kelas Pekerja \textit{Concurrency} (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, \texttt{DbWorkerThread})
+    \item \textit{Class} \texttt{GameController}, \texttt{MatchRecorder}, dan Tiga Kelas Pekerja \textit{Concurrency} (\texttt{MatchClockThread}, \texttt{AiWorkerThread}, \texttt{DbWorkerThread})
 
-    \textit{Class} \texttt{GameController} mengorkestrasi jalannya pertandingan, penyesuaian kesulitan AI secara langsung, autentikasi asinkron, dan sinkronisasi tampilan.
+    \textit{Class} \texttt{GameController} mengorkestrasi jalannya pertandingan, penyesuaian kesulitan AI secara langsung, autentikasi asinkron, dan sinkronisasi tampilan, sedangkan \texttt{MatchRecorder} menyimpan hasil laga berperingkat ke MariaDB secara asinkron.
     \begin{enumerate}[label=\alph*.]
         \item \texttt{startMatch(MatchConfig)} dan \texttt{startQuickMatch()} : mereset sesi, menghentikan \textit{worker} lama, dan menyalakan \texttt{MatchClockThread}.
         \item \texttt{submitHumanAction(GameAction)} : meneruskan aksi pemain ke \texttt{GameSession} lalu memicu \texttt{AiWorkerThread} apabila giliran berpindah ke AI.
-        \item \texttt{setLiveAiDifficulty(AiDifficulty)} : mengubah tingkat kesulitan AI saat pertandingan berjalan tanpa memutus sesi.
+        \item \texttt{saveAsync()} dan \texttt{buildRecord()} pada \texttt{MatchRecorder} : menghitung ELO pascalaga, membentuk entitas DAO, menyimpan transaksi lewat \texttt{DbWorkerThread}, lalu menyegarkan label peringkat kursi lewat \texttt{onSeatsUpdated()}.
     \end{enumerate}
 
-    \item \textit{Class} \texttt{MainFrame}, \texttt{BoardPanel}, \texttt{MythicalPieceRenderer}, \texttt{SkillPanel}, \texttt{BattleLogPanel}, \texttt{MatchResultOverlay}, dan \texttt{SoundEffects}
+    \item \textit{Class} \texttt{MainFrame}, \texttt{BoardPanel}, \texttt{MythicalPieceRenderer}, \texttt{CapturedPiecesStrip}, \texttt{SkillPanel}, \texttt{BattleLogPanel}, \texttt{MatchResultOverlay}, dan \texttt{SoundEffects}
 
-    Lapisan antarmuka Swing/AWT ini menangani visualisasi bidak mitis \textit{Graphics2D}, bola \textit{skill} mengambang pada papan, \textit{premove}, dan animasi geser bidak 60 fps. Selain itu, paket tersebut memuat spanduk akhir laga bergaya MOBA serta pemutar efek suara WAV melalui \texttt{javax.sound.sampled}.
+    Lapisan antarmuka Swing/AWT ini menangani visualisasi bidak mitis \textit{Graphics2D}, strip ikon bidak tertangkap beserta selisih poin material, bola \textit{skill} mengambang pada papan, \textit{premove}, dan animasi geser bidak 60 fps. Selain itu, paket tersebut memuat spanduk akhir laga bergaya MOBA serta pemutar efek suara WAV melalui \texttt{javax.sound.sampled}.
 \end{enumerate}
