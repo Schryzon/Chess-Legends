@@ -2,6 +2,7 @@ package chesslegends.domain.ai;
 
 import chesslegends.domain.model.ChessBoard;
 import chesslegends.domain.model.GameState;
+import chesslegends.domain.model.RecordedMove;
 import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.AiDifficulty;
@@ -21,6 +22,8 @@ import java.util.function.BooleanSupplier;
 public final class AlphaBetaAi implements AiEngine {
     private static final int INF = 10_000_000;
     private static final int EASY_JITTER_CP = 65;
+    private static final int MAX_QUIESCENCE_DEPTH = 3;
+    private static final int REVERSAL_PENALTY_CP = 18;
 
     private final RuleEngine ruleEngine;
     private final BoardEvaluator evaluator;
@@ -116,6 +119,7 @@ public final class AlphaBetaAi implements AiEngine {
         int beta = INF;
         int bestScore = -INF;
         GameAction bestAction = actions.get(0);
+        RecordedMove previousOwnQuiet = findPreviousOwnQuietMove(rootState, aiColor);
 
         for (GameAction action : actions) {
             if (allowAbort && isTimeUp(deadlineNs, stopSignal)) {
@@ -126,6 +130,9 @@ public final class AlphaBetaAi implements AiEngine {
                 continue;
             }
             int score = alphaBeta(next, depth - 1, alpha, beta, false, aiColor, deadlineNs, stopSignal, allowAbort);
+            if (score > 50 && isImmediateReversal(rootState.getBoard(), action, previousOwnQuiet)) {
+                score -= REVERSAL_PENALTY_CP;
+            }
             if (difficulty == AiDifficulty.EASY && Math.abs(score) < BoardEvaluator.CHECKMATE_SCORE / 2) {
                 score += ThreadLocalRandom.current().nextInt(-EASY_JITTER_CP, EASY_JITTER_CP + 1);
             }
@@ -151,8 +158,11 @@ public final class AlphaBetaAi implements AiEngine {
         if (allowAbort && isTimeUp(deadlineNs, stopSignal)) {
             throw SearchAbortedException.INSTANCE;
         }
-        if (depth <= 0 || state.getStatus().isTerminal()) {
+        if (state.getStatus().isTerminal()) {
             return evaluator.evaluate(state, aiColor);
+        }
+        if (depth <= 0) {
+            return quiescence(state, MAX_QUIESCENCE_DEPTH, alpha, beta, maximizing, aiColor, deadlineNs, stopSignal, allowAbort);
         }
 
         List<GameAction> legal = ruleEngine.generateLegalActions(state);
@@ -192,6 +202,105 @@ public final class AlphaBetaAi implements AiEngine {
             }
         }
         return value;
+    }
+
+    // Depth-capped tactical quiescence eliminates capture horizon blunders within strict clock budgets.
+    private int quiescence(
+            GameState state,
+            int qDepth,
+            int alpha,
+            int beta,
+            boolean maximizing,
+            PlayerColor aiColor,
+            long deadlineNs,
+            BooleanSupplier stopSignal,
+            boolean allowAbort) {
+        if (allowAbort && isTimeUp(deadlineNs, stopSignal)) {
+            throw SearchAbortedException.INSTANCE;
+        }
+        int standPat = evaluator.evaluate(state, aiColor);
+        if (qDepth <= 0 || state.getStatus().isTerminal()) {
+            return standPat;
+        }
+
+        if (maximizing) {
+            if (standPat >= beta) {
+                return standPat;
+            }
+            alpha = Math.max(alpha, standPat);
+        } else {
+            if (standPat <= alpha) {
+                return standPat;
+            }
+            beta = Math.min(beta, standPat);
+        }
+
+        List<NormalMove> tacticalMoves = ruleEngine.generateLegalTacticalMoves(state);
+        if (tacticalMoves.isEmpty()) {
+            return standPat;
+        }
+        List<GameAction> ordered = orderActions(state, new ArrayList<>(tacticalMoves), null);
+
+        if (maximizing) {
+            int best = standPat;
+            for (GameAction move : ordered) {
+                if (allowAbort && isTimeUp(deadlineNs, stopSignal)) {
+                    throw SearchAbortedException.INSTANCE;
+                }
+                GameState next = state.deepCopy();
+                if (!ruleEngine.applyAction(next, move)) {
+                    continue;
+                }
+                int score = quiescence(next, qDepth - 1, alpha, beta, false, aiColor, deadlineNs, stopSignal, allowAbort);
+                best = Math.max(best, score);
+                alpha = Math.max(alpha, best);
+                if (alpha >= beta) {
+                    break;
+                }
+            }
+            return best;
+        }
+
+        int best = standPat;
+        for (GameAction move : ordered) {
+            if (allowAbort && isTimeUp(deadlineNs, stopSignal)) {
+                throw SearchAbortedException.INSTANCE;
+            }
+            GameState next = state.deepCopy();
+            if (!ruleEngine.applyAction(next, move)) {
+                continue;
+            }
+            int score = quiescence(next, qDepth - 1, alpha, beta, true, aiColor, deadlineNs, stopSignal, allowAbort);
+            best = Math.min(best, score);
+            beta = Math.min(beta, best);
+            if (beta <= alpha) {
+                break;
+            }
+        }
+        return best;
+    }
+
+    private static RecordedMove findPreviousOwnQuietMove(GameState state, PlayerColor aiColor) {
+        List<RecordedMove> history = state.getMoveHistory();
+        for (int i = history.size() - 1; i >= 0; i--) {
+            RecordedMove move = history.get(i);
+            if (move.getActorColor() == aiColor) {
+                return (!move.skillAction() && move.capturedPiece() == null) ? move : null;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isImmediateReversal(ChessBoard board, GameAction action, RecordedMove previousOwnQuiet) {
+        if (previousOwnQuiet == null || !(action instanceof NormalMove move)) {
+            return false;
+        }
+        if (move.enPassant() || move.promotionToQueen() || move.castling() || board.getPiece(move.to()) != null) {
+            return false;
+        }
+        return move.pieceType() == previousOwnQuiet.pieceType()
+                && move.from().toAlgebraic().equals(previousOwnQuiet.toSquare())
+                && move.to().toAlgebraic().equals(previousOwnQuiet.fromSquare());
     }
 
     private List<GameAction> orderActions(GameState state, List<GameAction> actions, GameAction pvBest) {

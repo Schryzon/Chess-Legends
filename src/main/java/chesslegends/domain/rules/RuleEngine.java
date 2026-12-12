@@ -57,6 +57,33 @@ public final class RuleEngine {
         return legal;
     }
 
+    // Fast tactical move generator for AI quiescence: captures, en passant, and Queen promotions only.
+    public List<NormalMove> generateLegalTacticalMoves(GameState state) {
+        if (state.getStatus() != MatchStatus.IN_PROGRESS) {
+            return Collections.emptyList();
+        }
+        ChessBoard board = state.getBoard();
+        List<NormalMove> tactical = new ArrayList<>();
+        for (ChessPiece piece : board.getPieces(state.getActiveColor())) {
+            for (NormalMove move : piece.getPseudoLegalMoves(board)) {
+                boolean isCapture = board.getPiece(move.to()) != null;
+                if ((isCapture || move.promotionToQueen()) && leavesOwnKingSafe(state, move)) {
+                    tactical.add(move);
+                }
+            }
+            if (piece.getPieceType() == PieceType.PAWN) {
+                List<GameAction> epCandidates = new ArrayList<>(2);
+                addEnPassantMoves(state, piece, epCandidates);
+                for (GameAction ep : epCandidates) {
+                    if (ep instanceof NormalMove move && leavesOwnKingSafe(state, move)) {
+                        tactical.add(move);
+                    }
+                }
+            }
+        }
+        return tactical;
+    }
+
     public List<GameAction> generateLegalActionsForPiece(GameState state, Position piecePosition) {
         if (state.getStatus() != MatchStatus.IN_PROGRESS || piecePosition == null || !piecePosition.isValid()) {
             return Collections.emptyList();
