@@ -68,18 +68,14 @@
 \node[entity]     (tc)      at (15.4, 0) {time\_controls};
 \node[weakentity] (moves)   at (7.8, -7.4) {match\_moves};
 
-% Relasi (belah ketupat) dengan jarak vertikal lega untuk atribut bawah matches
-\node[rel]     (rWhite) at (3.9,  1.25) {bermain\\putih};
-\node[rel]     (rBlack) at (3.9, -1.25) {bermain\\hitam};
-\node[rel]     (rTc)    at (11.6, 0)    {menggunakan};
-\node[weakrel] (rHas)   at (7.8, -4.35) {memiliki\\langkah};
+% Relasi (belah ketupat) tunggal memainkan, menggunakan, dan memiliki
+\node[rel]     (rPlay) at (3.9,  0)     {memainkan};
+\node[rel]     (rTc)   at (11.6, 0)     {menggunakan};
+\node[weakrel] (rHas)  at (7.8, -4.35)  {memiliki};
 
 % Hubungan dan kardinalitas
-\draw[edge] (players.north east) -- node[above, pos=0.35] {1} (rWhite.west);
-\draw[edge] (rWhite.east)        -- node[above, pos=0.65] {N} (matches.north west);
-
-\draw[edge] (players.south east) -- node[below, pos=0.35] {1} (rBlack.west);
-\draw[edge] (rBlack.east)        -- node[above, pos=0.55] {N} (matches.south west);
+\draw[edge] (players.east) -- node[above] {M} (rPlay.west);
+\draw[edge] (rPlay.east)   -- node[above] {N} (matches.west);
 
 \draw[edge] (matches.east) -- node[above] {N} (rTc.west);
 \draw[edge] (rTc.east)     -- node[above] {1} (tc.west);
@@ -114,10 +110,10 @@
 \node[attr] (mAi)   at ( 7.7,  3.55) {ai\_difficulty};
 \node[attr] (mWin)  at (10.4,  3.15) {winner\_color};
 \node[attr] (mEnd)  at (12.4,  2.05) {end\_reason};
-\node[attr] (mFn)   at ( 2.5, -2.95) {finished\_at};
-\node[attr] (mWd)   at ( 5.3, -2.95) {white\_elo\_delta};
-\node[attr] (mBd)   at (10.4, -2.95) {black\_elo\_delta};
-\node[attr] (mSt)   at (13.2, -2.55) {started\_at};
+\node[attr] (mFn)   at ( 3.0, -2.85) {finished\_at};
+\node[attr] (mWd)   at ( 5.5, -2.85) {white\_elo\_delta};
+\node[attr] (mBd)   at (10.1, -2.85) {black\_elo\_delta};
+\node[attr] (mSt)   at (12.6, -2.65) {started\_at};
 
 \draw[edge] (matches) -- (mId);
 \draw[edge] (matches) -- (mAi);

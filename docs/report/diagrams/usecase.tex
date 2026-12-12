@@ -13,16 +13,6 @@
         align=center,
         inner sep=2pt
     },
-    sysactor/.style={
-        rectangle,
-        draw=black,
-        fill=white,
-        line width=0.6pt,
-        minimum width=2.45cm,
-        minimum height=1.05cm,
-        align=center,
-        inner sep=4pt
-    },
     inc/.style={dashed, line width=0.55pt, ->},
     ext/.style={dashed, line width=0.55pt, ->},
     assoc/.style={solid, line width=0.6pt}
@@ -39,14 +29,43 @@
     \draw[line width=0.65pt] (-0.36, 0.28) -- (0.36, 0.28);
     \draw[line width=0.65pt] (0, -0.18) -- (-0.30, -0.68);
     \draw[line width=0.65pt] (0, -0.18) -- (0.30, -0.68);
-    \node[below=0.78cm] {\textbf{Pemain}};
+    \node[below=0.76cm] {\textbf{Pemain}};
     \coordinate (actorPemain) at (0.38, 0.1);
 \end{scope}
 
-% Aktor sekunder (kanan): <<system>> dan <<time>>
-\node[sysactor] (actorDb)    at (16.1, -0.1) {$\ll$system$\gg$\\MariaDB\\Database};
-\node[sysactor] (actorAi)    at (16.1, -6.8) {$\ll$system$\gg$\\Alpha-Beta AI};
-\node[sysactor] (actorClock) at (16.1, -8.6) {$\ll$time$\gg$\\Match Clock};
+% Aktor sekunder (kanan): seluruh aktor memakai stick figure (<<system>> dan <<time>>)
+\begin{scope}[shift={(16.0,-0.45)}]
+    \draw[line width=0.65pt] (0, 0.75) circle (0.24);
+    \draw[line width=0.65pt] (0, 0.51) -- (0, -0.18);
+    \draw[line width=0.65pt] (-0.36, 0.28) -- (0.36, 0.28);
+    \draw[line width=0.65pt] (0, -0.18) -- (-0.30, -0.68);
+    \draw[line width=0.65pt] (0, -0.18) -- (0.30, -0.68);
+    \node[below=0.72cm, align=center, font=\scriptsize] {$\ll$system$\gg$\\MariaDB\\Database};
+    \coordinate (actorDbTop) at (-0.42, 0.35);
+    \coordinate (actorDbMid) at (-0.42, 0.05);
+    \coordinate (actorDbBot) at (-0.42, -0.25);
+    \coordinate (actorDbR)   at ( 0.42, 0.10);
+\end{scope}
+
+\begin{scope}[shift={(16.0,-5.55)}]
+    \draw[line width=0.65pt] (0, 0.75) circle (0.24);
+    \draw[line width=0.65pt] (0, 0.51) -- (0, -0.18);
+    \draw[line width=0.65pt] (-0.36, 0.28) -- (0.36, 0.28);
+    \draw[line width=0.65pt] (0, -0.18) -- (-0.30, -0.68);
+    \draw[line width=0.65pt] (0, -0.18) -- (0.30, -0.68);
+    \node[below=0.72cm, align=center, font=\scriptsize] {$\ll$system$\gg$\\Alpha-Beta AI};
+    \coordinate (actorAiL) at (-0.42, 0.10);
+\end{scope}
+
+\begin{scope}[shift={(16.0,-8.55)}]
+    \draw[line width=0.65pt] (0, 0.75) circle (0.24);
+    \draw[line width=0.65pt] (0, 0.51) -- (0, -0.18);
+    \draw[line width=0.65pt] (-0.36, 0.28) -- (0.36, 0.28);
+    \draw[line width=0.65pt] (0, -0.18) -- (-0.30, -0.68);
+    \draw[line width=0.65pt] (0, -0.18) -- (0.30, -0.68);
+    \node[below=0.72cm, align=center, font=\scriptsize] {$\ll$time$\gg$\\Match Clock};
+    \coordinate (actorClockL) at (-0.42, 0.10);
+\end{scope}
 
 % Use case kolom kiri (aksi utama pemain)
 \node[usecase] (ucSetup)   at (5.4,  0.85) {Konfigurasi \&\\Mulai Pertandingan};
@@ -54,15 +73,15 @@
 \node[usecase] (ucMove)    at (5.4, -4.55) {Jalankan Langkah\\Catur};
 \node[usecase] (ucSkill)   at (5.4, -6.35) {Aktifkan\\Signature Skill};
 \node[usecase] (ucPremove) at (5.4, -8.05) {Antre Premove};
-\node[usecase] (ucEnd)     at (5.4, -10.0) {Akhiri Laga \&\\Hitung ELO};
+\node[usecase] (ucEnd)     at (5.4, -10.15) {Akhiri Laga \&\\Hitung ELO};
 
 % Use case kolom kanan (pendukung, sistem, waktu)
 \node[usecase] (ucLogin)   at (11.1,  1.05) {Login Kursi\\Pemain};
 \node[usecase] (ucReg)     at (11.1, -1.05) {Registrasi Akun\\Cepat};
-\node[usecase] (ucKing)    at (11.1, -4.85) {Validasi Keamanan\\Raja};
-\node[usecase] (ucAi)      at (11.1, -6.80) {Hitung Langkah\\AI};
-\node[usecase] (ucClock)   at (11.1, -8.60) {Hitung Mundur\\Waktu};
-\node[usecase] (ucSave)    at (11.1, -10.2) {Simpan Hasil \&\\Log Langkah};
+\node[usecase] (ucKing)    at (11.1, -4.65) {Validasi Keamanan\\Raja};
+\node[usecase] (ucAi)      at (11.1, -6.25) {Hitung Langkah\\AI};
+\node[usecase] (ucClock)   at (11.1, -8.45) {Hitung Mundur\\Waktu};
+\node[usecase] (ucSave)    at (11.1, -10.45) {Simpan Hasil \&\\Log Langkah};
 
 % Asosiasi aktor utama -> use case
 \draw[assoc] (actorPemain) -- (ucSetup.west);
@@ -83,13 +102,13 @@
 \draw[ext] (ucClock.west) -- node[above, sloped, font=\scriptsize] {$\ll$extend$\gg$} (ucEnd.north east);
 \draw[inc] (ucEnd.east) -- node[below, font=\scriptsize] {$\ll$include$\gg$} (ucSave.west);
 
-% Asosiasi aktor sekunder (jalur bebas tabrakan oval dan garis)
-\draw[assoc] (ucLogin.east) -- ($(actorDb.west)+(0,0.32)$);
-\draw[assoc] (ucReg.east) -- ($(actorDb.west)+(0,-0.12)$);
-\draw[assoc] (ucBoard.east) -- (14.45, -2.65) |- ($(actorDb.west)+(0,-0.42)$);
-\draw[assoc] (ucAi.east) -- (actorAi.west);
-\draw[assoc] (ucClock.east) -- (actorClock.west);
-\draw[assoc] (ucSave.east) -- (17.85, -10.2) |- (actorDb.east);
+% Asosiasi aktor sekunder (jalur paralel bebas tabrakan oval, label, dan stick figure)
+\draw[assoc] (ucLogin.east) -- (actorDbTop);
+\draw[assoc] (ucReg.east) -- (14.45, -1.05) |- (actorDbMid);
+\draw[assoc] (ucBoard.east) -- (14.90, -2.65) |- (actorDbBot);
+\draw[assoc] (ucAi.east) -- (actorAiL);
+\draw[assoc] (ucClock.east) -- (actorClockL);
+\draw[assoc] (ucSave.east) -- (18.1, -10.45) |- (actorDbR);
 
 \end{tikzpicture}%
 }
