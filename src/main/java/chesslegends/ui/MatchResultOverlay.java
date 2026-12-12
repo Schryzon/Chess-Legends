@@ -40,18 +40,21 @@ public final class MatchResultOverlay extends JComponent {
     private BannerVariant variant = BannerVariant.VICTORY;
     private String headline = "VICTORY";
     private String subtitle = "";
-    private Runnable onRematch;
-    private Runnable onDismiss;
+    private String scoreSummary = "";
+    private Runnable onLeaderboard;
+    private Runnable onHome;
+    private Runnable onReview;
 
     private final Image crestImage;
     private final Timer entranceTimer;
     private long shownAtNs;
     private double progress = 1.0;
 
-    private RoundRectangle2D.Double rematchBounds;
-    private RoundRectangle2D.Double continueBounds;
-    private boolean hoverRematch;
-    private boolean hoverContinue;
+    private RoundRectangle2D.Double leaderboardBounds;
+    private RoundRectangle2D.Double homeBounds;
+    private RoundRectangle2D.Double reviewBounds;
+    private int hoveredAction = -1;
+    private int focusedAction = 2;
 
     public MatchResultOverlay() {
         setOpaque(false);
@@ -77,27 +80,14 @@ public final class MatchResultOverlay extends JComponent {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseExited(MouseEvent e) {
-                hoverRematch = false;
-                hoverContinue = false;
+                hoveredAction = -1;
                 setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
                 repaint();
             }
 
             @Override
             public void mousePressed(MouseEvent e) {
-                if (rematchBounds != null && rematchBounds.contains(e.getX(), e.getY())) {
-                    Runnable action = onRematch;
-                    hideOverlay();
-                    if (action != null) {
-                        action.run();
-                    }
-                    return;
-                }
-                Runnable dismissAction = onDismiss;
-                hideOverlay();
-                if (dismissAction != null) {
-                    dismissAction.run();
-                }
+                activateAction(actionAt(e.getX(), e.getY()));
             }
         });
 
@@ -105,12 +95,16 @@ public final class MatchResultOverlay extends JComponent {
             @Override
             public void keyPressed(KeyEvent e) {
                 int code = e.getKeyCode();
-                if (code == KeyEvent.VK_ESCAPE || code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
-                    Runnable dismissAction = onDismiss;
-                    hideOverlay();
-                    if (dismissAction != null) {
-                        dismissAction.run();
-                    }
+                if (code == KeyEvent.VK_TAB || code == KeyEvent.VK_RIGHT || code == KeyEvent.VK_DOWN) {
+                    focusedAction = (focusedAction + (e.isShiftDown() ? 2 : 1)) % 3;
+                    repaint();
+                } else if (code == KeyEvent.VK_LEFT || code == KeyEvent.VK_UP) {
+                    focusedAction = (focusedAction + (e.isShiftDown() ? 1 : 2)) % 3;
+                    repaint();
+                } else if (code == KeyEvent.VK_ESCAPE) {
+                    activateAction(2);
+                } else if (code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE) {
+                    activateAction(focusedAction);
                 }
             }
         });
@@ -120,15 +114,19 @@ public final class MatchResultOverlay extends JComponent {
             BannerVariant variant,
             String headline,
             String subtitle,
-            Runnable onRematch,
-            Runnable onDismiss) {
+            String scoreSummary,
+            Runnable onLeaderboard,
+            Runnable onHome,
+            Runnable onReview) {
         this.variant = variant == null ? BannerVariant.VICTORY : variant;
         this.headline = (headline == null || headline.isBlank()) ? this.variant.name() : headline;
         this.subtitle = subtitle == null ? "" : subtitle;
-        this.onRematch = onRematch;
-        this.onDismiss = onDismiss;
-        this.hoverRematch = false;
-        this.hoverContinue = false;
+        this.scoreSummary = scoreSummary == null ? "" : scoreSummary;
+        this.onLeaderboard = onLeaderboard;
+        this.onHome = onHome;
+        this.onReview = onReview;
+        this.hoveredAction = -1;
+        this.focusedAction = 2;
         this.shownAtNs = System.nanoTime();
         this.progress = 0.0;
         setVisible(true);
@@ -140,19 +138,44 @@ public final class MatchResultOverlay extends JComponent {
     public void hideOverlay() {
         entranceTimer.stop();
         setVisible(false);
-        hoverRematch = false;
-        hoverContinue = false;
+        hoveredAction = -1;
     }
 
     private void updateHoverState(int x, int y) {
-        boolean nextRematch = rematchBounds != null && rematchBounds.contains(x, y);
-        boolean nextContinue = continueBounds != null && continueBounds.contains(x, y);
-        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        if (nextRematch != hoverRematch || nextContinue != hoverContinue) {
-            hoverRematch = nextRematch;
-            hoverContinue = nextContinue;
+        int nextAction = actionAt(x, y);
+        setCursor(Cursor.getPredefinedCursor(
+                nextAction >= 0 ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+        if (nextAction != hoveredAction) {
+            hoveredAction = nextAction;
             repaint();
         }
+    }
+
+    private int actionAt(int x, int y) {
+        if (leaderboardBounds != null && leaderboardBounds.contains(x, y)) {
+            return 0;
+        }
+        if (homeBounds != null && homeBounds.contains(x, y)) {
+            return 1;
+        }
+        if (reviewBounds != null && reviewBounds.contains(x, y)) {
+            return 2;
+        }
+        return -1;
+    }
+
+    private void activateAction(int actionIndex) {
+        Runnable action = switch (actionIndex) {
+            case 0 -> onLeaderboard;
+            case 1 -> onHome;
+            case 2 -> onReview;
+            default -> null;
+        };
+        if (action == null) {
+            return;
+        }
+        hideOverlay();
+        action.run();
     }
 
     @Override
@@ -270,7 +293,7 @@ public final class MatchResultOverlay extends JComponent {
                 new Color[]{pal.bannerEdge, pal.bannerMid, pal.bannerCenter, pal.bannerMid, pal.bannerEdge}));
         g2.fill(ribbon);
 
-        // Outer metallic gold or silver-steel trim
+        // Outer metallic cyan or silver-steel trim
         g2.setPaint(new LinearGradientPaint(
                 0f, -64f, 0f, 82f,
                 new float[]{0f, 0.5f, 1f},
@@ -389,17 +412,25 @@ public final class MatchResultOverlay extends JComponent {
         g2.setColor(ChessTheme.TEXT_PRIMARY);
         g2.drawString(subtitle, (int) (cx - fmSub.stringWidth(subtitle) / 2.0), (int) y);
 
-        int btnW = 148;
-        int btnH = 38;
-        int gap = 16;
-        double btnY = y + 20;
-        rematchBounds = new RoundRectangle2D.Double(cx - btnW - gap * 0.5, btnY, btnW, btnH, 10, 10);
-        continueBounds = new RoundRectangle2D.Double(cx + gap * 0.5, btnY, btnW, btnH, 10, 10);
+        g2.setFont(ChessTheme.FONT_BODY);
+        FontMetrics fmScore = g2.getFontMetrics();
+        g2.setColor(ChessTheme.ACCENT_MAGENTA_HOVER);
+        g2.drawString(scoreSummary, (int) (cx - fmScore.stringWidth(scoreSummary) / 2.0), (int) y + 23);
 
-        drawPillButton(g2, rematchBounds, "Rematch", true, hoverRematch);
-        drawPillButton(g2, continueBounds, "Inspect Board", false, hoverContinue);
+        int btnW = 168;
+        int btnH = 40;
+        int gap = 10;
+        double btnY = y + 37;
+        double startX = cx - (btnW * 3.0 + gap * 2.0) / 2.0;
+        leaderboardBounds = new RoundRectangle2D.Double(startX, btnY, btnW, btnH, 10, 10);
+        homeBounds = new RoundRectangle2D.Double(startX + btnW + gap, btnY, btnW, btnH, 10, 10);
+        reviewBounds = new RoundRectangle2D.Double(startX + (btnW + gap) * 2, btnY, btnW, btnH, 10, 10);
 
-        String tapHint = "Click anywhere or press [Enter] / [Esc] to Continue";
+        drawPillButton(g2, leaderboardBounds, "Leaderboard", 0, hoveredAction == 0);
+        drawPillButton(g2, homeBounds, "Beranda", 1, hoveredAction == 1);
+        drawPillButton(g2, reviewBounds, "Review Permainan", 2, hoveredAction == 2);
+
+        String tapHint = "Tab / panah untuk memilih · Enter buka · Esc review permainan";
         g2.setFont(ChessTheme.FONT_SMALL);
         FontMetrics fmHint = g2.getFontMetrics();
         g2.setColor(ChessTheme.TEXT_SECONDARY);
@@ -410,21 +441,31 @@ public final class MatchResultOverlay extends JComponent {
             Graphics2D g2,
             RoundRectangle2D.Double rect,
             String label,
-            boolean primary,
+            int actionIndex,
             boolean hovered) {
+        boolean primary = actionIndex == 2;
+        boolean focused = focusedAction == actionIndex;
         Color fill = primary
-                ? (hovered ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
+                ? (hovered ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.ACCENT_MAGENTA)
                 : (hovered ? new Color(41, 67, 108) : ChessTheme.BG_ELEVATED);
         Color border = primary
-                ? (hovered ? Color.WHITE : ChessTheme.GOLD_MUTED)
-                : (hovered ? ChessTheme.GOLD_PRIMARY : ChessTheme.BORDER_SUBTLE);
-        Color text = primary ? ChessTheme.TEXT_ON_GOLD : ChessTheme.TEXT_PRIMARY;
+                ? (hovered ? Color.WHITE : ChessTheme.ACCENT_MAGENTA_MUTED)
+                : (hovered ? ChessTheme.ACCENT_MAGENTA : ChessTheme.BORDER_SUBTLE);
+        Color text = primary ? ChessTheme.TEXT_ON_ACCENT : ChessTheme.TEXT_PRIMARY;
 
         g2.setColor(fill);
         g2.fill(rect);
         g2.setColor(border);
         g2.setStroke(new BasicStroke(hovered ? 2.2f : 1.5f));
         g2.draw(rect);
+
+        if (focused) {
+            g2.setColor(ChessTheme.MLBB_CYAN);
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f,
+                    new float[]{4f, 3f}, 0f));
+            g2.draw(new RoundRectangle2D.Double(rect.x - 4, rect.y - 4,
+                    rect.width + 8, rect.height + 8, 12, 12));
+        }
 
         g2.setFont(ChessTheme.FONT_SUBTITLE);
         FontMetrics fm = g2.getFontMetrics();
@@ -454,19 +495,19 @@ public final class MatchResultOverlay extends JComponent {
         static Palette forVariant(BannerVariant v) {
             return switch (v) {
                 case VICTORY -> new Palette(
-                        new Color(8, 28, 66, 200),
-                        new Color(16, 72, 156, 245),
-                        new Color(28, 109, 224, 250),
-                        new Color(10, 22, 46),
-                        new Color(44, 105, 186, 225),
-                        new Color(17, 36, 72, 235),
-                        new Color(255, 244, 194),
-                        ChessTheme.GOLD_PRIMARY,
-                        new Color(148, 102, 16),
-                        new Color(56, 189, 248),
-                        new Color(2, 132, 199),
-                        new Color(56, 189, 248, 115),
-                        new Color(245, 184, 0, 50),
+                        new Color(30, 18, 62, 210),
+                        new Color(71, 42, 123, 245),
+                        new Color(105, 64, 168, 250),
+                        new Color(16, 12, 31),
+                        new Color(106, 86, 170, 225),
+                        new Color(40, 29, 73, 235),
+                        new Color(220, 253, 255),
+                        ChessTheme.ACCENT_MAGENTA,
+                        new Color(99, 48, 132),
+                        new Color(66, 226, 246),
+                        new Color(67, 105, 217),
+                        new Color(66, 226, 246, 115),
+                        new Color(229, 83, 201, 50),
                         new Color(242, 248, 255),
                         new Color(186, 224, 255));
                 case DEFEAT -> new Palette(
@@ -493,11 +534,11 @@ public final class MatchResultOverlay extends JComponent {
                         new Color(100, 116, 139, 220),
                         new Color(30, 41, 59, 235),
                         new Color(254, 243, 199),
-                        ChessTheme.GOLD_MUTED,
+                        ChessTheme.ACCENT_MAGENTA_MUTED,
                         new Color(113, 84, 24),
-                        new Color(250, 204, 21),
+                        new Color(66, 226, 246),
                         new Color(217, 119, 6),
-                        new Color(245, 184, 0, 95),
+                        new Color(66, 226, 246, 95),
                         new Color(148, 163, 184, 40),
                         new Color(254, 249, 195),
                         new Color(253, 224, 71));

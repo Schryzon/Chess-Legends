@@ -19,27 +19,27 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
-// Pure Graphics2D mythical piece renderer (Celestial Ivory-Gold vs Abyssal Obsidian-Gold).
+// Pure Graphics2D mythical piece renderer with ivory, cyan, and plum faction details.
 public final class MythicalPieceRenderer {
 
-    // White uses cool Celestial Alabaster-Silver armor so burnished gold and sapphire motifs pop.
-    private static final Color WHITE_TOP = new Color(255, 255, 255);
-    private static final Color WHITE_MID = new Color(228, 235, 245);
-    private static final Color WHITE_BASE = new Color(168, 184, 206);
-    private static final Color WHITE_STROKE = new Color(28, 38, 56);
-    private static final Color WHITE_GEM = new Color(29, 99, 216);
-    private static final Color WHITE_TRIM = new Color(166, 94, 4);
-    private static final Color WHITE_TRIM_HIGHLIGHT = new Color(217, 138, 12);
+    private static final Color WHITE_TOP = new Color(244, 255, 255);
+    private static final Color WHITE_MID = new Color(156, 229, 238);
+    private static final Color WHITE_BASE = new Color(67, 139, 157);
+    private static final Color WHITE_STROKE = new Color(12, 50, 63);
+    private static final Color WHITE_GEM = new Color(56, 212, 248);
+    private static final Color WHITE_TRIM = new Color(55, 151, 170);
+    private static final Color WHITE_TRIM_HIGHLIGHT = new Color(119, 243, 255);
 
-    private static final Color BLACK_TOP = new Color(56, 72, 102);
-    private static final Color BLACK_MID = new Color(24, 33, 50);
-    private static final Color BLACK_BASE = new Color(10, 14, 24);
-    private static final Color BLACK_STROKE = new Color(245, 184, 0);
-    private static final Color BLACK_GEM = new Color(251, 146, 60);
-    private static final Color BLACK_TRIM = new Color(255, 214, 92);
+    private static final Color BLACK_TOP = new Color(86, 71, 112);
+    private static final Color BLACK_MID = new Color(32, 29, 53);
+    private static final Color BLACK_BASE = new Color(8, 13, 25);
+    private static final Color BLACK_STROKE = new Color(56, 212, 248);
+    private static final Color BLACK_GEM = new Color(239, 94, 212);
+    private static final Color BLACK_TRIM = new Color(255, 158, 228);
 
     private MythicalPieceRenderer() {
     }
@@ -56,6 +56,7 @@ public final class MythicalPieceRenderer {
         double s = tile / 64.0;
         boolean isWhite = piece.getOwner() == PlayerColor.WHITE;
 
+        drawPieceHalo(g2, cx, cy, tile, isWhite);
         drawBaseAura(g2, piece, cx, cy, tile, s, showReadyGlow);
         drawDropShadow(g2, cx, sy + tile * 0.84, s);
 
@@ -204,6 +205,21 @@ public final class MythicalPieceRenderer {
         return new LinearGradientPaint(sx, sy + tile * 0.12f, sx + tile * 0.85f, sy + tile * 0.88f, fractions, colors);
     }
 
+    private static void drawPieceHalo(Graphics2D g2, double cx, double cy, int tile, boolean isWhite) {
+        Color accent = isWhite ? ChessTheme.MLBB_CYAN : ChessTheme.ACCENT_MAGENTA;
+        RadialGradientPaint halo = new RadialGradientPaint(
+                new Point2D.Double(cx, cy + tile * 0.1),
+                tile * 0.48f,
+                new float[]{0.0f, 0.55f, 1.0f},
+                new Color[]{
+                    new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 48),
+                    new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 19),
+                    new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 0)
+                });
+        g2.setPaint(halo);
+        g2.fill(new Ellipse2D.Double(cx - tile * 0.48, cy - tile * 0.38, tile * 0.96, tile * 0.96));
+    }
+
     private static void drawDropShadow(Graphics2D g2, double cx, double baseBottom, double s) {
         g2.setColor(new Color(0, 0, 0, 105));
         g2.fill(new Ellipse2D.Double(cx - 21 * s, baseBottom - 4 * s, 42 * s, 10 * s));
@@ -222,7 +238,7 @@ public final class MythicalPieceRenderer {
                     new Point2D.Double(cx, cy),
                     (float) (tile * 0.48),
                     new float[]{0.35f, 1.0f},
-                    new Color[]{new Color(250, 204, 21, 95), new Color(250, 204, 21, 0)});
+                    new Color[]{new Color(239, 94, 212, 95), new Color(239, 94, 212, 0)});
             g2.setPaint(halo);
             g2.fill(new Ellipse2D.Double(cx - tile * 0.46, cy - tile * 0.46, tile * 0.92, tile * 0.92));
         }
@@ -310,7 +326,7 @@ public final class MythicalPieceRenderer {
             Color stroke,
             Color gem,
             Color trim) {
-        // Swept bladed warhorse silhouette echoing assets/App-Icon.png
+        // Swept bladed warhorse silhouette echoing assets/App-Icon-Spectrum.png
         Path2D horse = new Path2D.Double();
         horse.moveTo(cx - 13 * s, sy + 45 * s);
         horse.curveTo(cx - 16 * s, sy + 35 * s, cx - 17 * s, sy + 24 * s, cx - 12 * s, sy + 15 * s);
@@ -328,7 +344,7 @@ public final class MythicalPieceRenderer {
 
         fillAndStroke(g2, bodyPaint, stroke, horse);
 
-        // Glowing assassin eye + golden neck armor trim
+        // Glowing assassin eye and magenta neck armor trim
         g2.setColor(gem);
         Path2D eye = new Path2D.Double();
         eye.moveTo(cx + 1 * s, sy + 16.5 * s);
@@ -531,7 +547,7 @@ public final class MythicalPieceRenderer {
         swordCross.lineTo(cx - 2.5 * s, sy + 9 * s);
         swordCross.closePath();
         Color finialTop = trim == WHITE_TRIM ? WHITE_TRIM_HIGHLIGHT : trim;
-        Color finialBottom = trim == WHITE_TRIM ? new Color(112, 60, 2) : ChessTheme.GOLD_PRIMARY;
+        Color finialBottom = trim == WHITE_TRIM ? new Color(22, 77, 92) : ChessTheme.ACCENT_MAGENTA;
         g2.setPaint(new GradientPaint(
                 (float) cx, (float) (sy + 4 * s), finialTop,
                 (float) cx, (float) (sy + 20 * s), finialBottom));
@@ -614,6 +630,16 @@ public final class MythicalPieceRenderer {
         for (Shape shape : shapes) {
             g2.setPaint(paint);
             g2.fill(shape);
+            Rectangle2D bounds = shape.getBounds2D();
+            Shape previousClip = g2.getClip();
+            g2.clip(shape);
+            g2.setPaint(new GradientPaint(
+                    (float) bounds.getMinX(), (float) bounds.getMinY(), new Color(255, 255, 255, 72),
+                    (float) (bounds.getMinX() + bounds.getWidth() * 0.72),
+                    (float) (bounds.getMinY() + bounds.getHeight()),
+                    new Color(255, 255, 255, 0)));
+            g2.fill(bounds);
+            g2.setClip(previousClip);
             g2.setColor(stroke);
             g2.draw(shape);
         }

@@ -19,39 +19,42 @@ import javax.swing.border.Border;
 
 public final class ChessTheme {
 
-    public static final Color BG_WINDOW = new Color(11, 18, 32);
-    public static final Color BG_SURFACE = new Color(19, 32, 54);
-    public static final Color BG_ELEVATED = new Color(28, 46, 74);
-    public static final Color BORDER_SUBTLE = new Color(46, 70, 108);
+    public static final Color BG_WINDOW = new Color(9, 8, 18);
+    public static final Color BG_SURFACE = new Color(22, 18, 36);
+    public static final Color BG_GLASS = new Color(18, 14, 32, 224);
+    public static final Color BG_ELEVATED = new Color(34, 27, 52);
+    public static final Color BORDER_SUBTLE = new Color(76, 62, 102);
 
-    public static final Color GOLD_PRIMARY = new Color(245, 184, 0);
-    public static final Color GOLD_HOVER = new Color(255, 212, 77);
-    public static final Color GOLD_MUTED = new Color(182, 133, 22);
+    public static final Color ACCENT_MAGENTA = new Color(229, 83, 201);
+    public static final Color ACCENT_MAGENTA_HOVER = new Color(255, 151, 228);
+    public static final Color ACCENT_MAGENTA_MUTED = new Color(153, 61, 142);
 
-    public static final Color MLBB_AZURE = new Color(37, 99, 235);
-    public static final Color MLBB_CYAN = new Color(56, 189, 248);
+    public static final Color MLBB_AZURE = new Color(112, 92, 222);
+    public static final Color MLBB_CYAN = new Color(66, 226, 246);
+    public static final Color CYAN_BORDER = new Color(66, 226, 246, 185);
 
     public static final Color TEXT_PRIMARY = new Color(243, 246, 251);
-    public static final Color TEXT_SECONDARY = new Color(197, 208, 226);
-    public static final Color TEXT_ON_GOLD = new Color(11, 18, 32);
+    public static final Color TEXT_SECONDARY = new Color(197, 190, 217);
+    public static final Color TEXT_ON_ACCENT = new Color(30, 15, 39);
 
-    public static final Color LIGHT_SQUARE = new Color(223, 210, 184);
-    public static final Color DARK_SQUARE = new Color(78, 94, 118);
-    public static final Color LAST_MOVE_TINT = new Color(245, 184, 0, 74);
-    public static final Color SELECTED_TINT = new Color(255, 212, 77, 110);
-    public static final Color HOVER_SQUARE_TINT = new Color(255, 232, 148, 56);
-    public static final Color PREMOVE_TINT = new Color(225, 55, 82, 118);
-    public static final Color PREMOVE_TARGET_TINT = new Color(244, 114, 130, 190);
+    public static final Color LIGHT_SQUARE = new Color(242, 240, 248);
+    public static final Color DARK_SQUARE = new Color(23, 20, 35);
+    public static final Color LAST_MOVE_TINT = new Color(229, 83, 201, 74);
+    public static final Color SELECTED_TINT = new Color(66, 226, 246, 92);
+    public static final Color HOVER_SQUARE_TINT = new Color(255, 151, 228, 56);
+    public static final Color PREMOVE_TINT = new Color(225, 55, 104, 118);
+    public static final Color PREMOVE_TARGET_TINT = new Color(244, 114, 160, 190);
 
     public static final Color SUCCESS = new Color(34, 197, 94);
     public static final Color WARNING = new Color(245, 158, 11);
     public static final Color DANGER = new Color(239, 68, 68);
 
     public static final Color STATUS_SHIELDED = new Color(56, 189, 248);
-    public static final Color STATUS_IMMUNE = new Color(250, 204, 21);
+    public static final Color STATUS_IMMUNE = new Color(255, 151, 228);
     public static final Color STATUS_ROOTED = new Color(248, 113, 113);
     public static final Color STATUS_SILENCED = new Color(192, 132, 252);
 
+    public static final Font FONT_HERO = new Font("Segoe UI", Font.BOLD, 24);
     public static final Font FONT_TITLE = new Font("Segoe UI", Font.BOLD, 18);
     public static final Font FONT_SUBTITLE = new Font("Segoe UI", Font.BOLD, 14);
     public static final Font FONT_BODY = new Font("Segoe UI", Font.PLAIN, 13);
@@ -91,25 +94,31 @@ public final class ChessTheme {
                 BorderFactory.createEmptyBorder(10, 12, 10, 12));
     }
 
-    public static Border goldBorder() {
+    public static Border accentBorder() {
         return BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(GOLD_MUTED, 1),
+                BorderFactory.createLineBorder(ACCENT_MAGENTA_MUTED, 1),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12));
+    }
+
+    public static Border cyanGlowBorder() {
+        return BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(CYAN_BORDER, 1),
                 BorderFactory.createEmptyBorder(10, 12, 10, 12));
     }
 
     public static JButton createPrimaryButton(String text) {
         JButton btn = new JButton(text);
         btn.setFont(FONT_SUBTITLE);
-        btn.setForeground(TEXT_ON_GOLD);
+        btn.setForeground(TEXT_ON_ACCENT);
         btn.setFocusPainted(true);
         btn.setOpaque(true);
         Border normalBorder = BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(GOLD_MUTED, 1),
+                BorderFactory.createLineBorder(ACCENT_MAGENTA_MUTED, 1),
                 BorderFactory.createEmptyBorder(7, 15, 7, 15));
         Border hoverBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(TEXT_PRIMARY, 1),
                 BorderFactory.createEmptyBorder(7, 15, 7, 15));
-        installButtonHover(btn, GOLD_PRIMARY, GOLD_HOVER, new Color(214, 158, 0), normalBorder, hoverBorder);
+        installButtonHover(btn, ACCENT_MAGENTA, ACCENT_MAGENTA_HOVER, new Color(177, 52, 148), normalBorder, hoverBorder);
         return btn;
     }
 
@@ -123,9 +132,9 @@ public final class ChessTheme {
                 BorderFactory.createLineBorder(BORDER_SUBTLE, 1),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14));
         Border hoverBorder = BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(GOLD_PRIMARY, 1),
+                BorderFactory.createLineBorder(MLBB_CYAN, 1),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14));
-        installButtonHover(btn, BG_ELEVATED, new Color(41, 67, 108), new Color(22, 37, 62), normalBorder, hoverBorder);
+        installButtonHover(btn, BG_ELEVATED, new Color(56, 42, 88), new Color(34, 25, 58), normalBorder, hoverBorder);
         return btn;
     }
 
@@ -151,7 +160,7 @@ public final class ChessTheme {
         combo.setForeground(TEXT_PRIMARY);
         combo.setFont(FONT_SMALL);
         Border normalBorder = BorderFactory.createLineBorder(BORDER_SUBTLE, 1);
-        Border hoverBorder = BorderFactory.createLineBorder(GOLD_PRIMARY, 1);
+        Border hoverBorder = BorderFactory.createLineBorder(MLBB_CYAN, 1);
         combo.setBorder(normalBorder);
         combo.setCursor(Cursor.getPredefinedCursor(combo.isEnabled() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
         combo.addPropertyChangeListener("enabled", evt -> combo.setCursor(
@@ -231,8 +240,7 @@ public final class ChessTheme {
     }
 
     public static Image loadAppIcon() {
-        BufferedImage img = readImage("assets/App-Icon.png");
-        return img;
+        return readImage("assets/App-Icon-Spectrum.png");
     }
 
     public static ImageIcon loadScaledImage(String relativePath, int maxWidth, int maxHeight) {

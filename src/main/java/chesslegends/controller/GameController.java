@@ -15,6 +15,7 @@ import chesslegends.domain.model.enums.MatchStatus;
 import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.enums.TimeControl;
 import chesslegends.domain.model.pieces.ChessPiece;
+import chesslegends.domain.rules.EloOutcome;
 import chesslegends.infrastructure.dao.JdbcPlayerDao;
 import chesslegends.infrastructure.dao.MariaDbConnectionFactory;
 import chesslegends.infrastructure.dao.PinHasher;
@@ -72,6 +73,15 @@ public final class GameController {
 
     public MatchConfig getCurrentConfig() {
         return currentConfig;
+    }
+
+    public EloOutcome getRankedEloOutcome(GameSnapshot finalSnapshot) {
+        if (currentConfig == null
+                || finalSnapshot == null
+                || !currentConfig.isRankedMatch(databaseOnline)) {
+            return null;
+        }
+        return MatchRecorder.calculateEloOutcome(currentConfig, finalSnapshot.getStatus());
     }
 
     public AiDifficulty getLiveAiDifficulty() {

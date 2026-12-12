@@ -47,16 +47,16 @@ public final class SkillPanel extends JPanel {
     private Runnable toggleSkillTargetListener;
 
     public SkillPanel() {
+        setOpaque(false);
         setLayout(new BorderLayout(0, 8));
-        setBackground(ChessTheme.BG_SURFACE);
-        setBorder(ChessTheme.goldBorder());
-        setPreferredSize(new Dimension(320, 276));
+        setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        setPreferredSize(new Dimension(300, 276));
 
         JPanel topRow = new JPanel(new BorderLayout(8, 0));
         topRow.setOpaque(false);
         JLabel sectionTitle = new JLabel("Signature Skill");
         sectionTitle.setFont(ChessTheme.FONT_SUBTITLE);
-        sectionTitle.setForeground(ChessTheme.GOLD_PRIMARY);
+        sectionTitle.setForeground(ChessTheme.ACCENT_MAGENTA);
 
         warmupBadgeLabel = new JLabel("Warmup 0/6");
         warmupBadgeLabel.setFont(ChessTheme.FONT_SMALL);
@@ -65,7 +65,7 @@ public final class SkillPanel extends JPanel {
         topRow.add(sectionTitle, BorderLayout.WEST);
         topRow.add(warmupBadgeLabel, BorderLayout.EAST);
 
-        // MLBB-style hero skill readout paired with circular gold-rimmed cast button.
+        // Hero skill readout paired with a circular magenta-rimmed cast button.
         JPanel heroRow = new JPanel(new BorderLayout(10, 0));
         heroRow.setOpaque(false);
 
@@ -80,7 +80,7 @@ public final class SkillPanel extends JPanel {
 
         skillTitleLabel = new JLabel("Click your piece to inspect");
         skillTitleLabel.setFont(ChessTheme.FONT_BODY);
-        skillTitleLabel.setForeground(ChessTheme.GOLD_HOVER);
+        skillTitleLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
         skillTitleLabel.setAlignmentX(LEFT_ALIGNMENT);
 
         skillMetaLabel = new JLabel("CD: - | Target: -");
@@ -133,6 +133,22 @@ public final class SkillPanel extends JPanel {
 
         add(topRow, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
+    }
+
+    @Override
+    protected void paintComponent(java.awt.Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(ChessTheme.BG_GLASS);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+            g2.setColor(ChessTheme.CYAN_BORDER);
+            g2.setStroke(new BasicStroke(1.3f));
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
+        } finally {
+            g2.dispose();
+        }
+        super.paintComponent(g);
     }
 
     public void setToggleSkillTargetListener(Runnable listener) {
@@ -363,7 +379,7 @@ public final class SkillPanel extends JPanel {
                 g2.fill(circle);
 
                 g2.setColor(isEnabled()
-                        ? ((targeting || hovered) ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
+                        ? ((targeting || hovered) ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.ACCENT_MAGENTA)
                         : ChessTheme.BORDER_SUBTLE);
                 g2.setStroke(new BasicStroke((targeting || hovered) ? 3.2f : 2.4f));
                 g2.draw(circle);
@@ -380,10 +396,10 @@ public final class SkillPanel extends JPanel {
                 int by = y + d - 10;
                 g2.setColor(ChessTheme.BG_WINDOW);
                 g2.fillRoundRect(bx, by, bw, 14, 6, 6);
-                g2.setColor(isEnabled() ? ChessTheme.GOLD_PRIMARY : ChessTheme.BORDER_SUBTLE);
+                g2.setColor(isEnabled() ? ChessTheme.ACCENT_MAGENTA : ChessTheme.BORDER_SUBTLE);
                 g2.setStroke(new BasicStroke(1.2f));
                 g2.drawRoundRect(bx, by, bw, 14, 6, 6);
-                g2.setColor(isEnabled() ? ChessTheme.GOLD_HOVER : ChessTheme.TEXT_SECONDARY);
+                g2.setColor(isEnabled() ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.TEXT_SECONDARY);
                 g2.drawString(badgeText, (int) (cx - fm.stringWidth(badgeText) / 2.0), by + 11);
             } finally {
                 g2.dispose();
