@@ -146,7 +146,7 @@
         <mxCell id="c_elo" value="&lt;b&gt;EloCalculator&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;rounded=0;swimlaneFillColor=#ffffff;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="845" y="755" width="260" height="118" as="geometry"/>
         </mxCell>
-        <mxCell id="c_elo_attrs" value="+ INITIAL_ELO: 1200&lt;br&gt;+ MIN_ELO: 100" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Times New Roman;fontColor=#000000;" vertex="1" parent="c_elo">
+        <mxCell id="c_elo_attrs" value="+ INITIAL_ELO: 400&lt;br&gt;+ MIN_ELO: 100" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;spacingTop=2;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontFamily=Times New Roman;fontColor=#000000;" vertex="1" parent="c_elo">
           <mxGeometry y="26" width="260" height="42" as="geometry"/>
         </mxCell>
         <mxCell id="c_elo_div" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" vertex="1" parent="c_elo">
