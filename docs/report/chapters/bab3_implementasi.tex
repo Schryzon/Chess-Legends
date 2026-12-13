@@ -81,7 +81,7 @@ if (action instanceof NormalMove normalMove) {
 
 \subsection{GUI}
 
-Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graphics2D} memakai palet gelap \textit{Spectrum} bernuansa sian dan magenta yang selaras dengan aset logo aplikasi. Alur permainan disusun dalam empat tahap \texttt{CardLayout} mulai dari pemilihan mode (\texttt{ModeSelectionPanel}), pengaturan kursi (\texttt{MatchSetupPanel}), kontrol waktu (\texttt{TimeControlPanel}), hingga arena laga (\texttt{ArenaBackdropPanel}). Komponen \texttt{BoardPanel} menggambar bidak mitis secara prosedural melalui \texttt{MythicalPieceRenderer} serta menampilkan sorotan \textit{hover} dan perubahan kursor. Panel itu juga menggerakkan animasi geser bidak 60 fps tanpa memblokir input, lalu \texttt{SoundEffects} memutar efek suara WAV. Seluruh audio memakai \texttt{javax.sound.sampled} tanpa pustaka eksternal.
+Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graphics2D} memakai palet emas dan obsidian (\textit{gold-and-obsidian}) yang selaras dengan aset logo aplikasi berlatar transparan. Alur permainan disusun dalam empat tahap \texttt{CardLayout} mulai dari pemilihan mode (\texttt{ModeSelectionPanel}), pengaturan kursi (\texttt{MatchSetupPanel}), kontrol waktu (\texttt{TimeControlPanel}), hingga arena laga (\texttt{ArenaBackdropPanel}). Komponen \texttt{BoardPanel} menggambar bidak mitis secara prosedural melalui \texttt{MythicalPieceRenderer} serta menampilkan sorotan \textit{hover} dan perubahan kursor. Panel itu juga menggerakkan animasi geser bidak 60 fps tanpa memblokir input, lalu \texttt{SoundEffects} memutar efek suara WAV. Seluruh audio memakai \texttt{javax.sound.sampled} tanpa pustaka eksternal.
 
 \begin{figure}[H]
     \centering
@@ -99,7 +99,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_skill}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_skill}} memperlihatkan mekanisme aktivasi \textit{skill} langsung pada papan setelah fase pemanasan 6 \textit{ply} berakhir. Ketika pemain memilih \textit{White Queen} pada petak \texttt{d4}, bola \textit{skill} bulat berpinggir emas muncul tepat di sisi bidak. Pemain dapat langsung memicu \textit{Flicker Nova} lewat klik bola, klik kanan, atau tombol \texttt{Q} tanpa menyeret tetikus keluar dari papan. Petak kosong sasaran sah dalam radius dua disorot lingkaran biru muda, sedangkan petak \texttt{c6} otomatis disaring karena pendaratan di petak itu akan langsung menempatkan raja lawan pada \texttt{e8} dalam kondisi \textit{check}. Panel kanan menampilkan deskripsi dan status \textit{cooldown} bidak.
+\textbf{Gambar \ref{fig:ui_skill}} memperlihatkan mekanisme aktivasi \textit{skill} langsung pada papan setelah fase pemanasan 6 \textit{ply} berakhir. Ketika pemain memilih \textit{White Queen} pada petak \texttt{d4}, bola \textit{skill} bulat berpinggir emas muncul tepat di sisi bidak. Pemain dapat langsung memicu \textit{Flicker Nova} lewat klik bola, klik kanan, atau tombol \texttt{Q} tanpa menyeret tetikus keluar dari papan. Petak kosong sasaran sah dalam radius dua disorot lingkaran biru muda, sedangkan petak \texttt{c6} otomatis disaring karena pendaratan di petak itu akan langsung menempatkan raja lawan pada \texttt{e8} dalam kondisi \textit{check}. Panel kiri menampilkan deskripsi dan status \textit{cooldown} bidak.
 
 \begin{figure}[H]
     \centering
@@ -108,7 +108,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_lobby}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan layar \texttt{MatchSetupPanel} pada tahap persiapan tempat pemain masuk memakai nama pengguna dan PIN empat digit, mendaftar cepat, atau memilih mode tamu pada kursi Putih maupun Hitam sebelum menentukan kontrol waktu. Ketika koneksi MariaDB tidak tersedia, panel menampilkan status \textit{offline} dan mengarahkan sesi secara aman ke mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi. Permainan tetap dapat langsung dimulai tanpa akun.
+\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan layar \texttt{MatchSetupPanel} pada tahap persiapan tempat pemain masuk memakai nama pengguna dan PIN empat digit, mendaftar cepat, atau memilih mode tamu pada kursi Putih maupun Hitam sebelum menentukan kontrol waktu. Saat MariaDB terhubung seperti pada tampilan \texttt{MariaDB Online (Ranked Ready)}, tombol \textit{Sign In} dan \textit{Register} aktif untuk laga berperingkat. Apabila server tidak tersedia, panel menonaktifkan tombol masuk secara aman dan mengarahkan sesi ke mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi.
 
 \begin{figure}[H]
     \centering
@@ -117,7 +117,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_victory}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana hasil, ringkasan perubahan ELO berperingkat, serta tombol navigasi papan ketik untuk membuka \textit{Leaderboard}, kembali ke \textit{Beranda}, atau \textit{Review Permainan}. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
+\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana hasil, ringkasan perubahan ELO berperingkat, serta tombol navigasi papan ketik untuk membuka \textit{Leaderboard}, kembali ke \textit{Main Menu}, atau \textit{Review Board}. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
 
 \subsection{\textit{Multi-threading}}
 
