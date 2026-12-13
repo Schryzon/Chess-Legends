@@ -2,6 +2,7 @@ package chesslegends.ui;
 
 import chesslegends.domain.model.GameSnapshot;
 import chesslegends.domain.model.GameState;
+import chesslegends.domain.model.Position;
 import chesslegends.domain.model.StatusEffect;
 import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.enums.PieceType;
@@ -30,6 +31,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 @SuppressWarnings("serial")
@@ -121,23 +123,29 @@ public final class SkillPanel extends JPanel {
         heroBlock.add(heroRow, BorderLayout.CENTER);
 
         skillDescriptionArea = new JTextArea(
-                "Select a piece on the board. Click its floating Skill Orb, right-click, or press [Q] to cast.");
+                "Select any piece on the board to inspect its Signature Skill, cooldown, and active status effects.");
         skillDescriptionArea.setEditable(false);
         skillDescriptionArea.setLineWrap(true);
         skillDescriptionArea.setWrapStyleWord(true);
-        skillDescriptionArea.setFont(ChessTheme.FONT_SMALL);
-        skillDescriptionArea.setForeground(ChessTheme.TEXT_SECONDARY);
+        skillDescriptionArea.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        skillDescriptionArea.setForeground(ChessTheme.TEXT_PRIMARY);
         skillDescriptionArea.setBackground(ChessTheme.BG_ELEVATED);
-        skillDescriptionArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        skillDescriptionArea.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-        availabilityHintLabel = new JLabel("Tip: Cast on-board via Skill Orb, Right-Click, or [Q]");
-        availabilityHintLabel.setFont(ChessTheme.FONT_SMALL);
+        JScrollPane descScroll = new JScrollPane(skillDescriptionArea);
+        descScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        ChessTheme.styleDarkScrollPane(descScroll);
+        descScroll.getViewport().setBackground(ChessTheme.BG_ELEVATED);
+        descScroll.setBackground(ChessTheme.BG_ELEVATED);
+
+        availabilityHintLabel = new JLabel("Skills unlock at ply 6");
+        availabilityHintLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
         availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
 
         JPanel center = new JPanel(new BorderLayout(0, 8));
         center.setOpaque(false);
         center.add(heroBlock, BorderLayout.NORTH);
-        center.add(skillDescriptionArea, BorderLayout.CENTER);
+        center.add(descScroll, BorderLayout.CENTER);
         center.add(availabilityHintLabel, BorderLayout.SOUTH);
 
         add(topRow, BorderLayout.NORTH);
@@ -189,9 +197,15 @@ public final class SkillPanel extends JPanel {
             skillMetaLabel.setText("CD: - | Target: -");
             statusEffectsLabel.setText("Statuses: None");
             skillDescriptionArea.setText(
-                    "Each role holds 1 signature skill (unlocked at ply 6). Click the floating Skill Orb, right-click, or press [Q] to cast without leaving the board.");
-            availabilityHintLabel.setText("Tip: On-board Orb / Right-Click / [Q]");
-            availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
+                    "Select any piece on the board to view its Signature Skill, cooldown timer, and active status effects.\n\n"
+                            + "Open the (?) Match Guide in the top bar for controls and notation.");
+            skillDescriptionArea.setCaretPosition(0);
+            availabilityHintLabel.setText(snapshot.isSkillsUnlocked()
+                    ? "Signature Skills active"
+                    : "Skills unlock in " + (GameState.MIN_SKILL_PLY - snapshot.getCurrentPly()) + " plies");
+            availabilityHintLabel.setForeground(snapshot.isSkillsUnlocked()
+                    ? ChessTheme.SUCCESS
+                    : ChessTheme.WARNING);
             circularSkillButton.configure(null, false, false, "--");
             return;
         }
@@ -208,6 +222,7 @@ public final class SkillPanel extends JPanel {
         skillMetaLabel.setText(liveCdText + " | " + spec.targetLabel);
         statusEffectsLabel.setText("Statuses: " + formatStatuses(selectedPiece.getStatuses(), snapshot.getCurrentPly()));
         skillDescriptionArea.setText(spec.description);
+        skillDescriptionArea.setCaretPosition(0);
 
         long skillTargetCount = legalActions == null ? 0L : legalActions.stream()
                 .filter(GameAction::isSkillAction)
@@ -215,7 +230,7 @@ public final class SkillPanel extends JPanel {
 
         boolean ownPiece = selectedPiece.getOwner() == snapshot.getActiveColor();
         if (!ownPiece) {
-            availabilityHintLabel.setText("Inspecting enemy piece.");
+            availabilityHintLabel.setText("Inspecting enemy piece");
             availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
             circularSkillButton.configure(selectedPiece.getPieceType(), false, false, liveCdText);
             return;
@@ -223,14 +238,14 @@ public final class SkillPanel extends JPanel {
 
         if (!snapshot.isSkillsUnlocked()) {
             long remaining = GameState.MIN_SKILL_PLY - snapshot.getCurrentPly();
-            availabilityHintLabel.setText("Unlocks in " + remaining + " plies.");
+            availabilityHintLabel.setText("Unlocks in " + remaining + " plies");
             availabilityHintLabel.setForeground(ChessTheme.WARNING);
             circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "P" + snapshot.getCurrentPly() + "/6");
             return;
         }
 
         if (selectedPiece.isSilenced() && (skill == null || !skill.isUnstoppable())) {
-            availabilityHintLabel.setText("SILENCED: cannot activate skill.");
+            availabilityHintLabel.setText("SILENCED: cannot cast skill");
             availabilityHintLabel.setForeground(ChessTheme.STATUS_SILENCED);
             circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "SIL");
             return;
@@ -239,8 +254,8 @@ public final class SkillPanel extends JPanel {
         if (skill != null && !skill.isReady()) {
             String badge = skill.getCooldownTurns() == 0 ? "USED" : "CD " + skill.getRemainingCooldown();
             availabilityHintLabel.setText(skill.getCooldownTurns() == 0
-                    ? "Ultimate already used this match."
-                    : "Cooling down: " + skill.getRemainingCooldown() + " turn(s) left.");
+                    ? "Ultimate already used (1x/match)"
+                    : "Cooldown: " + skill.getRemainingCooldown() + " turn(s) left");
             availabilityHintLabel.setForeground(ChessTheme.WARNING);
             circularSkillButton.configure(selectedPiece.getPieceType(), false, false, badge);
             return;
@@ -248,17 +263,46 @@ public final class SkillPanel extends JPanel {
 
         if (skillTargetCount > 0) {
             availabilityHintLabel.setText(skillTargetingMode
-                    ? "Click a cyan square on the board to cast."
-                    : skillTargetCount + " target(s) ready. Click Orb, Right-Click, or [Q].");
+                    ? "Select a cyan target square on the board"
+                    : "READY (" + skillTargetCount + " legal target" + (skillTargetCount == 1 ? "" : "s") + ")");
             availabilityHintLabel.setForeground(ChessTheme.STATUS_SHIELDED);
             circularSkillButton.configure(selectedPiece.getPieceType(), true, skillTargetingMode,
                     skillTargetingMode ? "CAST" : "READY");
             return;
         }
 
-        availabilityHintLabel.setText("No legal skill targets right now.");
+        String reason = diagnoseUnavailableReason(snapshot, selectedPiece);
+        availabilityHintLabel.setText(reason);
         availabilityHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "NONE");
+    }
+
+    private static String diagnoseUnavailableReason(GameSnapshot snapshot, ChessPiece piece) {
+        if (snapshot.isActiveKingInCheck()) {
+            return "Blocked: resolve Check first";
+        }
+        if (piece.isImmobilized()
+                && (piece.getPieceType() == PieceType.PAWN || piece.getPieceType() == PieceType.QUEEN)) {
+            return "ROOTED: movement skill blocked";
+        }
+        return switch (piece.getPieceType()) {
+            case PAWN -> {
+                if (!piece.getOwner().isOnOwnHalf(piece.getPosition().row())) {
+                    yield "Own half only (ranks 2-4 / 7-5)";
+                }
+                int dir = piece.getOwner().getPawnDirection();
+                Position one = piece.getPosition().offset(dir, 0);
+                Position two = piece.getPosition().offset(dir * 2, 0);
+                if (!one.isValid() || !two.isValid()
+                        || snapshot.getPieceAt(one) != null || snapshot.getPieceAt(two) != null) {
+                    yield "Forward 2 squares must be empty";
+                }
+                yield "Blocked by King pin";
+            }
+            case KNIGHT -> "No valid enemy in L-jump range";
+            case QUEEN -> "No non-check empty square in range";
+            case BISHOP, ROOK, KING -> "Blocked by King safety";
+        };
     }
 
     private static String formatLiveCooldown(Skill skill, GameSnapshot snapshot) {
@@ -422,27 +466,33 @@ public final class SkillPanel extends JPanel {
                 case PAWN -> new SkillSpec(
                         "Double March",
                         "2 Empty Fwd",
-                        "Advance 2 empty squares from own half (ranks 2-4 White, 7-5 Black). Cannot capture or jump.");
+                        "Advance 2 empty squares straight forward from your own half (ranks 2-4 White, 7-5 Black).\n\n"
+                                + "No capture, no jumping, and no direct promotion. Code: DM@sq");
                 case KNIGHT -> new SkillSpec(
                         "Shadow Pin",
                         "Enemy L-Range",
-                        "Apply ROOTED (4 plies) to 1 enemy non-King in L-jump range without moving. Usable while ROOTED.");
+                        "Apply ROOTED (4 plies) to 1 enemy non-King at Knight L-jump range without moving.\n\n"
+                                + "Usable even while ROOTED. Blocked by SHIELDED or IMMUNE. Code: SP@sq");
                 case BISHOP -> new SkillSpec(
                         "Purify",
                         "Ally <= 2",
-                        "Cleanse ROOTED and SILENCED on self or ally (including King) within radius 2 and grant IMMUNE (4 plies).");
+                        "Cleanse ROOTED and SILENCED on self or any ally (including King) within radius 2.\n\n"
+                                + "Also grants IMMUNE (4 plies) against enemy skills. Code: PF@sq");
                 case ROOK -> new SkillSpec(
                         "Aegis Fortify",
                         "Self Instant",
-                        "Grant SHIELDED (2 plies) to self without moving. Blocks normal captures and enemy skills.");
+                        "Grant SHIELDED (2 plies) to self without moving.\n\n"
+                                + "Blocks normal captures and enemy skills while still threatening lines. Code: AF@sq");
                 case QUEEN -> new SkillSpec(
                         "Flicker Nova",
                         "Empty <= 2",
-                        "Blink to empty square within radius 2 (no direct Check) and apply SILENCED (4 plies) to adjacent enemies.");
+                        "Blink to any empty square within radius 2 that does not put the enemy King in Check.\n\n"
+                                + "Applies SILENCED (4 plies) to all adjacent enemies on landing. Code: FN@sq");
                 case KING -> new SkillSpec(
                         "Royal Sanctuary",
                         "Self+Ally <= 1",
-                        "Unstoppable 1x ultimate (usable while SILENCED, illegal in Check). Cleanses and grants IMMUNE (4 plies).");
+                        "Unstoppable 1x match ultimate usable even while SILENCED (illegal in Check).\n\n"
+                                + "Cleanses debuffs and grants IMMUNE (4 plies) to King and adjacent allies. Code: RS@sq");
             };
         }
     }

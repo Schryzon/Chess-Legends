@@ -125,6 +125,7 @@ public final class RuleEngine {
             return false;
         }
 
+        String disambiguation = AlgebraicNotationFormatter.computeDisambiguation(state, this, action);
         PieceType capturedType = executeUnchecked(state, action);
         state.setEnPassantTarget(computeNextEnPassantTarget(action));
         if (capturedType != null || action.getPieceType() == PieceType.PAWN) {
@@ -142,14 +143,16 @@ public final class RuleEngine {
                 action.getTo().toAlgebraic(),
                 capturedType));
 
-        String actionSummary = formatActionSummary(state, action, capturedType);
+        String baseNotation = AlgebraicNotationFormatter.formatBaseNotation(action, capturedType, disambiguation);
         state.advancePly();
         sweepExpiredStatuses(state);
         state.switchActiveColor();
         tickCooldownsForActivePlayer(state);
 
-        state.setLastEventSummary(actionSummary);
-        evaluateTerminalState(state);
+        String terminalNote = evaluateTerminalState(state);
+        String finalNotation = AlgebraicNotationFormatter.appendCheckSuffix(baseNotation, state, this);
+        state.recordMoveNotation(finalNotation);
+        state.setLastEventSummary(buildEventSummary(plyNumber, action, finalNotation, terminalNote));
         state.incrementRevision();
         return true;
     }
@@ -344,7 +347,7 @@ public final class RuleEngine {
         }
     }
 
-    private void evaluateTerminalState(GameState state) {
+    private String evaluateTerminalState(GameState state) {
         PlayerColor sideToMove = state.getActiveColor();
         List<GameAction> legalReplies = generateLegalActions(state);
         if (legalReplies.isEmpty()) {
@@ -352,62 +355,34 @@ public final class RuleEngine {
                 PlayerColor winner = sideToMove.opponent();
                 MatchStatus winStatus = winner == PlayerColor.WHITE ? MatchStatus.WHITE_WIN : MatchStatus.BLACK_WIN;
                 state.markFinished(winStatus, EndReason.CHECKMATE, Instant.now());
-                state.setLastEventSummary("Checkmate! " + winner + " wins");
-                return;
+                return "Checkmate! " + winner + " wins";
             }
             state.markFinished(MatchStatus.DRAW, EndReason.STALEMATE, Instant.now());
-            state.setLastEventSummary("Draw by stalemate");
-            return;
+            return "Draw by stalemate";
         }
         if (isInsufficientMaterial(state.getBoard())) {
             state.markFinished(MatchStatus.DRAW, EndReason.INSUFFICIENT_MATERIAL, Instant.now());
-            state.setLastEventSummary("Draw by insufficient material");
-            return;
+            return "Draw by insufficient material";
         }
         if (state.getHalfMoveClock() >= GameState.FIFTY_MOVE_MAX_PLIES) {
             state.markFinished(MatchStatus.DRAW, EndReason.FIFTY_MOVE_RULE, Instant.now());
-            state.setLastEventSummary("Draw by 50-move rule");
+            return "Draw by 50-move rule";
         }
+        return null;
     }
 
-    private String formatActionSummary(GameState state, GameAction action, PieceType capturedType) {
+    private static String buildEventSummary(
+            int plyNumber,
+            GameAction action,
+            String finalNotation,
+            String terminalNote) {
+        String indexed = AlgebraicNotationFormatter.formatIndexedMove(plyNumber, finalNotation);
+        if (terminalNote != null) {
+            return indexed + " (" + terminalNote + ")";
+        }
         if (action instanceof SkillAction skillAction) {
-            ChessPiece caster = state.getBoard().getPiece(skillAction.targetPosition());
-            if (caster == null || caster.getPieceType() != skillAction.casterPieceType()) {
-                caster = state.getBoard().getPiece(skillAction.casterPosition());
-            }
-            String skillName = (caster != null && caster.getSignatureSkill() != null)
-                    ? caster.getSignatureSkill().getName()
-                    : "Skill";
-            if (skillAction.casterPosition().equals(skillAction.targetPosition())) {
-                return skillAction.actorColor() + " " + skillAction.casterPieceType()
-                        + " cast " + skillName + " at " + skillAction.casterPosition().toAlgebraic();
-            }
-            return skillAction.actorColor() + " " + skillAction.casterPieceType()
-                    + " cast " + skillName + " (" + skillAction.casterPosition().toAlgebraic()
-                    + " -> " + skillAction.targetPosition().toAlgebraic() + ")";
+            return indexed + " (" + AlgebraicNotationFormatter.skillDisplayName(skillAction.casterPieceType()) + ")";
         }
-        if (action instanceof NormalMove move && move.castling()) {
-            String side = move.to().col() == 6 ? "O-O" : "O-O-O";
-            return action.getActorColor() + " castled " + side;
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(action.getActorColor())
-                .append(' ')
-                .append(action.getPieceType())
-                .append(' ')
-                .append(action.getFrom().toAlgebraic())
-                .append(" -> ")
-                .append(action.getTo().toAlgebraic());
-        if (capturedType != null) {
-            sb.append(" (captured ").append(capturedType).append(')');
-        }
-        if (action instanceof NormalMove move && move.enPassant()) {
-            sb.append(" [En Passant]");
-        }
-        if (action instanceof NormalMove move && move.promotionToQueen()) {
-            sb.append(" [Promoted to QUEEN]");
-        }
-        return sb.toString();
+        return indexed;
     }
 }

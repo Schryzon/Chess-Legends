@@ -2,12 +2,16 @@ package chesslegends.ui;
 
 import chesslegends.domain.model.GameSnapshot;
 import chesslegends.domain.model.enums.MatchStatus;
+import chesslegends.domain.rules.AlgebraicNotationFormatter;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -20,7 +24,9 @@ public final class BattleLogPanel extends JPanel {
     private final JLabel turnStatusLabel;
     private final JLabel aiIndicatorLabel;
     private final JTextArea logArea;
-    private boolean hasEntries;
+    private List<String> moveNotations = Collections.emptyList();
+    private final List<String> systemNotes = new ArrayList<>();
+    private GameSnapshot latestSnapshot;
 
     public BattleLogPanel() {
         setOpaque(false);
@@ -86,22 +92,26 @@ public final class BattleLogPanel extends JPanel {
     }
 
     public void clearLog() {
-        hasEntries = false;
+        moveNotations = Collections.emptyList();
+        systemNotes.clear();
+        latestSnapshot = null;
         logArea.setForeground(ChessTheme.TEXT_SECONDARY);
-        logArea.setText("No moves played yet. Select a piece to begin.");
+        logArea.setText("No moves played yet.\nSelect a piece to begin.");
     }
 
     public void appendEntry(String message) {
         if (message == null || message.isBlank()) {
             return;
         }
-        if (!hasEntries) {
-            hasEntries = true;
-            logArea.setText("");
-            logArea.setForeground(ChessTheme.TEXT_PRIMARY);
-        }
-        logArea.append("> " + message + "\n");
-        logArea.setCaretPosition(logArea.getDocument().getLength());
+        systemNotes.add(message);
+        rebuildLogDisplay();
+    }
+
+    public void syncFromSnapshot(GameSnapshot snapshot) {
+        this.latestSnapshot = snapshot;
+        this.moveNotations = snapshot == null ? Collections.emptyList() : snapshot.getMoveNotations();
+        updateStatus(snapshot);
+        rebuildLogDisplay();
     }
 
     public void updateStatus(GameSnapshot snapshot) {
@@ -116,13 +126,64 @@ public final class BattleLogPanel extends JPanel {
             return;
         }
         if (status.isTerminal()) {
-            turnStatusLabel.setText(status.name());
+            String resultLabel = switch (status) {
+                case WHITE_WIN -> "1-0 WHITE";
+                case BLACK_WIN -> "0-1 BLACK";
+                case DRAW -> "1/2 DRAW";
+                default -> status.name();
+            };
+            turnStatusLabel.setText(resultLabel);
             turnStatusLabel.setForeground(ChessTheme.GOLD_PRIMARY);
             return;
         }
         String checkSuffix = snapshot.isActiveKingInCheck() ? " [CHECK]" : "";
         turnStatusLabel.setText(snapshot.getActiveColor().name() + checkSuffix);
         turnStatusLabel.setForeground(snapshot.isActiveKingInCheck() ? ChessTheme.DANGER : ChessTheme.TEXT_PRIMARY);
+    }
+
+    private void rebuildLogDisplay() {
+        boolean hasMoves = moveNotations != null && !moveNotations.isEmpty();
+        boolean hasNotes = !systemNotes.isEmpty();
+        if (!hasMoves && !hasNotes) {
+            logArea.setForeground(ChessTheme.TEXT_SECONDARY);
+            logArea.setText("No moves played yet.\nSelect a piece to begin.");
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        if (hasMoves) {
+            for (int i = 0; i < moveNotations.size(); i += 2) {
+                int moveNumber = (i / 2) + 1;
+                String whiteMove = moveNotations.get(i);
+                String blackMove = (i + 1 < moveNotations.size()) ? moveNotations.get(i + 1) : "";
+                if (blackMove.isEmpty()) {
+                    sb.append(String.format("%2d. %s%n", moveNumber, whiteMove));
+                } else {
+                    sb.append(String.format("%2d. %-9s %s%n", moveNumber, whiteMove, blackMove));
+                }
+            }
+            if (latestSnapshot != null && latestSnapshot.getStatus().isTerminal()) {
+                String result = AlgebraicNotationFormatter.resultToken(latestSnapshot.getStatus());
+                String reason = latestSnapshot.getEndReason() == null
+                        ? ""
+                        : " (" + latestSnapshot.getEndReason().name().replace('_', ' ') + ")";
+                sb.append("------------------------\n");
+                sb.append(result).append(reason).append('\n');
+            }
+        }
+
+        if (hasNotes) {
+            if (hasMoves) {
+                sb.append('\n');
+            }
+            for (String note : systemNotes) {
+                sb.append("- ").append(note).append('\n');
+            }
+        }
+
+        logArea.setForeground(ChessTheme.TEXT_PRIMARY);
+        logArea.setText(sb.toString());
+        logArea.setCaretPosition(logArea.getDocument().getLength());
     }
 
     public void setAiThinking(boolean thinking) {

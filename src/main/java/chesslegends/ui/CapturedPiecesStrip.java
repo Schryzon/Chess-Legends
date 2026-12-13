@@ -25,12 +25,13 @@ public final class CapturedPiecesStrip extends JPanel {
         PieceType.QUEEN
     };
 
-    private static final int ICON_SIZE = 26;
-    private static final int DEFAULT_SAME_STRIDE = 12;
-    private static final int MIN_SAME_STRIDE = 7;
-    private static final int DEFAULT_GROUP_GAP = 7;
-    private static final int MIN_GROUP_GAP = 3;
-    private static final Font BADGE_FONT = new Font("Segoe UI", Font.BOLD, 12);
+    private static final int DEFAULT_ICON_SIZE = 22;
+    private static final int MIN_ICON_SIZE = 14;
+    private static final int DEFAULT_SAME_STRIDE = 10;
+    private static final int MIN_SAME_STRIDE = 4;
+    private static final int DEFAULT_GROUP_GAP = 6;
+    private static final int MIN_GROUP_GAP = 1;
+    private static final Font BADGE_FONT = new Font("Segoe UI", Font.BOLD, 11);
     private static final Color BADGE_BG = new Color(36, 48, 70);
     private static final Color BADGE_BORDER = ChessTheme.GOLD_MUTED;
 
@@ -87,24 +88,39 @@ public final class CapturedPiecesStrip extends JPanel {
             String leadText = materialLead > 0 ? "+" + materialLead : null;
             g2.setFont(BADGE_FONT);
             FontMetrics fm = g2.getFontMetrics();
-            int badgeWidth = leadText == null ? 0 : fm.stringWidth(leadText) + 14;
-            int badgeGap = (leadText != null && totalIcons > 0) ? 7 : 0;
+            int badgeWidth = leadText == null ? 0 : fm.stringWidth(leadText) + 12;
+            int badgeGap = (leadText != null && totalIcons > 0) ? 5 : 0;
 
-            int availableWidth = Math.max(40, getWidth() - 8 - badgeWidth - badgeGap);
+            int leftMargin = 2;
+            int rightMargin = 2;
+            int availableWidth = Math.max(32, getWidth() - leftMargin - rightMargin - badgeWidth - badgeGap);
+
+            int iconSize = DEFAULT_ICON_SIZE;
             int sameStride = DEFAULT_SAME_STRIDE;
             int groupGap = DEFAULT_GROUP_GAP;
-            int iconsWidth = computeIconsWidth(activeGroups, totalIcons, sameStride, groupGap);
-            while (iconsWidth > availableWidth && (sameStride > MIN_SAME_STRIDE || groupGap > MIN_GROUP_GAP)) {
-                if (sameStride > MIN_SAME_STRIDE) {
+            int iconsWidth = computeIconsWidth(activeGroups, totalIcons, iconSize, sameStride, groupGap);
+
+            // Tighten intra-group overlap and group gaps first, then shrink icon size if needed.
+            while (iconsWidth > availableWidth
+                    && (sameStride > MIN_SAME_STRIDE || groupGap > MIN_GROUP_GAP || iconSize > MIN_ICON_SIZE)) {
+                if (sameStride > Math.max(MIN_SAME_STRIDE, iconSize / 3)) {
+                    sameStride--;
+                } else if (groupGap > MIN_GROUP_GAP) {
+                    groupGap--;
+                } else if (iconSize > MIN_ICON_SIZE) {
+                    iconSize--;
+                    sameStride = Math.min(sameStride, Math.max(MIN_SAME_STRIDE, iconSize / 2));
+                } else if (sameStride > MIN_SAME_STRIDE) {
                     sameStride--;
                 } else {
-                    groupGap--;
+                    break;
                 }
-                iconsWidth = computeIconsWidth(activeGroups, totalIcons, sameStride, groupGap);
+                iconsWidth = computeIconsWidth(activeGroups, totalIcons, iconSize, sameStride, groupGap);
             }
 
-            int x = 4;
-            int y = (getHeight() - ICON_SIZE) / 2;
+            int x = leftMargin;
+            int y = (getHeight() - iconSize) / 2;
+            int maxIconRight = leftMargin + availableWidth;
             boolean drewGroup = false;
             for (int i = 0; i < DISPLAY_ORDER.length; i++) {
                 int count = counts[i];
@@ -115,24 +131,29 @@ public final class CapturedPiecesStrip extends JPanel {
                     x += groupGap;
                 }
                 for (int k = 0; k < count; k++) {
-                    MythicalPieceRenderer.drawMiniPiece(g2, DISPLAY_ORDER[i], capturedColor, x, y, ICON_SIZE);
+                    if (x + iconSize > maxIconRight && k > 0) {
+                        x = Math.max(leftMargin, maxIconRight - iconSize);
+                    }
+                    MythicalPieceRenderer.drawMiniPiece(g2, DISPLAY_ORDER[i], capturedColor, x, y, iconSize);
                     if (k < count - 1) {
                         x += sameStride;
                     }
                 }
-                x += ICON_SIZE;
+                x += iconSize;
                 drewGroup = true;
             }
 
             if (leadText != null) {
-                int badgeX = drewGroup ? x + badgeGap : 4;
-                int badgeH = 20;
+                int desiredBadgeX = drewGroup ? x + badgeGap : leftMargin;
+                int maxBadgeX = Math.max(leftMargin, getWidth() - badgeWidth - rightMargin);
+                int badgeX = Math.min(desiredBadgeX, maxBadgeX);
+                int badgeH = 19;
                 int badgeY = (getHeight() - badgeH) / 2;
                 g2.setColor(BADGE_BG);
-                g2.fillRoundRect(badgeX, badgeY, badgeWidth, badgeH, 10, 10);
+                g2.fillRoundRect(badgeX, badgeY, badgeWidth, badgeH, 9, 9);
                 g2.setColor(BADGE_BORDER);
                 g2.setStroke(new BasicStroke(1.2f));
-                g2.drawRoundRect(badgeX, badgeY, badgeWidth, badgeH, 10, 10);
+                g2.drawRoundRect(badgeX, badgeY, badgeWidth, badgeH, 9, 9);
 
                 g2.setColor(ChessTheme.GOLD_HOVER);
                 int textX = badgeX + (badgeWidth - fm.stringWidth(leadText)) / 2;
@@ -144,12 +165,17 @@ public final class CapturedPiecesStrip extends JPanel {
         }
     }
 
-    private static int computeIconsWidth(int activeGroups, int totalIcons, int sameStride, int groupGap) {
+    private static int computeIconsWidth(
+            int activeGroups,
+            int totalIcons,
+            int iconSize,
+            int sameStride,
+            int groupGap) {
         if (activeGroups <= 0) {
             return 0;
         }
         int overlapExtras = Math.max(0, totalIcons - activeGroups);
-        return activeGroups * ICON_SIZE + overlapExtras * sameStride + (activeGroups - 1) * groupGap;
+        return activeGroups * iconSize + overlapExtras * sameStride + (activeGroups - 1) * groupGap;
     }
 
     private static int indexOf(PieceType type) {

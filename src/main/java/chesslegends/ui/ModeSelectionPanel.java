@@ -162,28 +162,33 @@ public final class ModeSelectionPanel extends JPanel {
         JPanel cardsHolder = new JPanel(new GridBagLayout());
         cardsHolder.setOpaque(false);
         cardsHolder.setAlignmentX(CENTER_ALIGNMENT);
+        cardsHolder.setMaximumSize(new Dimension(Integer.MAX_VALUE, 248));
         GridBagConstraints cgc = new GridBagConstraints();
         cgc.weightx = 1.0;
         cgc.fill = GridBagConstraints.NONE;
         cardsHolder.add(cardsWrap, cgc);
         center.add(cardsHolder);
 
-        center.add(Box.createVerticalGlue());
+        center.add(Box.createVerticalStrut(20));
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
-        footer.setOpaque(false);
         nextButton = ChessTheme.createPrimaryButton("Continue with VS AI  ->");
-        nextButton.setPreferredSize(new Dimension(240, 42));
+        nextButton.setPreferredSize(new Dimension(250, 44));
         nextButton.addActionListener(e -> {
             if (onContinueToSetup != null) {
                 onContinueToSetup.accept(vsAiSelected);
             }
         });
-        footer.add(nextButton);
+        JPanel nextWrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        nextWrap.setOpaque(false);
+        nextWrap.setAlignmentX(CENTER_ALIGNMENT);
+        nextWrap.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+        nextWrap.add(nextButton);
+        center.add(nextWrap);
+
+        center.add(Box.createVerticalGlue());
 
         add(topBar, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
-        add(footer, BorderLayout.SOUTH);
 
         setSelectedMode(true);
     }

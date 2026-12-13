@@ -29,6 +29,7 @@ public final class GameState {
     private final Instant startedAt;
     private Instant finishedAt;
     private final List<RecordedMove> moveHistory;
+    private final List<String> moveNotations;
     private String lastEventSummary;
     private Position enPassantTarget;
 
@@ -69,6 +70,29 @@ public final class GameState {
             List<RecordedMove> moveHistory,
             String lastEventSummary,
             Position enPassantTarget) {
+        this(board, activeColor, timeControl, aiDifficulty, status, endReason, currentPly, halfMoveClock,
+                revision, whiteTimeMs, blackTimeMs, startedAt, finishedAt, moveHistory,
+                Collections.emptyList(), lastEventSummary, enPassantTarget);
+    }
+
+    public GameState(
+            ChessBoard board,
+            PlayerColor activeColor,
+            TimeControl timeControl,
+            AiDifficulty aiDifficulty,
+            MatchStatus status,
+            EndReason endReason,
+            long currentPly,
+            int halfMoveClock,
+            long revision,
+            long whiteTimeMs,
+            long blackTimeMs,
+            Instant startedAt,
+            Instant finishedAt,
+            List<RecordedMove> moveHistory,
+            List<String> moveNotations,
+            String lastEventSummary,
+            Position enPassantTarget) {
         this.board = Objects.requireNonNull(board, "board must not be null");
         this.activeColor = Objects.requireNonNull(activeColor, "activeColor must not be null");
         this.timeControl = Objects.requireNonNull(timeControl, "timeControl must not be null");
@@ -83,6 +107,7 @@ public final class GameState {
         this.startedAt = Objects.requireNonNull(startedAt, "startedAt must not be null");
         this.finishedAt = finishedAt;
         this.moveHistory = new ArrayList<>(moveHistory);
+        this.moveNotations = new ArrayList<>(moveNotations == null ? Collections.emptyList() : moveNotations);
         this.lastEventSummary = lastEventSummary == null ? "" : lastEventSummary;
         this.enPassantTarget = enPassantTarget;
     }
@@ -124,6 +149,7 @@ public final class GameState {
                 startedAt,
                 finishedAt,
                 moveHistory,
+                moveNotations,
                 lastEventSummary,
                 enPassantTarget);
     }
@@ -214,6 +240,16 @@ public final class GameState {
 
     public void recordMove(RecordedMove move) {
         moveHistory.add(Objects.requireNonNull(move, "move must not be null"));
+    }
+
+    public List<String> getMoveNotations() {
+        return Collections.unmodifiableList(moveNotations);
+    }
+
+    public void recordMoveNotation(String notation) {
+        if (notation != null && !notation.isBlank()) {
+            moveNotations.add(notation);
+        }
     }
 
     public String getLastEventSummary() {

@@ -449,12 +449,6 @@ public final class GameController {
                     snapshot.getBlackTimeMs(),
                     snapshot.getTimeControl(),
                     snapshot.getActiveColor());
-            if (!snapshot.getLastEventSummary().isBlank()) {
-                listener.onBattleLog(snapshot.getLastEventSummary());
-            }
-            if (snapshot.getStatus() == MatchStatus.IN_PROGRESS && snapshot.isActiveKingInCheck()) {
-                listener.onBattleLog("CHECK: " + snapshot.getActiveColor() + " King is under attack!");
-            }
         }
 
         if (snapshot.getStatus().isTerminal()) {

@@ -21,11 +21,15 @@ import javax.swing.KeyStroke;
 public final class GameGuideDialog extends JDialog {
 
     public GameGuideDialog(Window owner) {
-        super(owner, "Chess Legends Guide", ModalityType.APPLICATION_MODAL);
+        this(owner, true);
+    }
+
+    public GameGuideDialog(Window owner, boolean modal) {
+        super(owner, "Chess Legends Guide", modal ? ModalityType.APPLICATION_MODAL : ModalityType.MODELESS);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-        int targetW = owner != null ? Math.min(680, Math.max(520, owner.getWidth() - 90)) : 660;
-        int targetH = owner != null ? Math.min(600, Math.max(460, owner.getHeight() - 70)) : 580;
+        int targetW = owner != null ? Math.min(720, Math.max(540, owner.getWidth() - 80)) : 680;
+        int targetH = owner != null ? Math.min(620, Math.max(460, owner.getHeight() - 60)) : 600;
         setMinimumSize(new Dimension(500, 420));
         setSize(new Dimension(targetW, targetH));
         setLocationRelativeTo(owner);
@@ -86,27 +90,41 @@ public final class GameGuideDialog extends JDialog {
                 + ".card { background-color:#132036; border-left:3px solid #F5B800; border-top:1px solid #2E466C; "
                 + "border-right:1px solid #2E466C; border-bottom:1px solid #2E466C; padding:10px 12px; margin-bottom:10px; }"
                 + ".title { color:#FFD44D; font-weight:bold; font-size:11.5pt; margin-bottom:5px; }"
-                + ".body { color:#E8EEF8; font-size:10.5pt; line-height:1.35; }"
+                + ".body { color:#E8EEF8; font-size:10.5pt; line-height:1.38; }"
                 + ".k { color:#38BDF8; font-weight:bold; }"
+                + ".code { font-family:'Consolas',monospace; color:#FFD44D; font-weight:bold; }"
                 + "</style></head><body>"
-                + card("GETTING STARTED",
-                        "Choose <b>Local PvP</b> or <b>Vs AI</b>. Pick AI difficulty (in Vs AI), sign in or play as Guest for each seat, then select a match clock to enter the arena.")
-                + card("TURN RULES",
-                        "Each turn executes either one standard chess move or one Signature Skill. Skills unlock after the first 6 plies. Every action must leave your King safe from attack.")
+                + card("BATTLE CONTROLS",
+                        "<span class='k'>Move &amp; Capture</span>: Left-click a friendly piece, then click a green destination square.<br>"
+                                + "<span class='k'>Castling (O-O / O-O-O)</span>: Select your King, then click the target square (g1/c1 or g8/c8) OR click your unmoved Rook directly.<br>"
+                                + "<span class='k'>Signature Skills</span>: Select a friendly piece, then click its floating Skill Orb, click the Skill Panel cast button, Right-Click the piece, or press <b>[Q]</b>.<br>"
+                                + "<span class='k'>Premoving (Vs AI)</span>: While the AI thinks, click your piece and destination square to queue a move. Right-click or press <b>[Esc]</b> to cancel.<br>"
+                                + "<span class='k'>Keyboard &amp; Review</span>: Arrow keys move board focus, <b>[Enter]</b>/<b>[Space]</b> selects, <b>[Esc]</b> cancels selection. After match end, clicking the board, the top banner, or <b>Show Results</b> reopens the result overlay.")
+                + card("TURN RULES &amp; SPECIAL CHESS MOVES",
+                        "Each turn executes either one standard chess move or one Signature Skill. Skills unlock after ply 6 (White and Black's first 3 moves). "
+                                + "Every action must leave your King safe from attack. Standard Castling, En Passant, Auto-Promotion to Queen, Stalemate, Insufficient Material, and 50-Move Rule are enforced.")
                 + card("SIX SIGNATURE SKILLS",
-                        "<span class='k'>Pawn &bull; Double March</span> (CD 4): Advance 2 empty squares from your own half.<br>"
-                                + "<span class='k'>Knight &bull; Shadow Pin</span> (CD 5): Apply <b>ROOTED</b> (4 plies) to a non-King enemy in L-range.<br>"
-                                + "<span class='k'>Bishop &bull; Purify</span> (CD 4): Cleanse <b>ROOTED</b>/<b>SILENCED</b> and grant <b>IMMUNE</b> (4 plies) within radius 2.<br>"
+                        "<span class='k'>Pawn &bull; Double March</span> (CD 4): Advance 2 empty squares forward from own half (ranks 2-4 White, 7-5 Black). No capture or direct promotion.<br>"
+                                + "<span class='k'>Knight &bull; Shadow Pin</span> (CD 5): Apply <b>ROOTED</b> (4 plies) to 1 enemy non-King in L-jump range without moving. Usable while ROOTED.<br>"
+                                + "<span class='k'>Bishop &bull; Purify</span> (CD 4): Cleanse <b>ROOTED</b>/<b>SILENCED</b> and grant <b>IMMUNE</b> (4 plies) to self or ally within radius 2.<br>"
                                 + "<span class='k'>Rook &bull; Aegis Fortify</span> (CD 5): Grant <b>SHIELDED</b> (2 plies) to self without moving.<br>"
-                                + "<span class='k'>Queen &bull; Flicker Nova</span> (CD 6): Blink within radius 2 (no direct check) and <b>SILENCE</b> adjacent enemies.<br>"
-                                + "<span class='k'>King &bull; Royal Sanctuary</span> (1x/match): Unstoppable cleanse + <b>IMMUNE</b> aura within radius 1.")
+                                + "<span class='k'>Queen &bull; Flicker Nova</span> (CD 6): Blink to an empty square within radius 2 (no direct Check) and <b>SILENCE</b> adjacent enemies (4 plies).<br>"
+                                + "<span class='k'>King &bull; Royal Sanctuary</span> (1x/match): Unstoppable cleanse + <b>IMMUNE</b> (4 plies) for King and allies within radius 1 (illegal in Check).")
                 + card("STATUS EFFECTS",
-                        "<span class='k'>SHIELDED</span> (2 plies): Blocks normal captures and enemy skills.<br>"
+                        "<span class='k'>SHIELDED</span> (2 plies): Blocks normal captures and enemy skills while still threatening lines.<br>"
                                 + "<span class='k'>IMMUNE</span> (4 plies): Blocks enemy skills while remaining capturable normally.<br>"
-                                + "<span class='k'>ROOTED</span> (4 plies): Blocks normal moves and movement skills.<br>"
-                                + "<span class='k'>SILENCED</span> (4 plies): Blocks skills except King's Royal Sanctuary.")
-                + card("CLOCKS & RANKED ELO",
-                        "<b>NORMAL</b> gives 10:00 per side, <b>BLITZ</b> 03:00, and <b>FLASH</b> 01:00. Matches end by Checkmate, Stalemate, Insufficient Material, 50-Move Rule, Resignation, or Timeout. Distinct registered accounts earn Ranked ELO (K=32 PvP, K=16 Vs AI); Guests play Unranked.")
+                                + "<span class='k'>ROOTED</span> (4 plies): Blocks normal moves and movement skills (Double March, Flicker Nova).<br>"
+                                + "<span class='k'>SILENCED</span> (4 plies): Blocks skills except King's unstoppable Royal Sanctuary.")
+                + card("BATTLE LOG NOTATION (SAN &amp; SKILLS)",
+                        "<b>Standard Chess (FIDE SAN)</b>: Piece letters <span class='code'>K Q R B N</span> (pawns omit letter), capture <span class='code'>x</span> (<span class='code'>exd5</span>, <span class='code'>Nxf3</span>), "
+                                + "castling <span class='code'>O-O</span> / <span class='code'>O-O-O</span>, promotion <span class='code'>e8=Q</span>, disambiguation (<span class='code'>Nbd2</span>, <span class='code'>R1e2</span>), "
+                                + "check <span class='code'>+</span>, checkmate <span class='code'>#</span>, result <span class='code'>1-0</span> / <span class='code'>0-1</span> / <span class='code'>1/2-1/2</span>.<br>"
+                                + "<b>Signature Skills</b> use <span class='code'>&lt;Code&gt;@&lt;square&gt;</span>:<br>"
+                                + "<span class='code'>DM@e4</span> Double March &nbsp;|&nbsp; <span class='code'>SP@c6</span> Shadow Pin &nbsp;|&nbsp; <span class='code'>PF@d2</span> Purify<br>"
+                                + "<span class='code'>AF@a1</span> Aegis Fortify &nbsp;|&nbsp; <span class='code'>FN@f6</span> Flicker Nova &nbsp;|&nbsp; <span class='code'>RS@e1</span> Royal Sanctuary")
+                + card("CLOCKS &amp; RANKED ELO",
+                        "<b>NORMAL</b> gives 10:00 per side, <b>BLITZ</b> 03:00, and <b>FLASH</b> 01:00. New registered accounts start at <b>400 ELO (Warrior)</b> and climb through Elite (600), Master (800), Grandmaster (1100), Epic (1400), Legend (1700), and Mythical Beng Beng (2000+). "
+                                + "Distinct accounts earn Ranked ELO (K=32 PvP, K=16 Vs AI); Guests play Unranked.")
                 + "</body></html>";
     }
 

@@ -26,6 +26,7 @@ public final class GameSnapshot {
     private final Instant startedAt;
     private final Instant finishedAt;
     private final List<RecordedMove> moveHistory;
+    private final List<String> moveNotations;
     private final String lastEventSummary;
 
     private GameSnapshot(
@@ -44,6 +45,7 @@ public final class GameSnapshot {
             Instant startedAt,
             Instant finishedAt,
             List<RecordedMove> moveHistory,
+            List<String> moveNotations,
             String lastEventSummary) {
         this.boardCopy = boardCopy;
         this.activeColor = activeColor;
@@ -60,6 +62,7 @@ public final class GameSnapshot {
         this.startedAt = startedAt;
         this.finishedAt = finishedAt;
         this.moveHistory = List.copyOf(moveHistory);
+        this.moveNotations = List.copyOf(moveNotations);
         this.lastEventSummary = lastEventSummary;
     }
 
@@ -80,6 +83,7 @@ public final class GameSnapshot {
                 state.getStartedAt(),
                 state.getFinishedAt(),
                 state.getMoveHistory(),
+                state.getMoveNotations(),
                 state.getLastEventSummary());
     }
 
@@ -153,6 +157,10 @@ public final class GameSnapshot {
 
     public List<RecordedMove> getMoveHistory() {
         return moveHistory;
+    }
+
+    public List<String> getMoveNotations() {
+        return moveNotations;
     }
 
     public String getLastEventSummary() {

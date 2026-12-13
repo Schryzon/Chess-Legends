@@ -1,7 +1,7 @@
 package chesslegends.ui;
 
 import chesslegends.controller.PlayerSeat;
-import chesslegends.domain.model.GameState;
+import chesslegends.domain.model.enums.MatchStatus;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.enums.TimeControl;
@@ -38,6 +38,7 @@ public final class HeroSeatCard extends JPanel {
     private final CapturedPiecesStrip capturedStrip;
     private boolean activeTurn;
     private boolean aiSeat;
+    private MatchStatus matchStatus = MatchStatus.IN_PROGRESS;
 
     public HeroSeatCard(PlayerColor color) {
         this.color = color;
@@ -99,12 +100,38 @@ public final class HeroSeatCard extends JPanel {
     }
 
     public void updateProgress(long currentPly, boolean isActiveTurn, boolean aiThinking) {
-        this.activeTurn = isActiveTurn;
-        avatar.setActiveTurn(isActiveTurn);
+        updateProgress(currentPly, MatchStatus.IN_PROGRESS, isActiveTurn, aiThinking);
+    }
+
+    public void updateProgress(long currentPly, MatchStatus status, boolean isActiveTurn, boolean aiThinking) {
+        this.matchStatus = status == null ? MatchStatus.IN_PROGRESS : status;
+        this.activeTurn = isActiveTurn && this.matchStatus == MatchStatus.IN_PROGRESS;
+        avatar.setActiveTurn(this.activeTurn);
+
+        if (this.matchStatus == MatchStatus.WHITE_WIN || this.matchStatus == MatchStatus.BLACK_WIN) {
+            boolean winner = (this.matchStatus == MatchStatus.WHITE_WIN && color == PlayerColor.WHITE)
+                    || (this.matchStatus == MatchStatus.BLACK_WIN && color == PlayerColor.BLACK);
+            warmupOrbLabel.setText(winner ? "VICTORY" : "DEFEAT");
+            warmupOrbLabel.setForeground(winner ? ChessTheme.GOLD_PRIMARY : ChessTheme.DANGER);
+            repaint();
+            return;
+        }
+        if (this.matchStatus == MatchStatus.DRAW) {
+            warmupOrbLabel.setText("DRAW");
+            warmupOrbLabel.setForeground(ChessTheme.GOLD_HOVER);
+            repaint();
+            return;
+        }
+        if (this.matchStatus == MatchStatus.PAUSED) {
+            warmupOrbLabel.setText("Paused");
+            warmupOrbLabel.setForeground(ChessTheme.WARNING);
+            repaint();
+            return;
+        }
         if (aiThinking && aiSeat) {
             warmupOrbLabel.setText("AI Thinking...");
             warmupOrbLabel.setForeground(ChessTheme.GOLD_HOVER);
-        } else if (isActiveTurn) {
+        } else if (this.activeTurn) {
             warmupOrbLabel.setText("Active Turn");
             warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
         } else {
@@ -129,11 +156,29 @@ public final class HeroSeatCard extends JPanel {
             g2.setColor(ChessTheme.BG_GLASS);
             g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
 
-            Color borderColor = activeTurn
-                    ? ChessTheme.GOLD_PRIMARY
-                    : (color == PlayerColor.WHITE ? new Color(56, 189, 248, 125) : new Color(182, 133, 22, 130));
+            boolean isWinner = (matchStatus == MatchStatus.WHITE_WIN && color == PlayerColor.WHITE)
+                    || (matchStatus == MatchStatus.BLACK_WIN && color == PlayerColor.BLACK);
+            boolean isLoser = (matchStatus == MatchStatus.WHITE_WIN && color == PlayerColor.BLACK)
+                    || (matchStatus == MatchStatus.BLACK_WIN && color == PlayerColor.WHITE);
+            Color borderColor;
+            float strokeWidth;
+            if (isWinner) {
+                borderColor = ChessTheme.GOLD_PRIMARY;
+                strokeWidth = 2.2f;
+            } else if (isLoser) {
+                borderColor = ChessTheme.DANGER;
+                strokeWidth = 1.8f;
+            } else if (activeTurn) {
+                borderColor = ChessTheme.GOLD_PRIMARY;
+                strokeWidth = 2.0f;
+            } else {
+                borderColor = color == PlayerColor.WHITE
+                        ? new Color(56, 189, 248, 125)
+                        : new Color(182, 133, 22, 130);
+                strokeWidth = 1.2f;
+            }
             g2.setColor(borderColor);
-            g2.setStroke(new BasicStroke(activeTurn ? 2.0f : 1.2f));
+            g2.setStroke(new BasicStroke(strokeWidth));
             g2.drawRoundRect(1, 1, w - 3, h - 3, 14, 14);
         } finally {
             g2.dispose();
