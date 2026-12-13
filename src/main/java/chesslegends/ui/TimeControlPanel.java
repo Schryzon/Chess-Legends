@@ -156,9 +156,10 @@ public final class TimeControlPanel extends JPanel {
             return;
         }
         boolean vsAi = matchConfig.isVsAi();
+        String matchup = matchConfig.whiteSeat().getDisplayName() + " vs " + matchConfig.blackSeat().getDisplayName();
         matchSummaryLabel.setText(vsAi
-                ? "Vs AI (" + matchConfig.aiDifficulty().name() + ")  |  " + matchConfig.whiteSeat().getDisplayName() + " vs AI"
-                : "Local PvP  |  " + matchConfig.whiteSeat().getDisplayName() + " vs " + matchConfig.blackSeat().getDisplayName());
+                ? "Vs AI (" + matchConfig.aiDifficulty().name() + ")  |  " + matchup
+                : "Local PvP  |  " + matchup);
         normalButton.setText(optionHtml("NORMAL", "10:00",
                 vsAi ? "Standard  |  AI up to 2.0s" : "Standard  |  10 min per player"));
         blitzButton.setText(optionHtml("BLITZ", "03:00",

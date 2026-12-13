@@ -150,7 +150,7 @@ public final class ModeSelectionPanel extends JPanel {
         aiCard = new ModeCard(
                 "VS AI",
                 "Challenge Tactical Alpha-Beta AI",
-                "Play as White against Easy, Medium, or Hard AI engines with K=16 Ranked ELO support.",
+                "Play as White or Black against Easy, Medium, or Hard AI engines with K=16 Ranked ELO.",
                 PieceType.KING,
                 PlayerColor.BLACK,
                 ChessTheme.MLBB_CYAN,

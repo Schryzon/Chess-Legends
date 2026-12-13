@@ -54,6 +54,8 @@ public final class BoardPanel extends JPanel {
     private boolean hoveringSkillOrb;
     private boolean skillTargetingMode;
     private boolean humanTurn = true;
+    private boolean flipped;
+    private PlayerColor humanPremoveColor = PlayerColor.WHITE;
     private Map<Position, GameAction> normalTargets = Collections.emptyMap();
     private Map<Position, GameAction> skillTargets = Collections.emptyMap();
 
@@ -199,6 +201,20 @@ public final class BoardPanel extends JPanel {
         repaint();
     }
 
+    public void setBoardPerspective(boolean flipped, PlayerColor humanPremoveColor) {
+        this.flipped = flipped;
+        this.humanPremoveColor = humanPremoveColor == null ? PlayerColor.WHITE : humanPremoveColor;
+        repaint();
+    }
+
+    private int displayRow(int boardRow) {
+        return flipped ? (Position.BOARD_SIZE - 1 - boardRow) : boardRow;
+    }
+
+    private int displayCol(int boardCol) {
+        return flipped ? (Position.BOARD_SIZE - 1 - boardCol) : boardCol;
+    }
+
     public Position pixelToBoardPosition(int x, int y) {
         BoardGeometry geom = computeGeometry();
         if (geom.tileSize <= 0) {
@@ -209,8 +225,8 @@ public final class BoardPanel extends JPanel {
         if (relX < 0 || relY < 0 || relX >= geom.boardPx || relY >= geom.boardPx) {
             return null;
         }
-        int col = relX / geom.tileSize;
-        int row = relY / geom.tileSize;
+        int col = displayCol(relX / geom.tileSize);
+        int row = displayRow(relY / geom.tileSize);
         Position pos = new Position(row, col);
         return pos.isValid() ? pos : null;
     }
@@ -271,7 +287,7 @@ public final class BoardPanel extends JPanel {
             return true;
         }
         ChessPiece p = snapshot.getPieceAt(pos);
-        return p != null && p.getOwner() == PlayerColor.WHITE;
+        return p != null && p.getOwner() == humanPremoveColor;
     }
 
     private void triggerMoveAnimationIfAdvanced(GameSnapshot next) {
@@ -416,8 +432,8 @@ public final class BoardPanel extends JPanel {
         for (int row = 0; row < Position.BOARD_SIZE; row++) {
             for (int col = 0; col < Position.BOARD_SIZE; col++) {
                 Position pos = new Position(row, col);
-                int sx = geom.originX + col * geom.tileSize;
-                int sy = geom.originY + row * geom.tileSize;
+                int sx = geom.originX + displayCol(col) * geom.tileSize;
+                int sy = geom.originY + displayRow(row) * geom.tileSize;
                 boolean light = (row + col) % 2 == 0;
 
                 g2.setColor(light ? ChessTheme.LIGHT_SQUARE : ChessTheme.DARK_SQUARE);
@@ -504,8 +520,8 @@ public final class BoardPanel extends JPanel {
                 if (piece == null) {
                     continue;
                 }
-                int sx = geom.originX + col * geom.tileSize;
-                int sy = geom.originY + row * geom.tileSize;
+                int sx = geom.originX + displayCol(col) * geom.tileSize;
+                int sy = geom.originY + displayRow(row) * geom.tileSize;
                 boolean showReadyGlow = unlocked && piece.getOwner() == snapshot.getActiveColor();
                 MythicalPieceRenderer.drawPiece(g2, piece, sx, sy, geom.tileSize, showReadyGlow);
             }
@@ -514,10 +530,10 @@ public final class BoardPanel extends JPanel {
         for (PieceGlide glide : activeGlides) {
             double rawT = Math.min(1.0, Math.max(0.0, (double) (nowNs - glide.startNs) / glide.durationNs));
             double ease = 1.0 - Math.pow(1.0 - rawT, 3.0);
-            double fromX = geom.originX + glide.from.col() * geom.tileSize;
-            double fromY = geom.originY + glide.from.row() * geom.tileSize;
-            double toX = geom.originX + glide.to.col() * geom.tileSize;
-            double toY = geom.originY + glide.to.row() * geom.tileSize;
+            double fromX = geom.originX + displayCol(glide.from.col()) * geom.tileSize;
+            double fromY = geom.originY + displayRow(glide.from.row()) * geom.tileSize;
+            double toX = geom.originX + displayCol(glide.to.col()) * geom.tileSize;
+            double toY = geom.originY + displayRow(glide.to.row()) * geom.tileSize;
             double lift = Math.sin(rawT * Math.PI) * Math.max(4.0, geom.tileSize * 0.08);
             int sx = (int) Math.round(fromX + (toX - fromX) * ease);
             int sy = (int) Math.round(fromY + (toY - fromY) * ease - lift);
@@ -548,15 +564,15 @@ public final class BoardPanel extends JPanel {
                 continue;
             }
             float alpha = (float) Math.max(0.0, 1.0 - t);
-            double tx = geom.originX + (pulse.to.col() + 0.5) * geom.tileSize;
-            double ty = geom.originY + (pulse.to.row() + 0.5) * geom.tileSize;
+            double tx = geom.originX + (displayCol(pulse.to.col()) + 0.5) * geom.tileSize;
+            double ty = geom.originY + (displayRow(pulse.to.row()) + 0.5) * geom.tileSize;
 
             Graphics2D fx = (Graphics2D) g2.create();
             try {
                 fx.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
                 if (pulse.drawBeam) {
-                    double fxX = geom.originX + (pulse.from.col() + 0.5) * geom.tileSize;
-                    double fxY = geom.originY + (pulse.from.row() + 0.5) * geom.tileSize;
+                    double fxX = geom.originX + (displayCol(pulse.from.col()) + 0.5) * geom.tileSize;
+                    double fxY = geom.originY + (displayRow(pulse.from.row()) + 0.5) * geom.tileSize;
                     fx.setColor(pulse.color);
                     fx.setStroke(new BasicStroke((float) (4.5 * (1.0 - t) + 1.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                     fx.drawLine((int) fxX, (int) fxY, (int) tx, (int) ty);
@@ -589,11 +605,13 @@ public final class BoardPanel extends JPanel {
         boolean castable = !skillTargets.isEmpty();
         double orbDiameter = Math.max(30.0, geom.tileSize * 0.56);
         double radius = orbDiameter * 0.5;
-        int sx = geom.originX + selectedSquare.col() * geom.tileSize;
-        int sy = geom.originY + selectedSquare.row() * geom.tileSize;
+        int dCol = displayCol(selectedSquare.col());
+        int dRow = displayRow(selectedSquare.row());
+        int sx = geom.originX + dCol * geom.tileSize;
+        int sy = geom.originY + dRow * geom.tileSize;
 
-        double orbCenterX = (selectedSquare.col() >= 6) ? (sx - radius * 0.45) : (sx + geom.tileSize + radius * 0.45);
-        double orbCenterY = (selectedSquare.row() == 0) ? (sy + geom.tileSize - radius * 0.6) : (sy + radius * 0.55);
+        double orbCenterX = (dCol >= 6) ? (sx - radius * 0.45) : (sx + geom.tileSize + radius * 0.45);
+        double orbCenterY = (dRow == 0) ? (sy + geom.tileSize - radius * 0.6) : (sy + radius * 0.55);
 
         // Clamp within the visible board frame so the orb never clips.
         orbCenterX = Math.max(geom.originX - COORD_MARGIN + radius + 2,
@@ -726,17 +744,17 @@ public final class BoardPanel extends JPanel {
         g2.setColor(ChessTheme.TEXT_SECONDARY);
         FontMetrics fm = g2.getFontMetrics();
 
-        for (int col = 0; col < Position.BOARD_SIZE; col++) {
-            String file = String.valueOf((char) ('a' + col));
-            int tx = geom.originX + col * geom.tileSize + (geom.tileSize - fm.stringWidth(file)) / 2;
+        for (int dCol = 0; dCol < Position.BOARD_SIZE; dCol++) {
+            String file = String.valueOf((char) ('a' + displayCol(dCol)));
+            int tx = geom.originX + dCol * geom.tileSize + (geom.tileSize - fm.stringWidth(file)) / 2;
             g2.drawString(file, tx, geom.originY - 8);
             int ty = geom.originY + geom.boardPx + 17;
             g2.drawString(file, tx, ty);
         }
-        for (int row = 0; row < Position.BOARD_SIZE; row++) {
-            String rank = String.valueOf(Position.BOARD_SIZE - row);
+        for (int dRow = 0; dRow < Position.BOARD_SIZE; dRow++) {
+            String rank = String.valueOf(Position.BOARD_SIZE - displayRow(dRow));
             int tx = geom.originX - 16;
-            int ty = geom.originY + row * geom.tileSize + (geom.tileSize + fm.getAscent()) / 2 - 2;
+            int ty = geom.originY + dRow * geom.tileSize + (geom.tileSize + fm.getAscent()) / 2 - 2;
             g2.drawString(rank, tx, ty);
             int rightX = geom.originX + geom.boardPx + 7;
             g2.drawString(rank, rightX, ty);
@@ -746,11 +764,12 @@ public final class BoardPanel extends JPanel {
     private void handleKeyNavigation(KeyEvent e) {
         int row = focusedSquare.row();
         int col = focusedSquare.col();
+        int dir = flipped ? -1 : 1;
         switch (e.getKeyCode()) {
-            case KeyEvent.VK_UP -> focusedSquare = new Position(Math.max(0, row - 1), col);
-            case KeyEvent.VK_DOWN -> focusedSquare = new Position(Math.min(7, row + 1), col);
-            case KeyEvent.VK_LEFT -> focusedSquare = new Position(row, Math.max(0, col - 1));
-            case KeyEvent.VK_RIGHT -> focusedSquare = new Position(row, Math.min(7, col + 1));
+            case KeyEvent.VK_UP -> focusedSquare = new Position(Math.max(0, Math.min(7, row - dir)), col);
+            case KeyEvent.VK_DOWN -> focusedSquare = new Position(Math.max(0, Math.min(7, row + dir)), col);
+            case KeyEvent.VK_LEFT -> focusedSquare = new Position(row, Math.max(0, Math.min(7, col - dir)));
+            case KeyEvent.VK_RIGHT -> focusedSquare = new Position(row, Math.max(0, Math.min(7, col + dir)));
             case KeyEvent.VK_ENTER, KeyEvent.VK_SPACE -> {
                 if (squareClickListener != null) {
                     squareClickListener.accept(focusedSquare);

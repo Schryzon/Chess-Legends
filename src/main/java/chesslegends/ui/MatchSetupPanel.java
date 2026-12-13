@@ -36,7 +36,7 @@ import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 
-// Configures AI difficulty (when Vs AI) and both player seats before clock selection.
+// Configures AI difficulty, side selection, and both player seats before clock selection.
 @SuppressWarnings("serial")
 public final class MatchSetupPanel extends JPanel {
 
@@ -50,10 +50,14 @@ public final class MatchSetupPanel extends JPanel {
     private final JToggleButton mediumBtn;
     private final JToggleButton hardBtn;
 
+    private final JToggleButton playWhiteBtn;
+    private final JToggleButton playBlackBtn;
+
     private final SeatAuthCard whiteSeatCard;
     private final SeatAuthCard blackSeatCard;
 
     private AiDifficulty selectedDifficulty = AiDifficulty.MEDIUM;
+    private PlayerColor humanAiSide = PlayerColor.WHITE;
 
     private Runnable onBackToMode;
     private Consumer<MatchConfig> onContinueToTime;
@@ -80,7 +84,7 @@ public final class MatchSetupPanel extends JPanel {
             }
         });
         JLabel pageBadge = createPageBadge(vsAiMode ? "AI MATCH" : "LOCAL PVP", ChessTheme.GOLD_PRIMARY);
-        modeSummaryLabel = new JLabel(vsAiMode ? "Configure AI opponent & seat" : "Configure player seats");
+        modeSummaryLabel = new JLabel(vsAiMode ? "Choose AI level, side & account" : "Assign seats or swap sides");
         modeSummaryLabel.setFont(ChessTheme.FONT_SUBTITLE);
         modeSummaryLabel.setForeground(ChessTheme.TEXT_PRIMARY);
         leftNav.add(backBtn);
@@ -110,18 +114,18 @@ public final class MatchSetupPanel extends JPanel {
         contentStack.setLayout(new BoxLayout(contentStack, BoxLayout.Y_AXIS));
         contentStack.add(Box.createVerticalGlue());
 
+        // AI Difficulty + Play As Side row (Vs AI mode)
         JPanel difficultySection = createGlassSection("AI Difficulty");
-        JPanel diffGrid = new JPanel(new GridLayout(1, 3, 12, 0));
+        JPanel diffGrid = new JPanel(new GridLayout(1, 3, 10, 0));
         diffGrid.setOpaque(false);
-        easyBtn = createOptionToggle("EASY", "Depth 1  |  900 ELO");
-        mediumBtn = createOptionToggle("MEDIUM", "Depth 3  |  1200 ELO");
-        hardBtn = createOptionToggle("HARD", "Depth 4  |  1500 ELO");
+        easyBtn = createOptionToggle("EASY", "Depth 1 | 500 ELO");
+        mediumBtn = createOptionToggle("MEDIUM", "Depth 3 | 1000 ELO");
+        hardBtn = createOptionToggle("HARD", "Depth 4 | 1500 ELO");
         ButtonGroup diffGroup = new ButtonGroup();
         diffGroup.add(easyBtn);
         diffGroup.add(mediumBtn);
         diffGroup.add(hardBtn);
         mediumBtn.setSelected(true);
-
         easyBtn.addActionListener(e -> selectDifficulty(AiDifficulty.EASY));
         mediumBtn.addActionListener(e -> selectDifficulty(AiDifficulty.MEDIUM));
         hardBtn.addActionListener(e -> selectDifficulty(AiDifficulty.HARD));
@@ -129,19 +133,64 @@ public final class MatchSetupPanel extends JPanel {
         diffGrid.add(mediumBtn);
         diffGrid.add(hardBtn);
         difficultySection.add(diffGrid, BorderLayout.CENTER);
-        difficultySection.setAlignmentX(LEFT_ALIGNMENT);
-        difficultySection.setMaximumSize(new Dimension(Integer.MAX_VALUE, 108));
+
+        JPanel sideSection = createGlassSection("Play As");
+        JPanel sideGrid = new JPanel(new GridLayout(1, 2, 10, 0));
+        sideGrid.setOpaque(false);
+        playWhiteBtn = createOptionToggle("WHITE", "Move First");
+        playBlackBtn = createOptionToggle("BLACK", "AI Moves First");
+        ButtonGroup sideGroup = new ButtonGroup();
+        sideGroup.add(playWhiteBtn);
+        sideGroup.add(playBlackBtn);
+        playWhiteBtn.setSelected(true);
+        playWhiteBtn.addActionListener(e -> selectHumanSide(PlayerColor.WHITE));
+        playBlackBtn.addActionListener(e -> selectHumanSide(PlayerColor.BLACK));
+        sideGrid.add(playWhiteBtn);
+        sideGrid.add(playBlackBtn);
+        sideSection.add(sideGrid, BorderLayout.CENTER);
 
         if (vsAiMode) {
-            contentStack.add(difficultySection);
+            JPanel aiConfigRow = new JPanel(new GridBagLayout());
+            aiConfigRow.setOpaque(false);
+            aiConfigRow.setAlignmentX(LEFT_ALIGNMENT);
+            aiConfigRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 108));
+            GridBagConstraints ac = new GridBagConstraints();
+            ac.gridy = 0;
+            ac.fill = GridBagConstraints.BOTH;
+            ac.weighty = 1.0;
+
+            ac.gridx = 0;
+            ac.weightx = 0.62;
+            ac.insets = new Insets(0, 0, 0, 12);
+            aiConfigRow.add(difficultySection, ac);
+
+            ac.gridx = 1;
+            ac.weightx = 0.38;
+            ac.insets = new Insets(0, 0, 0, 0);
+            aiConfigRow.add(sideSection, ac);
+
+            contentStack.add(aiConfigRow);
             contentStack.add(Box.createVerticalStrut(14));
         } else {
-            JLabel pvpIntro = new JLabel("Sign in with a registered account for Ranked ELO (K=32), or play as Guest.");
+            JPanel pvpHeaderRow = new JPanel(new BorderLayout(12, 0));
+            pvpHeaderRow.setOpaque(false);
+            pvpHeaderRow.setAlignmentX(LEFT_ALIGNMENT);
+            pvpHeaderRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+
+            JLabel pvpIntro = new JLabel("Sign in with registered accounts for Ranked ELO (K=32), or play as Guest.");
             pvpIntro.setFont(ChessTheme.FONT_SUBTITLE);
             pvpIntro.setForeground(ChessTheme.TEXT_SECONDARY);
-            pvpIntro.setAlignmentX(LEFT_ALIGNMENT);
-            pvpIntro.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
-            contentStack.add(pvpIntro);
+
+            JButton swapButton = ChessTheme.createSecondaryButton("Swap Sides");
+            swapButton.setIcon(UiIcons.of(UiIcons.Kind.SWAP, 16, ChessTheme.GOLD_PRIMARY));
+            swapButton.setIconTextGap(8);
+            swapButton.setToolTipText("Swap White and Black player seats");
+            swapButton.addActionListener(e -> swapPvpSeats());
+
+            pvpHeaderRow.add(pvpIntro, BorderLayout.CENTER);
+            pvpHeaderRow.add(swapButton, BorderLayout.EAST);
+
+            contentStack.add(pvpHeaderRow);
             contentStack.add(Box.createVerticalStrut(12));
         }
 
@@ -190,8 +239,13 @@ public final class MatchSetupPanel extends JPanel {
     }
 
     public void enterSetup(MatchConfig currentConfig) {
-        if (currentConfig != null && currentConfig.aiDifficulty() != null) {
-            this.selectedDifficulty = currentConfig.aiDifficulty();
+        if (currentConfig != null) {
+            if (currentConfig.aiDifficulty() != null) {
+                this.selectedDifficulty = currentConfig.aiDifficulty();
+            }
+            if (vsAiMode && currentConfig.isVsAi()) {
+                this.humanAiSide = currentConfig.getHumanColorInVsAi();
+            }
         }
         syncToggleStates();
         refreshAllState();
@@ -212,14 +266,25 @@ public final class MatchSetupPanel extends JPanel {
     }
 
     public MatchConfig buildConfig(TimeControl timeControl) {
-        PlayerSeat blackSeat = vsAiMode
-                ? PlayerSeat.ai(PlayerColor.BLACK, selectedDifficulty)
-                : blackSeatCard.seat;
+        if (vsAiMode) {
+            if (humanAiSide == PlayerColor.BLACK) {
+                return new MatchConfig(
+                        timeControl,
+                        selectedDifficulty,
+                        PlayerSeat.ai(PlayerColor.WHITE, selectedDifficulty),
+                        blackSeatCard.seat.withColor(PlayerColor.BLACK));
+            }
+            return new MatchConfig(
+                    timeControl,
+                    selectedDifficulty,
+                    whiteSeatCard.seat.withColor(PlayerColor.WHITE),
+                    PlayerSeat.ai(PlayerColor.BLACK, selectedDifficulty));
+        }
         return new MatchConfig(
                 timeControl,
-                vsAiMode ? selectedDifficulty : null,
-                whiteSeatCard.seat,
-                blackSeat);
+                null,
+                whiteSeatCard.seat.withColor(PlayerColor.WHITE),
+                blackSeatCard.seat.withColor(PlayerColor.BLACK));
     }
 
     private void selectDifficulty(AiDifficulty difficulty) {
@@ -228,26 +293,56 @@ public final class MatchSetupPanel extends JPanel {
         refreshAllState();
     }
 
+    private void selectHumanSide(PlayerColor nextSide) {
+        if (nextSide == null || nextSide == this.humanAiSide) {
+            return;
+        }
+        SeatAuthCard fromCard = this.humanAiSide == PlayerColor.WHITE ? whiteSeatCard : blackSeatCard;
+        SeatAuthCard toCard = nextSide == PlayerColor.WHITE ? whiteSeatCard : blackSeatCard;
+        toCard.adoptHumanStateFrom(fromCard);
+        fromCard.resetToGuestSilent();
+        this.humanAiSide = nextSide;
+        syncToggleStates();
+        refreshAllState();
+    }
+
+    private void swapPvpSeats() {
+        PlayerSeat prevWhite = whiteSeatCard.seat;
+        String prevWhiteUser = whiteSeatCard.usernameField.getText();
+        PlayerSeat prevBlack = blackSeatCard.seat;
+        String prevBlackUser = blackSeatCard.usernameField.getText();
+
+        whiteSeatCard.applySeatState(prevBlack.withColor(PlayerColor.WHITE), prevBlackUser);
+        blackSeatCard.applySeatState(prevWhite.withColor(PlayerColor.BLACK), prevWhiteUser);
+        refreshRankedSummary();
+    }
+
     private void syncToggleStates() {
         easyBtn.setSelected(selectedDifficulty == AiDifficulty.EASY);
         mediumBtn.setSelected(selectedDifficulty == AiDifficulty.MEDIUM);
         hardBtn.setSelected(selectedDifficulty == AiDifficulty.HARD);
-        ChessTheme.applyOptionToggleStyle(easyBtn, 10, 12);
-        ChessTheme.applyOptionToggleStyle(mediumBtn, 10, 12);
-        ChessTheme.applyOptionToggleStyle(hardBtn, 10, 12);
+        playWhiteBtn.setSelected(humanAiSide == PlayerColor.WHITE);
+        playBlackBtn.setSelected(humanAiSide == PlayerColor.BLACK);
+        ChessTheme.applyOptionToggleStyle(easyBtn, 10, 10);
+        ChessTheme.applyOptionToggleStyle(mediumBtn, 10, 10);
+        ChessTheme.applyOptionToggleStyle(hardBtn, 10, 10);
+        ChessTheme.applyOptionToggleStyle(playWhiteBtn, 10, 10);
+        ChessTheme.applyOptionToggleStyle(playBlackBtn, 10, 10);
     }
 
     private void refreshAllState() {
-        modeSummaryLabel.setText(vsAiMode ? "Configure AI opponent & seat" : "Configure player seats");
+        modeSummaryLabel.setText(vsAiMode ? "Choose AI level, side & account" : "Assign seats or swap sides");
         easyBtn.setEnabled(vsAiMode);
         mediumBtn.setEnabled(vsAiMode);
         hardBtn.setEnabled(vsAiMode);
-        ChessTheme.applyOptionToggleStyle(easyBtn, 10, 12);
-        ChessTheme.applyOptionToggleStyle(mediumBtn, 10, 12);
-        ChessTheme.applyOptionToggleStyle(hardBtn, 10, 12);
+        playWhiteBtn.setEnabled(vsAiMode);
+        playBlackBtn.setEnabled(vsAiMode);
+        syncToggleStates();
 
-        whiteSeatCard.setAiMode(false, selectedDifficulty);
-        blackSeatCard.setAiMode(vsAiMode, selectedDifficulty);
+        boolean whiteIsAi = vsAiMode && humanAiSide == PlayerColor.BLACK;
+        boolean blackIsAi = vsAiMode && humanAiSide == PlayerColor.WHITE;
+        whiteSeatCard.setAiMode(whiteIsAi, selectedDifficulty);
+        blackSeatCard.setAiMode(blackIsAi, selectedDifficulty);
         updateDbBanner();
         refreshRankedSummary();
     }
@@ -310,8 +405,8 @@ public final class MatchSetupPanel extends JPanel {
                 "<html><div style='text-align:center;'>"
                         + "<span style='font-size:13px;'><b>" + title + "</b></span><br>"
                         + "<span style='font-size:10px; color:#C5D0E2;'>" + detail + "</span></div></html>");
-        btn.setPreferredSize(new Dimension(200, 54));
-        ChessTheme.applyOptionToggleStyle(btn, 10, 12);
+        btn.setPreferredSize(new Dimension(140, 54));
+        ChessTheme.applyOptionToggleStyle(btn, 10, 10);
         return btn;
     }
 
@@ -460,6 +555,34 @@ public final class MatchSetupPanel extends JPanel {
                 g2.dispose();
             }
             super.paintComponent(g);
+        }
+
+        void adoptHumanStateFrom(SeatAuthCard other) {
+            this.seat = other.seat.ai() ? PlayerSeat.guest(color) : other.seat.withColor(color);
+            this.usernameField.setText(other.usernameField.getText());
+            this.pinField.setText("");
+            updateSeatLabel();
+        }
+
+        void resetToGuestSilent() {
+            this.seat = PlayerSeat.guest(color);
+            this.usernameField.setText("");
+            this.pinField.setText("");
+            updateSeatLabel();
+        }
+
+        void applySeatState(PlayerSeat nextSeat, String usernameInput) {
+            this.seat = nextSeat;
+            this.usernameField.setText(usernameInput == null ? "" : usernameInput);
+            this.pinField.setText("");
+            updateSeatLabel();
+            if (seat.isRegisteredHuman()) {
+                feedbackLabel.setForeground(ChessTheme.SUCCESS);
+                feedbackLabel.setText("Signed in as " + seat.registeredPlayer().getUsername() + ".");
+            } else {
+                feedbackLabel.setForeground(ChessTheme.TEXT_SECONDARY);
+                feedbackLabel.setText("Guest seat (" + color.name() + ").");
+            }
         }
 
         void refreshAvailability() {

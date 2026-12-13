@@ -37,6 +37,7 @@ public final class HeroSeatCard extends JPanel {
     private final JLabel warmupOrbLabel;
     private final CapturedPiecesStrip capturedStrip;
     private boolean activeTurn;
+    private boolean aiSeat;
 
     public HeroSeatCard(PlayerColor color) {
         this.color = color;
@@ -92,6 +93,7 @@ public final class HeroSeatCard extends JPanel {
         }
         nameLabel.setText(seat.getDisplayName());
         tierLabel.setText(seat.getRankBadgeText() + "  |  " + seat.color().name());
+        this.aiSeat = seat.ai();
         avatar.setAiSeat(seat.ai());
         repaint();
     }
@@ -99,7 +101,7 @@ public final class HeroSeatCard extends JPanel {
     public void updateProgress(long currentPly, boolean isActiveTurn, boolean aiThinking) {
         this.activeTurn = isActiveTurn;
         avatar.setActiveTurn(isActiveTurn);
-        if (aiThinking && color == PlayerColor.BLACK) {
+        if (aiThinking && aiSeat) {
             warmupOrbLabel.setText("AI Thinking...");
             warmupOrbLabel.setForeground(ChessTheme.GOLD_HOVER);
         } else if (isActiveTurn) {

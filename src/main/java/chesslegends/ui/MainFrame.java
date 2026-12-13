@@ -337,7 +337,12 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
         if (controller.getCurrentConfig() != null && controller.getCurrentConfig().isVsAi()) {
             controller.setLiveAiDifficulty(chosen);
-            blackHeroCard.setSeatInfo(PlayerSeat.ai(PlayerColor.BLACK, chosen));
+            MatchConfig updatedCfg = controller.getCurrentConfig();
+            if (updatedCfg.whiteSeat().ai()) {
+                whiteHeroCard.setSeatInfo(updatedCfg.whiteSeat());
+            } else {
+                blackHeroCard.setSeatInfo(updatedCfg.blackSeat());
+            }
             announcerBar.setHeadline(
                     "AI DIFFICULTY: " + chosen.name() + " (DEPTH " + chosen.getMaxDepth() + ")",
                     ChessTheme.GOLD_PRIMARY);
@@ -421,11 +426,12 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         if (cfg == null || !cfg.isVsAi() || latestSnapshot == null) {
             return;
         }
+        PlayerColor humanColor = cfg.getHumanColorInVsAi();
         ChessPiece clickedPiece = latestSnapshot.getPieceAt(clicked);
 
         if (premoveSelected != null
                 && premoveTargets.contains(clicked)
-                && (clickedPiece == null || clickedPiece.getOwner() != PlayerColor.WHITE)) {
+                && (clickedPiece == null || clickedPiece.getOwner() != humanColor)) {
             queuedPremoveFrom = premoveSelected;
             queuedPremoveTo = clicked;
             premoveSelected = null;
@@ -439,11 +445,11 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             return;
         }
 
-        if (clickedPiece != null && clickedPiece.getOwner() == PlayerColor.WHITE) {
+        if (clickedPiece != null && clickedPiece.getOwner() == humanColor) {
             queuedPremoveFrom = null;
             queuedPremoveTo = null;
             premoveSelected = clicked;
-            premoveTargets = computePremoveTargets(latestSnapshot, clickedPiece);
+            premoveTargets = computePremoveTargets(latestSnapshot, clickedPiece, humanColor);
             syncSelectionViews();
             return;
         }
@@ -513,44 +519,47 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
     }
 
-    private static Set<Position> computePremoveTargets(GameSnapshot snapshot, ChessPiece piece) {
+    private static Set<Position> computePremoveTargets(GameSnapshot snapshot, ChessPiece piece, PlayerColor owner) {
         Set<Position> targets = new HashSet<>();
         int r = piece.getPosition().row();
         int c = piece.getPosition().col();
+        int pawnDir = owner == PlayerColor.WHITE ? -1 : 1;
+        int pawnStartRow = owner == PlayerColor.WHITE ? 6 : 1;
+        int homeRank = owner == PlayerColor.WHITE ? 7 : 0;
         switch (piece.getPieceType()) {
             case PAWN -> {
-                addIfValidPremoveTarget(snapshot, targets, r - 1, c);
-                addIfValidPremoveTarget(snapshot, targets, r - 1, c - 1);
-                addIfValidPremoveTarget(snapshot, targets, r - 1, c + 1);
-                if (r == 6) {
-                    addIfValidPremoveTarget(snapshot, targets, r - 2, c);
+                addIfValidPremoveTarget(snapshot, targets, r + pawnDir, c, owner);
+                addIfValidPremoveTarget(snapshot, targets, r + pawnDir, c - 1, owner);
+                addIfValidPremoveTarget(snapshot, targets, r + pawnDir, c + 1, owner);
+                if (r == pawnStartRow) {
+                    addIfValidPremoveTarget(snapshot, targets, r + pawnDir * 2, c, owner);
                 }
             }
             case KNIGHT -> {
                 int[][] jumps = { { -2, -1 }, { -2, 1 }, { -1, -2 }, { -1, 2 }, { 1, -2 }, { 1, 2 }, { 2, -1 },
                         { 2, 1 } };
                 for (int[] d : jumps) {
-                    addIfValidPremoveTarget(snapshot, targets, r + d[0], c + d[1]);
+                    addIfValidPremoveTarget(snapshot, targets, r + d[0], c + d[1], owner);
                 }
             }
             case BISHOP -> addSlidingPremoveRays(snapshot, targets, r, c,
-                    new int[][] { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } });
+                    new int[][] { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } }, owner);
             case ROOK -> addSlidingPremoveRays(snapshot, targets, r, c,
-                    new int[][] { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } });
+                    new int[][] { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }, owner);
             case QUEEN -> addSlidingPremoveRays(snapshot, targets, r, c,
                     new int[][] { { -1, -1 }, { -1, 0 }, { -1, 1 }, { 0, -1 }, { 0, 1 }, { 1, -1 }, { 1, 0 },
-                            { 1, 1 } });
+                            { 1, 1 } }, owner);
             case KING -> {
                 for (int dr = -1; dr <= 1; dr++) {
                     for (int dc = -1; dc <= 1; dc++) {
                         if (dr != 0 || dc != 0) {
-                            addIfValidPremoveTarget(snapshot, targets, r + dr, c + dc);
+                            addIfValidPremoveTarget(snapshot, targets, r + dr, c + dc, owner);
                         }
                     }
                 }
-                if (!piece.hasMoved() && r == 7 && c == 4) {
-                    addIfValidPremoveTarget(snapshot, targets, 7, 6);
-                    addIfValidPremoveTarget(snapshot, targets, 7, 2);
+                if (!piece.hasMoved() && r == homeRank && c == 4) {
+                    addIfValidPremoveTarget(snapshot, targets, homeRank, 6, owner);
+                    addIfValidPremoveTarget(snapshot, targets, homeRank, 2, owner);
                 }
             }
         }
@@ -562,25 +571,31 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             Set<Position> targets,
             int r,
             int c,
-            int[][] dirs) {
+            int[][] dirs,
+            PlayerColor owner) {
         for (int[] d : dirs) {
             int nr = r + d[0];
             int nc = c + d[1];
             while (nr >= 0 && nr < Position.BOARD_SIZE && nc >= 0 && nc < Position.BOARD_SIZE) {
-                addIfValidPremoveTarget(snapshot, targets, nr, nc);
+                addIfValidPremoveTarget(snapshot, targets, nr, nc, owner);
                 nr += d[0];
                 nc += d[1];
             }
         }
     }
 
-    private static void addIfValidPremoveTarget(GameSnapshot snapshot, Set<Position> targets, int row, int col) {
+    private static void addIfValidPremoveTarget(
+            GameSnapshot snapshot,
+            Set<Position> targets,
+            int row,
+            int col,
+            PlayerColor owner) {
         if (row < 0 || row >= Position.BOARD_SIZE || col < 0 || col >= Position.BOARD_SIZE) {
             return;
         }
         Position pos = new Position(row, col);
         ChessPiece occupant = snapshot.getPieceAt(pos);
-        if (occupant != null && occupant.getOwner() == PlayerColor.WHITE) {
+        if (occupant != null && occupant.getOwner() == owner) {
             return;
         }
         targets.add(pos);
@@ -614,6 +629,10 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         this.premoveTargets = Collections.emptySet();
         this.queuedPremoveFrom = null;
         this.queuedPremoveTo = null;
+
+        boolean flipBoard = config.isVsAi() && config.getHumanColorInVsAi() == PlayerColor.BLACK;
+        PlayerColor premoveColor = config.isVsAi() ? config.getHumanColorInVsAi() : PlayerColor.WHITE;
+        boardPanel.setBoardPerspective(flipBoard, premoveColor);
 
         syncQuickHudControls(config);
         battleLogPanel.clearLog();
@@ -719,14 +738,17 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         MatchConfig cfg = controller.getCurrentConfig();
         boolean vsAi = cfg != null && cfg.isVsAi();
+        PlayerColor humanColor = vsAi ? cfg.getHumanColorInVsAi() : null;
         MatchResultOverlay.BannerVariant variant;
         String bannerTitle;
         if (finalSnapshot.getStatus() == MatchStatus.WHITE_WIN) {
-            variant = MatchResultOverlay.BannerVariant.VICTORY;
-            bannerTitle = vsAi ? "VICTORY" : "WHITE VICTORY";
+            boolean humanWon = !vsAi || humanColor == PlayerColor.WHITE;
+            variant = humanWon ? MatchResultOverlay.BannerVariant.VICTORY : MatchResultOverlay.BannerVariant.DEFEAT;
+            bannerTitle = vsAi ? (humanWon ? "VICTORY" : "DEFEAT") : "WHITE VICTORY";
         } else if (finalSnapshot.getStatus() == MatchStatus.BLACK_WIN) {
-            variant = vsAi ? MatchResultOverlay.BannerVariant.DEFEAT : MatchResultOverlay.BannerVariant.VICTORY;
-            bannerTitle = vsAi ? "DEFEAT" : "BLACK VICTORY";
+            boolean humanWon = !vsAi || humanColor == PlayerColor.BLACK;
+            variant = humanWon ? MatchResultOverlay.BannerVariant.VICTORY : MatchResultOverlay.BannerVariant.DEFEAT;
+            bannerTitle = vsAi ? (humanWon ? "VICTORY" : "DEFEAT") : "BLACK VICTORY";
         } else {
             variant = MatchResultOverlay.BannerVariant.DRAW;
             bannerTitle = "DRAW";
@@ -737,6 +759,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 bannerTitle,
                 summaryMessage,
                 describeScoreReward(cfg, finalSnapshot, eloOutcome),
+                cfg,
+                controller::startMatch,
                 this::openLeaderboard,
                 this::returnToModeSelection,
                 () -> announcerBar.setHeadline("REVIEW FINAL POSITION", ChessTheme.MLBB_CYAN));
@@ -792,14 +816,17 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             return;
         }
         boolean running = snapshot.getStatus() == MatchStatus.IN_PROGRESS;
+        MatchConfig cfg = controller.getCurrentConfig();
+        boolean whiteIsAi = cfg != null && cfg.whiteSeat().ai();
+        boolean blackIsAi = cfg != null && cfg.blackSeat().ai();
         whiteHeroCard.updateProgress(
                 snapshot.getCurrentPly(),
                 running && snapshot.getActiveColor() == PlayerColor.WHITE,
-                false);
+                aiThinking && whiteIsAi);
         blackHeroCard.updateProgress(
                 snapshot.getCurrentPly(),
                 running && snapshot.getActiveColor() == PlayerColor.BLACK,
-                aiThinking);
+                aiThinking && blackIsAi);
 
         List<PieceType> capturedByWhite = new ArrayList<>();
         List<PieceType> capturedByBlack = new ArrayList<>();

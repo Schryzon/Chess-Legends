@@ -26,6 +26,7 @@ public final class UiIcons {
         PLAY,
         FLAG,
         REFRESH,
+        SWAP,
         STATUS_DOT
     }
 
@@ -80,6 +81,7 @@ public final class UiIcons {
                     case PLAY -> paintPlay(g2, s);
                     case FLAG -> paintFlag(g2, s);
                     case REFRESH -> paintRefresh(g2, s);
+                    case SWAP -> paintSwap(g2, s);
                     case STATUS_DOT -> paintStatusDot(g2, s);
                 }
             } finally {
@@ -189,6 +191,24 @@ public final class UiIcons {
             tip.lineTo(19.4 * s, 4.4 * s);
             tip.lineTo(19.4 * s, 8.6 * s);
             g2.draw(tip);
+        }
+
+        private static void paintSwap(Graphics2D g2, double s) {
+            g2.setStroke(new BasicStroke((float) (2.1 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            // Top right-pointing arrow
+            g2.draw(new Line2D.Double(4.5 * s, 8.2 * s, 18.8 * s, 8.2 * s));
+            Path2D rightTip = new Path2D.Double();
+            rightTip.moveTo(15.0 * s, 4.6 * s);
+            rightTip.lineTo(19.2 * s, 8.2 * s);
+            rightTip.lineTo(15.0 * s, 11.8 * s);
+            g2.draw(rightTip);
+            // Bottom left-pointing arrow
+            g2.draw(new Line2D.Double(5.2 * s, 15.8 * s, 19.5 * s, 15.8 * s));
+            Path2D leftTip = new Path2D.Double();
+            leftTip.moveTo(9.0 * s, 12.2 * s);
+            leftTip.lineTo(4.8 * s, 15.8 * s);
+            leftTip.lineTo(9.0 * s, 19.4 * s);
+            g2.draw(leftTip);
         }
 
         private static void paintStatusDot(Graphics2D g2, double s) {
