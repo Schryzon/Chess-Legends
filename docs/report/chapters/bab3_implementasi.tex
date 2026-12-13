@@ -90,7 +90,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_main}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_main}} menampilkan layar arena pada \texttt{MainFrame}. Baris atas memuat logo aplikasi, indikator tahap, status koneksi MariaDB, serta tombol kembali ke pilihan mode, \textit{Leaderboard}, sakelar suara (\texttt{SFX: ON}), jeda, dan menyerah, tepat di atas bilah pengumuman tempur. Kolom kiri menampilkan \texttt{HeroSeatCard} Putih berisi \texttt{CapturedPiecesStrip} (ikon miniatur bidak tertangkap dan lencana selisih material \texttt{+3}), panel \textit{Signature Skill}, serta lencana jam poligonal Putih di sudut bawah. Bagian tengah memuat papan catur mitis 8x8, sedangkan kolom kanan memuat \texttt{HeroSeatCard} Hitam, \textit{Battle Log}, serta lencana jam Hitam. Seluruh tombol aktif merespons sorotan tetikus.
+\textbf{Gambar \ref{fig:ui_main}} menampilkan layar arena pada \texttt{MainFrame}. Baris atas memuat logo aplikasi, label \texttt{BATTLE ARENA}, lencana status koneksi (\texttt{Online}/\texttt{Offline}), serta deretan tombol ikon vektor \texttt{UiIcons} untuk kembali ke pilihan mode, \textit{Leaderboard}, sakelar suara, jeda, dan menyerah, tepat di atas bilah pengumuman tempur. Kolom kiri menampilkan \texttt{HeroSeatCard} Putih berisi \texttt{CapturedPiecesStrip} (ikon miniatur bidak tertangkap dan lencana selisih material \texttt{+3}), panel \textit{Signature Skill}, serta lencana jam poligonal Putih di sudut bawah. Bagian tengah memuat papan catur mitis 8x8, sedangkan kolom kanan memuat \texttt{HeroSeatCard} Hitam, \textit{Battle Log}, serta lencana jam Hitam. Seluruh tombol aktif merespons sorotan tetikus.
 
 \begin{figure}[H]
     \centering
@@ -108,7 +108,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_lobby}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan layar \texttt{MatchSetupPanel} pada tahap persiapan tempat pemain masuk memakai nama pengguna dan PIN empat digit, mendaftar cepat, atau memilih mode tamu pada kursi Putih maupun Hitam sebelum menentukan kontrol waktu. Saat MariaDB terhubung seperti pada tampilan \texttt{MariaDB Online (Ranked Ready)}, tombol \textit{Sign In} dan \textit{Register} aktif untuk laga berperingkat. Apabila server tidak tersedia, panel menonaktifkan tombol masuk secara aman dan mengarahkan sesi ke mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi.
+\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan layar \texttt{MatchSetupPanel} pada tahap persiapan tempat pemain masuk memakai nama pengguna dan PIN empat digit, mendaftar cepat, atau memilih mode tamu pada kursi Putih maupun Hitam sebelum menentukan kontrol waktu. Saat server MariaDB terhubung seperti pada lencana \texttt{Online}, tombol \textit{Sign In} dan \textit{Register} aktif untuk laga berperingkat. Apabila server tidak tersedia, lencana berubah ke \texttt{Offline}, tombol masuk dinonaktifkan secara aman, dan sesi berjalan dalam mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi.
 
 \begin{figure}[H]
     \centering
@@ -117,7 +117,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_victory}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana hasil, ringkasan perubahan ELO berperingkat, serta tombol navigasi papan ketik untuk membuka \textit{Leaderboard}, kembali ke \textit{Main Menu}, atau \textit{Review Board}. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
+\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana hasil, ringkasan perubahan ELO berperingkat, suara pengumuman \textit{Victory}/\textit{Defeat} lewat \texttt{SoundEffects}, serta tombol navigasi papan ketik untuk membuka \textit{Leaderboard}, kembali ke \textit{Main Menu}, atau \textit{Review Board}. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
 
 \subsection{\textit{Multi-threading}}
 
