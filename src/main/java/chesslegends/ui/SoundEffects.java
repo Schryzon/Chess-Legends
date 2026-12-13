@@ -1,7 +1,11 @@
 package chesslegends.ui;
 
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.sound.sampled.AudioFormat;
@@ -70,11 +74,10 @@ public final class SoundEffects {
     }
 
     private static VoiceRing loadVoiceRing(String relativePath) {
-        File file = new File(relativePath);
-        if (!file.isFile()) {
-            return null;
-        }
-        try (AudioInputStream rawStream = AudioSystem.getAudioInputStream(file)) {
+        try (AudioInputStream rawStream = openAudioStream(relativePath)) {
+            if (rawStream == null) {
+                return null;
+            }
             AudioFormat sourceFormat = rawStream.getFormat();
             AudioFormat pcmFormat = new AudioFormat(
                     AudioFormat.Encoding.PCM_SIGNED,
@@ -102,6 +105,28 @@ public final class SoundEffects {
         } catch (Exception | Error ignored) {
             return null;
         }
+    }
+
+    private static AudioInputStream openAudioStream(String relativePath) throws Exception {
+        File direct = new File(relativePath);
+        if (direct.isFile()) {
+            return AudioSystem.getAudioInputStream(direct);
+        }
+        String appPath = System.getProperty("jpackage.app-path");
+        if (appPath != null && !appPath.isBlank()) {
+            Path appDir = Path.of(appPath).toAbsolutePath().getParent();
+            if (appDir != null) {
+                Path candidate = appDir.resolve(relativePath);
+                if (Files.isRegularFile(candidate)) {
+                    return AudioSystem.getAudioInputStream(candidate.toFile());
+                }
+            }
+        }
+        InputStream resource = SoundEffects.class.getClassLoader().getResourceAsStream(relativePath);
+        if (resource == null) {
+            return null;
+        }
+        return AudioSystem.getAudioInputStream(new BufferedInputStream(resource));
     }
 
     private static final class VoiceRing {

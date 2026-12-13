@@ -67,18 +67,66 @@ public class MariaDbConnectionFactory {
         return connectTimeoutMs;
     }
 
-    // db.local.properties (untracked) overrides the committed defaults key by key.
+    // Loads defaults from classpath/install dir/CWD, overlaid by untracked db.local.properties.
     public static Properties loadDefaultProperties() {
         Properties config = new Properties();
+        readClasspathIfExists("database/db.properties", config);
+
+        Path installDir = resolveInstallDir();
+        if (installDir != null) {
+            readIfExists(installDir.resolve(DEFAULT_CONFIG), config);
+            readIfExists(installDir.resolve(DATABASE_LOCAL_CONFIG), config);
+            readIfExists(installDir.resolve(ROOT_LOCAL_CONFIG), config);
+        }
+
         readIfExists(DEFAULT_CONFIG, config);
         readIfExists(DATABASE_LOCAL_CONFIG, config);
         readIfExists(ROOT_LOCAL_CONFIG, config);
         if (config.isEmpty()) {
             throw new IllegalStateException(
-                    "Database config not found. Run the app from the project root so "
-                            + DEFAULT_CONFIG + " can be read.");
+                    "Database config not found. Ensure " + DEFAULT_CONFIG + " is present next to the application.");
         }
         return config;
+    }
+
+    private static Path resolveInstallDir() {
+        String appPath = System.getProperty("jpackage.app-path");
+        if (appPath != null && !appPath.isBlank()) {
+            Path parent = Paths.get(appPath).toAbsolutePath().getParent();
+            if (parent != null) {
+                return parent;
+            }
+        }
+        try {
+            if (MariaDbConnectionFactory.class.getProtectionDomain() != null
+                    && MariaDbConnectionFactory.class.getProtectionDomain().getCodeSource() != null) {
+                Path codeLocation = Paths.get(
+                        MariaDbConnectionFactory.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+                Path dir = Files.isRegularFile(codeLocation) ? codeLocation.getParent() : codeLocation;
+                if (dir != null) {
+                    if ("app".equalsIgnoreCase(String.valueOf(dir.getFileName())) && dir.getParent() != null) {
+                        return dir.getParent();
+                    }
+                    return dir;
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall back cleanly to classpath and working directory lookup.
+        }
+        return null;
+    }
+
+    private static void readClasspathIfExists(String resourcePath, Properties target) {
+        try (InputStream in = MariaDbConnectionFactory.class.getClassLoader().getResourceAsStream(resourcePath)) {
+            if (in == null) {
+                return;
+            }
+            Properties loaded = new Properties();
+            loaded.load(in);
+            target.putAll(loaded);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot read bundled database config: " + resourcePath, ex);
+        }
     }
 
     private static void readIfExists(Path path, Properties target) {

@@ -15,6 +15,9 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -379,15 +382,40 @@ public final class ChessTheme {
     }
 
     private static BufferedImage readImage(String relativePath) {
-        File file = new File(relativePath);
-        if (!file.isFile()) {
-            return null;
+        File file = resolveExternalAsset(relativePath);
+        if (file != null) {
+            try {
+                return ImageIO.read(file);
+            } catch (IOException ex) {
+                return null;
+            }
         }
-        try {
-            return ImageIO.read(file);
+        try (InputStream stream = ChessTheme.class.getClassLoader().getResourceAsStream(relativePath)) {
+            if (stream != null) {
+                return ImageIO.read(stream);
+            }
         } catch (IOException ex) {
             return null;
         }
+        return null;
+    }
+
+    private static File resolveExternalAsset(String relativePath) {
+        File direct = new File(relativePath);
+        if (direct.isFile()) {
+            return direct;
+        }
+        String appPath = System.getProperty("jpackage.app-path");
+        if (appPath != null && !appPath.isBlank()) {
+            Path appDir = Path.of(appPath).toAbsolutePath().getParent();
+            if (appDir != null) {
+                Path candidate = appDir.resolve(relativePath);
+                if (Files.isRegularFile(candidate)) {
+                    return candidate.toFile();
+                }
+            }
+        }
+        return null;
     }
 
     @SuppressWarnings("serial")

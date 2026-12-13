@@ -4,6 +4,7 @@ out/
 bin/
 build/
 target/
+dist/
 
 # Package files
 *.jar
