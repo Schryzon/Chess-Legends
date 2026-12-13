@@ -64,7 +64,7 @@ public final class MatchLobbyDialog extends JDialog {
         JPanel header = new JPanel(new BorderLayout(0, 6));
         header.setOpaque(false);
 
-        ImageIcon logo = ChessTheme.loadScaledImage("assets/Logo-Wide.png", 340, 90);
+        ImageIcon logo = ChessTheme.loadScaledImage("assets/Logo-Wide-Spectrum.png", 340, 90);
         if (logo != null) {
             JLabel logoLabel = new JLabel(logo);
             logoLabel.setHorizontalAlignment(JLabel.CENTER);
@@ -72,7 +72,7 @@ public final class MatchLobbyDialog extends JDialog {
         } else {
             JLabel fallbackTitle = new JLabel("Chess Legends: Beng Beng", JLabel.CENTER);
             fallbackTitle.setFont(ChessTheme.FONT_TITLE);
-            fallbackTitle.setForeground(ChessTheme.GOLD_PRIMARY);
+            fallbackTitle.setForeground(ChessTheme.ACCENT_MAGENTA);
             header.add(fallbackTitle, BorderLayout.NORTH);
         }
 
@@ -286,11 +286,11 @@ public final class MatchLobbyDialog extends JDialog {
 
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBackground(ChessTheme.BG_SURFACE);
-            setBorder(ChessTheme.goldBorder());
+            setBorder(ChessTheme.accentBorder());
 
             JLabel titleLabel = new JLabel(color == PlayerColor.WHITE ? "WHITE SEAT" : "BLACK SEAT");
             titleLabel.setFont(ChessTheme.FONT_SUBTITLE);
-            titleLabel.setForeground(ChessTheme.GOLD_PRIMARY);
+            titleLabel.setForeground(ChessTheme.ACCENT_MAGENTA);
             titleLabel.setAlignmentX(LEFT_ALIGNMENT);
 
             seatStatusLabel = new JLabel();
@@ -399,7 +399,7 @@ public final class MatchLobbyDialog extends JDialog {
             String username = usernameField.getText().trim();
             String pin = new String(pinField.getPassword()).trim();
             loginButton.setEnabled(false);
-            feedbackLabel.setForeground(ChessTheme.GOLD_HOVER);
+            feedbackLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
             feedbackLabel.setText("Checking credentials...");
 
             controller.authenticatePlayerAsync(
@@ -456,7 +456,7 @@ public final class MatchLobbyDialog extends JDialog {
             f.setFont(ChessTheme.FONT_BODY);
             f.setBackground(ChessTheme.BG_WINDOW);
             f.setForeground(ChessTheme.TEXT_PRIMARY);
-            f.setCaretColor(ChessTheme.GOLD_PRIMARY);
+            f.setCaretColor(ChessTheme.ACCENT_MAGENTA);
             f.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1),
                     BorderFactory.createEmptyBorder(4, 6, 4, 6)));
@@ -468,7 +468,7 @@ public final class MatchLobbyDialog extends JDialog {
             f.setFont(ChessTheme.FONT_BODY);
             f.setBackground(ChessTheme.BG_WINDOW);
             f.setForeground(ChessTheme.TEXT_PRIMARY);
-            f.setCaretColor(ChessTheme.GOLD_PRIMARY);
+            f.setCaretColor(ChessTheme.ACCENT_MAGENTA);
             f.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1),
                     BorderFactory.createEmptyBorder(4, 6, 4, 6)));

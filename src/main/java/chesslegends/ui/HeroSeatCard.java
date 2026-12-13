@@ -1,0 +1,278 @@
+package chesslegends.ui;
+
+import chesslegends.controller.PlayerSeat;
+import chesslegends.domain.model.GameState;
+import chesslegends.domain.model.enums.PieceType;
+import chesslegends.domain.model.enums.PlayerColor;
+import chesslegends.domain.model.enums.TimeControl;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+// Symmetric MLBB-inspired hero medallion card + chamfered polygonal clock readout.
+@SuppressWarnings("serial")
+public final class HeroSeatCard extends JPanel {
+
+    private final PlayerColor color;
+    private final AvatarMedallion avatar;
+    private final JLabel nameLabel;
+    private final JLabel tierLabel;
+    private final JLabel warmupOrbLabel;
+    private final CapturedPiecesStrip capturedStrip;
+    private boolean activeTurn;
+
+    public HeroSeatCard(PlayerColor color) {
+        this.color = color;
+        setOpaque(false);
+        setLayout(new BorderLayout(10, 6));
+        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+
+        avatar = new AvatarMedallion(color);
+
+        JPanel infoCol = new JPanel();
+        infoCol.setOpaque(false);
+        infoCol.setLayout(new BoxLayout(infoCol, BoxLayout.Y_AXIS));
+
+        nameLabel = new JLabel(color == PlayerColor.WHITE ? "White" : "Black");
+        nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        nameLabel.setForeground(ChessTheme.TEXT_PRIMARY);
+        nameLabel.setAlignmentX(LEFT_ALIGNMENT);
+
+        tierLabel = new JLabel("Unranked Guest");
+        tierLabel.setFont(ChessTheme.FONT_SMALL);
+        tierLabel.setForeground(ChessTheme.TEXT_SECONDARY);
+        tierLabel.setAlignmentX(LEFT_ALIGNMENT);
+
+        warmupOrbLabel = new JLabel("Skill Charge 0/6");
+        warmupOrbLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
+        warmupOrbLabel.setAlignmentX(LEFT_ALIGNMENT);
+
+        infoCol.add(Box.createVerticalStrut(4));
+        infoCol.add(nameLabel);
+        infoCol.add(Box.createVerticalStrut(2));
+        infoCol.add(tierLabel);
+        infoCol.add(Box.createVerticalStrut(4));
+        infoCol.add(warmupOrbLabel);
+
+        capturedStrip = new CapturedPiecesStrip(color.opponent());
+
+        JPanel topRow = new JPanel(new BorderLayout(12, 0));
+        topRow.setOpaque(false);
+        topRow.add(avatar, BorderLayout.WEST);
+        topRow.add(infoCol, BorderLayout.CENTER);
+
+        add(topRow, BorderLayout.CENTER);
+        add(capturedStrip, BorderLayout.SOUTH);
+    }
+
+    public void setSeatInfo(PlayerSeat seat) {
+        if (seat == null) {
+            return;
+        }
+        nameLabel.setText(seat.getDisplayName());
+        tierLabel.setText(seat.getRankBadgeText() + "  |  " + seat.color().name());
+        avatar.setAiSeat(seat.ai());
+        repaint();
+    }
+
+    public void updateProgress(long currentPly, boolean isActiveTurn, boolean aiThinking) {
+        this.activeTurn = isActiveTurn;
+        avatar.setActiveTurn(isActiveTurn);
+        long charge = Math.min(GameState.MIN_SKILL_PLY, currentPly);
+        if (aiThinking && color == PlayerColor.BLACK) {
+            warmupOrbLabel.setText("Calculating tactical move...");
+            warmupOrbLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
+        } else if (currentPly >= GameState.MIN_SKILL_PLY) {
+            warmupOrbLabel.setText("Skills Ready (" + charge + "/" + GameState.MIN_SKILL_PLY + ")");
+            warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
+        } else {
+            warmupOrbLabel.setText("Warmup " + charge + "/" + GameState.MIN_SKILL_PLY);
+            warmupOrbLabel.setForeground(ChessTheme.WARNING);
+        }
+        repaint();
+    }
+
+    public void updateCaptured(List<PieceType> capturedEnemyPieces, int materialLead) {
+        capturedStrip.updateMaterial(capturedEnemyPieces, materialLead);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
+
+            g2.setColor(ChessTheme.BG_GLASS);
+            g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
+
+            Color borderColor = activeTurn
+                    ? ChessTheme.ACCENT_MAGENTA
+                    : (color == PlayerColor.WHITE ? new Color(66, 226, 246, 130) : new Color(229, 83, 201, 130));
+            g2.setColor(borderColor);
+            g2.setStroke(new BasicStroke(activeTurn ? 2.0f : 1.2f));
+            g2.drawRoundRect(1, 1, w - 3, h - 3, 14, 14);
+        } finally {
+            g2.dispose();
+        }
+        super.paintComponent(g);
+    }
+
+    // Circular portrait medallion drawing a stylized Knight (Human) or Lord/Core (AI).
+    @SuppressWarnings("serial")
+    private static final class AvatarMedallion extends JPanel {
+        private final PlayerColor color;
+        private boolean aiSeat;
+        private boolean activeTurn;
+
+        AvatarMedallion(PlayerColor color) {
+            this.color = color;
+            setOpaque(false);
+            setPreferredSize(new Dimension(78, 78));
+            setMinimumSize(new Dimension(78, 78));
+        }
+
+        void setAiSeat(boolean aiSeat) {
+            this.aiSeat = aiSeat;
+            repaint();
+        }
+
+        void setActiveTurn(boolean activeTurn) {
+            this.activeTurn = activeTurn;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int size = Math.min(getWidth(), getHeight()) - 6;
+                int x = (getWidth() - size) / 2;
+                int y = (getHeight() - size) / 2;
+                double cx = x + size * 0.5;
+                double cy = y + size * 0.5;
+
+                if (activeTurn) {
+                    g2.setPaint(new RadialGradientPaint(
+                            new Point2D.Double(cx, cy),
+                            (float) (size * 0.58),
+                            new float[]{0.6f, 1f},
+                            new Color[]{new Color(229, 83, 201, 120), new Color(229, 83, 201, 0)}));
+                    g2.fill(new Ellipse2D.Double(x - 4, y - 4, size + 8, size + 8));
+                }
+
+                Color coreTop = color == PlayerColor.WHITE ? new Color(26, 48, 86) : new Color(34, 22, 52);
+                Color coreBot = new Color(11, 16, 30);
+                g2.setPaint(new GradientPaint(x, y, coreTop, x, y + size, coreBot));
+                g2.fill(new Ellipse2D.Double(x, y, size, size));
+
+                PieceType emblemType = aiSeat
+                        ? PieceType.KING
+                        : (color == PlayerColor.WHITE ? PieceType.KNIGHT : PieceType.QUEEN);
+                Color glyphColor = color == PlayerColor.WHITE ? ChessTheme.TEXT_PRIMARY : ChessTheme.ACCENT_MAGENTA_HOVER;
+                MythicalPieceRenderer.drawSkillGlyph(g2, emblemType, cx, cy, size * 0.34, glyphColor);
+
+                Color ring = activeTurn
+                        ? ChessTheme.ACCENT_MAGENTA
+                        : (color == PlayerColor.WHITE ? ChessTheme.MLBB_CYAN : ChessTheme.ACCENT_MAGENTA_MUTED);
+                g2.setColor(ring);
+                g2.setStroke(new BasicStroke(activeTurn ? 3.0f : 2.2f));
+                g2.draw(new Ellipse2D.Double(x, y, size, size));
+            } finally {
+                g2.dispose();
+            }
+        }
+    }
+
+    // Angled HUD clock plate matching the bottom-left / bottom-right corner timers.
+    @SuppressWarnings("serial")
+    public static final class PolygonalClockBadge extends JPanel {
+        private final PlayerColor color;
+        private String timeText = "10:00";
+        private boolean isTurn;
+        private boolean critical;
+
+        public PolygonalClockBadge(PlayerColor color) {
+            this.color = color;
+            setOpaque(false);
+            setPreferredSize(new Dimension(210, 48));
+        }
+
+        public void updateClock(long remainingMs, TimeControl timeControl, boolean isTurn) {
+            this.timeText = ChessTheme.formatClock(remainingMs, timeControl);
+            this.isTurn = isTurn;
+            this.critical = remainingMs <= 10_000L && remainingMs > 0L;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                int w = getWidth();
+                int h = getHeight();
+                int cut = 14;
+
+                Path2D poly = new Path2D.Double();
+                poly.moveTo(cut, 2);
+                poly.lineTo(w - cut, 2);
+                poly.lineTo(w - 2, h / 2.0);
+                poly.lineTo(w - cut, h - 2);
+                poly.lineTo(cut, h - 2);
+                poly.lineTo(2, h / 2.0);
+                poly.closePath();
+
+                g2.setPaint(new GradientPaint(
+                        0, 0, new Color(18, 28, 48, 235),
+                        0, h, new Color(10, 15, 28, 240)));
+                g2.fill(poly);
+
+                Color rim = critical
+                        ? ChessTheme.DANGER
+                        : (isTurn ? ChessTheme.ACCENT_MAGENTA : ChessTheme.BORDER_SUBTLE);
+                g2.setColor(rim);
+                g2.setStroke(new BasicStroke(isTurn || critical ? 2.2f : 1.4f));
+                g2.draw(poly);
+
+                String sideTag = color == PlayerColor.WHITE ? "WHITE" : "BLACK";
+                g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
+                g2.setColor(ChessTheme.TEXT_SECONDARY);
+                g2.drawString(sideTag, 22, h / 2 + 4);
+
+                g2.setFont(ChessTheme.FONT_MONO_CLOCK);
+                FontMetrics fm = g2.getFontMetrics();
+                Color clockColor = critical
+                        ? ChessTheme.DANGER
+                        : (isTurn ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.TEXT_PRIMARY);
+                g2.setColor(clockColor);
+                g2.drawString(timeText, w - fm.stringWidth(timeText) - 24, (h + fm.getAscent()) / 2 - 3);
+            } finally {
+                g2.dispose();
+            }
+        }
+    }
+}

@@ -14,10 +14,11 @@ import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
 import chesslegends.domain.model.enums.TimeControl;
 import chesslegends.domain.model.pieces.ChessPiece;
+import chesslegends.domain.rules.EloOutcome;
 import chesslegends.ui.dialogs.LeaderboardDialog;
-import chesslegends.ui.dialogs.MatchLobbyDialog;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -48,7 +49,24 @@ import javax.swing.SwingUtilities;
 @SuppressWarnings("serial")
 public final class MainFrame extends JFrame implements GameSessionListener {
 
+    private static final String CARD_MODE = "MODE";
+    private static final String CARD_AI_SETUP = "AI_SETUP";
+    private static final String CARD_PVP_SETUP = "PVP_SETUP";
+    private static final String CARD_TIME = "TIME";
+    private static final String CARD_ARENA = "ARENA";
+
+    private static final String DEFAULT_CONTROL_HINT =
+            "Left-click: Move / Premove on AI turn  |  Skill Orb / Right-click / [Q]: Cast Skill  |  [Esc]: Cancel";
+
     private final GameController controller;
+    private final CardLayout stageLayout;
+    private final ArenaBackdropPanel rootBackdrop;
+
+    private final ModeSelectionPanel modePanel;
+    private final MatchSetupPanel aiSetupPanel;
+    private final MatchSetupPanel pvpSetupPanel;
+    private final TimeControlPanel timeControlPanel;
+
     private final BoardPanel boardPanel;
     private final SkillPanel skillPanel;
     private final BattleLogPanel battleLogPanel;
@@ -58,11 +76,12 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
     private final JLabel dbStatusBadge;
     private final JLabel controlHintLabel;
-    private final JComboBox<String> quickModeCombo;
-    private final JComboBox<AiDifficulty> quickDifficultyCombo;
-    private final JComboBox<TimeControl> quickClockCombo;
-    private final PlayerClockCard blackClockCard;
-    private final PlayerClockCard whiteClockCard;
+    private final JLabel arenaDifficultyLabel;
+    private final JComboBox<AiDifficulty> liveDifficultyCombo;
+    private final HeroSeatCard whiteHeroCard;
+    private final HeroSeatCard blackHeroCard;
+    private final HeroSeatCard.PolygonalClockBadge whiteClockBadge;
+    private final HeroSeatCard.PolygonalClockBadge blackClockBadge;
     private final JButton sfxButton;
     private final JButton pauseButton;
     private final JButton resignButton;
@@ -71,7 +90,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private Position selectedSquare;
     private List<GameAction> selectedLegalActions = Collections.emptyList();
     private boolean skillTargetingMode;
-    private boolean updatingQuickControls;
+    private boolean updatingHudControls;
     private long lastSoundedPly = -1L;
 
     private Position premoveSelected;
@@ -101,122 +120,65 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             }
         });
 
-        setMinimumSize(new Dimension(1180, 780));
-        setSize(new Dimension(1280, 840));
+        setMinimumSize(new Dimension(1220, 790));
+        setSize(new Dimension(1340, 860));
         setLocationRelativeTo(null);
 
-        JPanel root = new JPanel(new BorderLayout(12, 8));
-        root.setBackground(ChessTheme.BG_WINDOW);
-        root.setBorder(BorderFactory.createEmptyBorder(8, 14, 10, 14));
+        stageLayout = new CardLayout();
+        rootBackdrop = new ArenaBackdropPanel(stageLayout);
 
-        // Top HUD: brand + quick Vs AI / difficulty / clock controls + ranked lobby actions.
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
-        topBar.setBackground(ChessTheme.BG_SURFACE);
-        topBar.setBorder(ChessTheme.goldBorder());
+        modePanel = new ModeSelectionPanel(this::openLeaderboard, this::toggleSoundEffects, null);
+        aiSetupPanel = new MatchSetupPanel(controller, this::openLeaderboard, true);
+        pvpSetupPanel = new MatchSetupPanel(controller, this::openLeaderboard, false);
+        timeControlPanel = new TimeControlPanel();
 
-        JPanel brandBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        brandBox.setOpaque(false);
-        ImageIcon miniLogo = ChessTheme.loadScaledImage("assets/App-Icon.png", 30, 30);
-        if (miniLogo != null) {
-            brandBox.add(new JLabel(miniLogo));
-        }
-        JLabel titleLabel = new JLabel("Chess Legends");
-        titleLabel.setFont(ChessTheme.FONT_TITLE);
-        titleLabel.setForeground(ChessTheme.GOLD_PRIMARY);
-        brandBox.add(titleLabel);
+        modePanel.setOnContinueToSetup(vsAi -> {
+            MatchSetupPanel selectedPanel = vsAi ? aiSetupPanel : pvpSetupPanel;
+            stageLayout.show(rootBackdrop, vsAi ? CARD_AI_SETUP : CARD_PVP_SETUP);
+            selectedPanel.enterSetup(controller.getCurrentConfig());
+        });
+        aiSetupPanel.setOnBackToMode(() -> stageLayout.show(rootBackdrop, CARD_MODE));
+        pvpSetupPanel.setOnBackToMode(() -> stageLayout.show(rootBackdrop, CARD_MODE));
+        aiSetupPanel.setOnContinueToTime(config -> showTimeControl(config, CARD_AI_SETUP));
+        pvpSetupPanel.setOnContinueToTime(config -> showTimeControl(config, CARD_PVP_SETUP));
+        timeControlPanel.setOnStartMatch(controller::startMatch);
 
+        // Initialize Step 3 Arena components
         dbStatusBadge = new JLabel("Checking MariaDB...");
         dbStatusBadge.setFont(ChessTheme.FONT_SMALL);
         dbStatusBadge.setForeground(ChessTheme.TEXT_SECONDARY);
 
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        toolbar.setOpaque(false);
+        arenaDifficultyLabel = hudLabel("AI:");
+        liveDifficultyCombo = new JComboBox<>(AiDifficulty.values());
+        liveDifficultyCombo.setSelectedItem(AiDifficulty.MEDIUM);
+        ChessTheme.styleInteractiveCombo(liveDifficultyCombo);
+        liveDifficultyCombo.addActionListener(e -> handleLiveDifficultyChanged());
 
-        quickModeCombo = new JComboBox<>(new String[]{"Vs AI", "Local PvP"});
-        quickDifficultyCombo = new JComboBox<>(AiDifficulty.values());
-        quickDifficultyCombo.setSelectedItem(AiDifficulty.MEDIUM);
-        quickClockCombo = new JComboBox<>(TimeControl.values());
-        quickClockCombo.setSelectedItem(TimeControl.NORMAL);
-        ChessTheme.styleInteractiveCombo(quickModeCombo);
-        ChessTheme.styleInteractiveCombo(quickDifficultyCombo);
-        ChessTheme.styleInteractiveCombo(quickClockCombo);
-
-        quickModeCombo.addActionListener(e -> {
-            if (updatingQuickControls) {
-                return;
-            }
-            boolean vsAi = "Vs AI".equals(quickModeCombo.getSelectedItem());
-            quickDifficultyCombo.setEnabled(vsAi);
-            controller.startQuickMatch(
-                    vsAi,
-                    (AiDifficulty) quickDifficultyCombo.getSelectedItem(),
-                    (TimeControl) quickClockCombo.getSelectedItem());
-        });
-
-        quickDifficultyCombo.addActionListener(e -> handleQuickDifficultyChanged());
-
-        quickClockCombo.addActionListener(e -> {
-            if (updatingQuickControls) {
-                return;
-            }
-            boolean vsAi = "Vs AI".equals(quickModeCombo.getSelectedItem());
-            controller.startQuickMatch(
-                    vsAi,
-                    (AiDifficulty) quickDifficultyCombo.getSelectedItem(),
-                    (TimeControl) quickClockCombo.getSelectedItem());
-        });
-
-        JButton lobbyButton = ChessTheme.createPrimaryButton("Ranked Lobby");
-        JButton leaderboardButton = ChessTheme.createSecondaryButton("Leaderboard");
         sfxButton = ChessTheme.createSecondaryButton("SFX: ON");
         pauseButton = ChessTheme.createSecondaryButton("Pause");
         resignButton = ChessTheme.createDangerButton("Resign");
 
-        lobbyButton.setToolTipText("Configure ranked seats, opponent mode, and clock control.");
+        JButton menuButton = ChessTheme.createSecondaryButton("<- Change Mode");
+        JButton leaderboardButton = ChessTheme.createSecondaryButton("Leaderboard");
+
+        menuButton.setToolTipText("Return to Step 1 to switch mode, difficulty, or accounts.");
         leaderboardButton.setToolTipText("View registered players and ELO standings.");
         sfxButton.setToolTipText("Toggle sound effects.");
         pauseButton.setToolTipText("Pause or resume the active match clock.");
         resignButton.setToolTipText("Resign the current match.");
 
-        lobbyButton.addActionListener(e -> openMatchLobby());
+        menuButton.addActionListener(e -> returnToModeSelection());
         leaderboardButton.addActionListener(e -> openLeaderboard());
         sfxButton.addActionListener(e -> toggleSoundEffects());
         pauseButton.addActionListener(e -> controller.togglePause());
         resignButton.addActionListener(e -> controller.resignCurrentMatch());
 
-        toolbar.add(hudLabel("Mode:"));
-        toolbar.add(quickModeCombo);
-        toolbar.add(hudLabel("AI:"));
-        toolbar.add(quickDifficultyCombo);
-        toolbar.add(hudLabel("Clock:"));
-        toolbar.add(quickClockCombo);
-        toolbar.add(lobbyButton);
-        toolbar.add(leaderboardButton);
-        toolbar.add(sfxButton);
-        toolbar.add(pauseButton);
-        toolbar.add(resignButton);
-
-        topBar.add(brandBox, BorderLayout.WEST);
-        topBar.add(dbStatusBadge, BorderLayout.EAST);
-
-        // MLBB-inspired top combat announcer & capture scoreboard bar.
         announcerBar = new CombatAnnouncerBar();
 
-        JPanel headerStack = new JPanel(new BorderLayout(0, 6));
-        headerStack.setOpaque(false);
-        headerStack.add(topBar, BorderLayout.NORTH);
-        JPanel toolbarStack = new JPanel(new BorderLayout(0, 6));
-        toolbarStack.setOpaque(false);
-        toolbarStack.add(toolbar, BorderLayout.NORTH);
-        toolbarStack.add(announcerBar, BorderLayout.SOUTH);
-        headerStack.add(toolbarStack, BorderLayout.SOUTH);
-
-        // Center column: Black card + Mythical Board + White card + on-board shortcut hint.
-        JPanel centerColumn = new JPanel(new BorderLayout(0, 6));
-        centerColumn.setOpaque(false);
-
-        blackClockCard = new PlayerClockCard("Bot (MEDIUM)", PlayerColor.BLACK);
-        whiteClockCard = new PlayerClockCard("White", PlayerColor.WHITE);
+        whiteHeroCard = new HeroSeatCard(PlayerColor.WHITE);
+        blackHeroCard = new HeroSeatCard(PlayerColor.BLACK);
+        whiteClockBadge = new HeroSeatCard.PolygonalClockBadge(PlayerColor.WHITE);
+        blackClockBadge = new HeroSeatCard.PolygonalClockBadge(PlayerColor.BLACK);
 
         boardPanel = new BoardPanel();
         boardPanel.setSquareClickListener(this::handleBoardSquareClick);
@@ -224,72 +186,150 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         boardPanel.setPremoveCancelListener(this::clearPremoveState);
         boardPanel.setEscapeListener(this::clearAllSelections);
 
-        controlHintLabel = new JLabel(DEFAULT_CONTROL_HINT, JLabel.CENTER);
-        controlHintLabel.setFont(ChessTheme.FONT_SMALL);
-        controlHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-
-        JPanel southCenter = new JPanel(new BorderLayout(0, 4));
-        southCenter.setOpaque(false);
-        southCenter.add(whiteClockCard, BorderLayout.NORTH);
-        southCenter.add(controlHintLabel, BorderLayout.SOUTH);
-
-        centerColumn.add(blackClockCard, BorderLayout.NORTH);
-        centerColumn.add(boardPanel, BorderLayout.CENTER);
-        centerColumn.add(southCenter, BorderLayout.SOUTH);
-
-        // Right sidebar: Circular MLBB SkillPanel + BattleLogPanel.
-        JPanel rightSidebar = new JPanel(new BorderLayout(0, 10));
-        rightSidebar.setOpaque(false);
         skillPanel = new SkillPanel();
         skillPanel.setToggleSkillTargetListener(this::handleBoardSkillOrbTrigger);
         battleLogPanel = new BattleLogPanel();
 
-        rightSidebar.add(skillPanel, BorderLayout.NORTH);
-        rightSidebar.add(battleLogPanel, BorderLayout.CENTER);
+        controlHintLabel = new JLabel(DEFAULT_CONTROL_HINT, JLabel.CENTER);
+        controlHintLabel.setFont(ChessTheme.FONT_SMALL);
+        controlHintLabel.setForeground(ChessTheme.TEXT_SECONDARY);
 
-        root.add(headerStack, BorderLayout.NORTH);
-        root.add(centerColumn, BorderLayout.CENTER);
-        root.add(rightSidebar, BorderLayout.EAST);
+        JPanel arenaPanel = buildArenaPanel(menuButton, leaderboardButton);
 
-        setContentPane(root);
+        rootBackdrop.add(modePanel, CARD_MODE);
+        rootBackdrop.add(aiSetupPanel, CARD_AI_SETUP);
+        rootBackdrop.add(pvpSetupPanel, CARD_PVP_SETUP);
+        rootBackdrop.add(timeControlPanel, CARD_TIME);
+        rootBackdrop.add(arenaPanel, CARD_ARENA);
+
+        setContentPane(rootBackdrop);
 
         resultOverlay = new MatchResultOverlay();
         resultOverlay.setVisible(false);
         setGlassPane(resultOverlay);
+
+        stageLayout.show(rootBackdrop, CARD_MODE);
     }
 
-    private static final String DEFAULT_CONTROL_HINT =
-            "Left-click: Move / Premove on AI turn  |  Skill Orb / Right-click / [Q]: Cast Skill  |  [Esc]: Cancel";
+    private void showTimeControl(MatchConfig config, String returnCard) {
+        timeControlPanel.enterTimeControl(config);
+        timeControlPanel.setOnBack(() -> stageLayout.show(rootBackdrop, returnCard));
+        stageLayout.show(rootBackdrop, CARD_TIME);
+    }
+
+    private JPanel buildArenaPanel(JButton menuButton, JButton leaderboardButton) {
+        JPanel arena = new JPanel(new BorderLayout(14, 10));
+        arena.setOpaque(false);
+        arena.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
+
+        // Top HUD bar + combat announcer strip
+        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        topBar.setOpaque(false);
+
+        JPanel brandBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        brandBox.setOpaque(false);
+        ImageIcon miniLogo = ChessTheme.loadScaledImage("assets/App-Icon-Spectrum.png", 30, 30);
+        if (miniLogo != null) {
+            brandBox.add(new JLabel(miniLogo));
+        }
+        JLabel titleLabel = new JLabel("CHESS LEGENDS");
+        titleLabel.setFont(ChessTheme.FONT_TITLE);
+        titleLabel.setForeground(ChessTheme.MLBB_CYAN);
+        brandBox.add(titleLabel);
+        JLabel battleStepLabel = new JLabel("STEP 4 OF 4  |  BATTLE ARENA");
+        battleStepLabel.setFont(ChessTheme.FONT_SMALL);
+        battleStepLabel.setForeground(ChessTheme.ACCENT_MAGENTA);
+        battleStepLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(ChessTheme.ACCENT_MAGENTA),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        battleStepLabel.getAccessibleContext().setAccessibleName("Step 3 of 3, Battle Arena");
+        brandBox.add(battleStepLabel);
+        brandBox.add(dbStatusBadge);
+
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        toolbar.setOpaque(false);
+        toolbar.add(arenaDifficultyLabel);
+        toolbar.add(liveDifficultyCombo);
+        toolbar.add(menuButton);
+        toolbar.add(leaderboardButton);
+        toolbar.add(sfxButton);
+        toolbar.add(pauseButton);
+        toolbar.add(resignButton);
+
+        topBar.add(brandBox, BorderLayout.WEST);
+        topBar.add(toolbar, BorderLayout.EAST);
+
+        JPanel headerStack = new JPanel(new BorderLayout(0, 6));
+        headerStack.setOpaque(false);
+        headerStack.add(topBar, BorderLayout.NORTH);
+        headerStack.add(announcerBar, BorderLayout.SOUTH);
+
+        // Symmetric 3-column layout matching reference image:
+        // Left Wing (White Hero + Signature Skill + Left Clock) | Center (Board) | Right Wing (Black Hero + Log + Right Clock)
+        JPanel leftWing = new JPanel(new BorderLayout(0, 10));
+        leftWing.setOpaque(false);
+        leftWing.setPreferredSize(new Dimension(300, 640));
+
+        JPanel leftClockWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        leftClockWrap.setOpaque(false);
+        leftClockWrap.add(whiteClockBadge);
+
+        leftWing.add(whiteHeroCard, BorderLayout.NORTH);
+        leftWing.add(skillPanel, BorderLayout.CENTER);
+        leftWing.add(leftClockWrap, BorderLayout.SOUTH);
+
+        JPanel centerStage = new JPanel(new BorderLayout(0, 6));
+        centerStage.setOpaque(false);
+        centerStage.add(boardPanel, BorderLayout.CENTER);
+        centerStage.add(controlHintLabel, BorderLayout.SOUTH);
+
+        JPanel rightWing = new JPanel(new BorderLayout(0, 10));
+        rightWing.setOpaque(false);
+        rightWing.setPreferredSize(new Dimension(300, 640));
+
+        JPanel rightClockWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        rightClockWrap.setOpaque(false);
+        rightClockWrap.add(blackClockBadge);
+
+        rightWing.add(blackHeroCard, BorderLayout.NORTH);
+        rightWing.add(battleLogPanel, BorderLayout.CENTER);
+        rightWing.add(rightClockWrap, BorderLayout.SOUTH);
+
+        arena.add(headerStack, BorderLayout.NORTH);
+        arena.add(leftWing, BorderLayout.WEST);
+        arena.add(centerStage, BorderLayout.CENTER);
+        arena.add(rightWing, BorderLayout.EAST);
+
+        return arena;
+    }
 
     public void initializeAndStartDefaultMatch() {
         controller.checkDatabaseAvailabilityAsync();
-        controller.startQuickMatch(true, AiDifficulty.MEDIUM, TimeControl.NORMAL);
+        stageLayout.show(rootBackdrop, CARD_MODE);
     }
 
-    private void handleQuickDifficultyChanged() {
-        if (updatingQuickControls) {
+    private void returnToModeSelection() {
+        resultOverlay.hideOverlay();
+        controller.shutdown();
+        clearAllSelections();
+        controller.checkDatabaseAvailabilityAsync();
+        stageLayout.show(rootBackdrop, CARD_MODE);
+    }
+
+    private void handleLiveDifficultyChanged() {
+        if (updatingHudControls) {
             return;
         }
-        AiDifficulty chosen = (AiDifficulty) quickDifficultyCombo.getSelectedItem();
+        AiDifficulty chosen = (AiDifficulty) liveDifficultyCombo.getSelectedItem();
         if (chosen == null) {
             return;
         }
         if (controller.getCurrentConfig() != null && controller.getCurrentConfig().isVsAi()) {
             controller.setLiveAiDifficulty(chosen);
-            blackClockCard.setSeatInfo(PlayerSeat.ai(PlayerColor.BLACK, chosen));
-            announcerBar.setHeadline("AI DIFFICULTY: " + chosen.name() + " (DEPTH " + chosen.getMaxDepth() + ")",
-                    ChessTheme.GOLD_PRIMARY);
-        } else {
-            controller.startQuickMatch(true, chosen, (TimeControl) quickClockCombo.getSelectedItem());
-        }
-    }
-
-    private void openMatchLobby() {
-        MatchLobbyDialog dialog = new MatchLobbyDialog(this, controller, controller.getCurrentConfig());
-        dialog.setVisible(true);
-        MatchConfig chosen = dialog.getSelectedConfig();
-        if (chosen != null) {
-            controller.startMatch(chosen);
+            blackHeroCard.setSeatInfo(PlayerSeat.ai(PlayerColor.BLACK, chosen));
+            announcerBar.setHeadline(
+                    "AI DIFFICULTY: " + chosen.name() + " (DEPTH " + chosen.getMaxDepth() + ")",
+                    ChessTheme.ACCENT_MAGENTA);
         }
     }
 
@@ -371,7 +411,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
         ChessPiece clickedPiece = latestSnapshot.getPieceAt(clicked);
 
-        // Clicking a valid premove destination queues the premove immediately.
         if (premoveSelected != null
                 && premoveTargets.contains(clicked)
                 && (clickedPiece == null || clickedPiece.getOwner() != PlayerColor.WHITE)) {
@@ -383,13 +422,11 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             return;
         }
 
-        // Clicking the same selected premove piece toggles selection off.
         if (clicked.equals(premoveSelected)) {
             clearPremoveState();
             return;
         }
 
-        // Clicking any White piece selects it to queue a premove while AI thinks.
         if (clickedPiece != null && clickedPiece.getOwner() == PlayerColor.WHITE) {
             queuedPremoveFrom = null;
             queuedPremoveTo = null;
@@ -464,7 +501,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
     }
 
-    // Standard chess premove geometry for White (allows pre-queuing potential captures while AI thinks).
     private static Set<Position> computePremoveTargets(GameSnapshot snapshot, ChessPiece piece) {
         Set<Position> targets = new HashSet<>();
         int r = piece.getPosition().row();
@@ -537,22 +573,24 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     }
 
     private void syncQuickHudControls(MatchConfig config) {
-        updatingQuickControls = true;
+        updatingHudControls = true;
         try {
-            quickModeCombo.setSelectedItem(config.isVsAi() ? "Vs AI" : "Local PvP");
-            quickDifficultyCombo.setEnabled(config.isVsAi());
-            if (config.isVsAi()) {
-                quickDifficultyCombo.setSelectedItem(config.aiDifficulty());
+            boolean vsAi = config.isVsAi();
+            arenaDifficultyLabel.setVisible(vsAi);
+            liveDifficultyCombo.setVisible(vsAi);
+            if (vsAi) {
+                liveDifficultyCombo.setSelectedItem(config.aiDifficulty());
             }
-            quickClockCombo.setSelectedItem(config.timeControl());
         } finally {
-            updatingQuickControls = false;
+            updatingHudControls = false;
         }
     }
 
     @Override
     public void onMatchStarted(MatchConfig config, GameSnapshot initialSnapshot) {
         resultOverlay.hideOverlay();
+        stageLayout.show(rootBackdrop, CARD_ARENA);
+
         this.latestSnapshot = initialSnapshot;
         this.lastSoundedPly = initialSnapshot.getCurrentPly();
         this.selectedSquare = null;
@@ -565,15 +603,15 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         syncQuickHudControls(config);
         battleLogPanel.clearLog();
-        whiteClockCard.setSeatInfo(config.whiteSeat());
-        blackClockCard.setSeatInfo(config.blackSeat());
+        whiteHeroCard.setSeatInfo(config.whiteSeat());
+        blackHeroCard.setSeatInfo(config.blackSeat());
+        updateMaterialAndSeats(initialSnapshot, false);
 
         String banner = config.isVsAi()
                 ? "VS AI (" + config.aiDifficulty().name() + ")  |  OPENING WARMUP 0/6"
                 : "LOCAL PVP  |  OPENING WARMUP 0/6";
         announcerBar.updateScoreboard(0, 0, 0);
-        announcerBar.setHeadline(banner, ChessTheme.GOLD_PRIMARY);
-        updateCapturedMaterialFromSnapshot(initialSnapshot);
+        announcerBar.setHeadline(banner, ChessTheme.ACCENT_MAGENTA);
 
         updateControlsForStatus(initialSnapshot);
         battleLogPanel.updateStatus(initialSnapshot);
@@ -595,8 +633,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 selectedLegalActions = controller.getLegalActionsForPiece(selectedSquare);
             }
         }
+        updateMaterialAndSeats(snapshot, false);
         updateAnnouncerFromSnapshot(snapshot);
-        updateCapturedMaterialFromSnapshot(snapshot);
         updateControlsForStatus(snapshot);
         battleLogPanel.updateStatus(snapshot);
         syncSelectionViews();
@@ -634,8 +672,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             TimeControl timeControl,
             PlayerColor activeColor) {
         boolean running = latestSnapshot != null && latestSnapshot.getStatus() == MatchStatus.IN_PROGRESS;
-        whiteClockCard.updateClock(whiteTimeMs, timeControl, running && activeColor == PlayerColor.WHITE);
-        blackClockCard.updateClock(blackTimeMs, timeControl, running && activeColor == PlayerColor.BLACK);
+        whiteClockBadge.updateClock(whiteTimeMs, timeControl, running && activeColor == PlayerColor.WHITE);
+        blackClockBadge.updateClock(blackTimeMs, timeControl, running && activeColor == PlayerColor.BLACK);
     }
 
     @Override
@@ -646,22 +684,28 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     @Override
     public void onAiThinkingChanged(boolean thinking) {
         battleLogPanel.setAiThinking(thinking);
+        if (latestSnapshot != null) {
+            updateMaterialAndSeats(latestSnapshot, thinking);
+        }
     }
 
     @Override
     public void onDatabaseStatusChanged(boolean online, String statusMessage) {
         dbStatusBadge.setText(statusMessage);
         dbStatusBadge.setForeground(online ? ChessTheme.SUCCESS : ChessTheme.WARNING);
+        modePanel.setDatabaseStatus(online, statusMessage);
+        aiSetupPanel.setDatabaseStatus(online, statusMessage);
+        pvpSetupPanel.setDatabaseStatus(online, statusMessage);
     }
 
     @Override
     public void onMatchEnded(GameSnapshot finalSnapshot, String summaryMessage) {
         this.latestSnapshot = finalSnapshot;
         clearAllSelections();
-        updateCapturedMaterialFromSnapshot(finalSnapshot);
+        updateMaterialAndSeats(finalSnapshot, false);
         updateControlsForStatus(finalSnapshot);
         battleLogPanel.updateStatus(finalSnapshot);
-        announcerBar.setHeadline("MATCH ENDED: " + summaryMessage.toUpperCase(), ChessTheme.GOLD_HOVER);
+        announcerBar.setHeadline("MATCH ENDED: " + summaryMessage.toUpperCase(), ChessTheme.ACCENT_MAGENTA_HOVER);
 
         MatchConfig cfg = controller.getCurrentConfig();
         boolean vsAi = cfg != null && cfg.isVsAi();
@@ -677,22 +721,103 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             variant = MatchResultOverlay.BannerVariant.DRAW;
             bannerTitle = "DRAW";
         }
-        resultOverlay.showResult(variant, bannerTitle, summaryMessage, this::startRematch, null);
+        EloOutcome eloOutcome = controller.getRankedEloOutcome(finalSnapshot);
+        resultOverlay.showResult(
+                variant,
+                bannerTitle,
+                summaryMessage,
+                describeScoreReward(cfg, finalSnapshot, eloOutcome),
+                this::openLeaderboard,
+                this::returnToModeSelection,
+                () -> announcerBar.setHeadline("REVIEW POSISI AKHIR", ChessTheme.MLBB_CYAN));
         soundEffects.play(SoundEffects.Cue.NOTIFY);
+    }
+
+    private String describeScoreReward(MatchConfig config, GameSnapshot snapshot, EloOutcome outcome) {
+        if (config == null || snapshot == null || outcome == null) {
+            return "Laga unranked · tidak ada tambahan ELO";
+        }
+        if (snapshot.getStatus() == MatchStatus.DRAW) {
+            return "Seri · Putih " + signedElo(outcome.whiteDelta())
+                    + " ELO · Hitam " + signedElo(outcome.blackDelta()) + " ELO";
+        }
+
+        PlayerColor winnerColor = snapshot.getStatus() == MatchStatus.WHITE_WIN
+                ? PlayerColor.WHITE : PlayerColor.BLACK;
+        PlayerSeat winner = winnerColor == PlayerColor.WHITE ? config.whiteSeat() : config.blackSeat();
+        int winnerDelta = winnerColor == PlayerColor.WHITE ? outcome.whiteDelta() : outcome.blackDelta();
+        int winnerNewElo = winnerColor == PlayerColor.WHITE ? outcome.whiteNewElo() : outcome.blackNewElo();
+        if (winner.isRegisteredHuman()) {
+            int previousElo = winner.registeredPlayer().getEloRating();
+            return "Tambahan ELO pemenang: " + signedElo(winnerDelta)
+                    + "  (" + previousElo + " → " + winnerNewElo + ")";
+        }
+
+        int humanDelta = config.whiteSeat().isRegisteredHuman()
+                ? outcome.whiteDelta() : outcome.blackDelta();
+        return "AI menang · perubahan ELO pemain: " + signedElo(humanDelta);
+    }
+
+    private static String signedElo(int delta) {
+        return delta > 0 ? "+" + delta : Integer.toString(delta);
     }
 
     @Override
     public void onSeatsUpdated(MatchConfig config) {
         if (config != null) {
-            whiteClockCard.setSeatInfo(config.whiteSeat());
-            blackClockCard.setSeatInfo(config.blackSeat());
+            whiteHeroCard.setSeatInfo(config.whiteSeat());
+            blackHeroCard.setSeatInfo(config.blackSeat());
         }
+    }
+
+    private void updateMaterialAndSeats(GameSnapshot snapshot, boolean aiThinking) {
+        if (snapshot == null) {
+            return;
+        }
+        boolean running = snapshot.getStatus() == MatchStatus.IN_PROGRESS;
+        whiteHeroCard.updateProgress(
+                snapshot.getCurrentPly(),
+                running && snapshot.getActiveColor() == PlayerColor.WHITE,
+                false);
+        blackHeroCard.updateProgress(
+                snapshot.getCurrentPly(),
+                running && snapshot.getActiveColor() == PlayerColor.BLACK,
+                aiThinking);
+
+        List<PieceType> capturedByWhite = new ArrayList<>();
+        List<PieceType> capturedByBlack = new ArrayList<>();
+        for (RecordedMove move : snapshot.getMoveHistory()) {
+            if (move.capturedPiece() == null) {
+                continue;
+            }
+            if (move.getActorColor() == PlayerColor.WHITE) {
+                capturedByWhite.add(move.capturedPiece());
+            } else {
+                capturedByBlack.add(move.capturedPiece());
+            }
+        }
+        int whiteMaterial = sumNonKingMaterial(snapshot.getPieces(PlayerColor.WHITE));
+        int blackMaterial = sumNonKingMaterial(snapshot.getPieces(PlayerColor.BLACK));
+        whiteHeroCard.updateCaptured(capturedByWhite, Math.max(0, whiteMaterial - blackMaterial));
+        blackHeroCard.updateCaptured(capturedByBlack, Math.max(0, blackMaterial - whiteMaterial));
+    }
+
+    private static int sumNonKingMaterial(List<ChessPiece> pieces) {
+        int sum = 0;
+        for (ChessPiece piece : pieces) {
+            if (piece.getPieceType() != PieceType.KING) {
+                sum += piece.getMaterialValue() / 100;
+            }
+        }
+        return sum;
     }
 
     private void toggleSoundEffects() {
         boolean nextMuted = !soundEffects.isMuted();
         soundEffects.setMuted(nextMuted);
-        sfxButton.setText(nextMuted ? "SFX: OFF" : "SFX: ON");
+        String label = nextMuted ? "SFX: OFF" : "SFX: ON";
+        sfxButton.setText(label);
+        modePanel.setSfxMuted(nextMuted);
         if (!nextMuted) {
             soundEffects.play(SoundEffects.Cue.NOTIFY);
         }
@@ -716,15 +841,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         if (snapshot.getStatus() == MatchStatus.IN_PROGRESS && snapshot.isActiveKingInCheck()) {
             soundEffects.play(SoundEffects.Cue.NOTIFY);
         }
-    }
-
-    private void startRematch() {
-        MatchConfig cfg = controller.getCurrentConfig();
-        if (cfg != null) {
-            controller.startMatch(cfg);
-            return;
-        }
-        controller.startQuickMatch(true, AiDifficulty.MEDIUM, TimeControl.NORMAL);
     }
 
     private void updateAnnouncerFromSnapshot(GameSnapshot snapshot) {
@@ -760,7 +876,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 announcerBar.setHeadline(
                         last.getActorColor().name() + " " + last.pieceType().name()
                                 + " HAS SLAIN " + last.capturedPiece().name() + "!",
-                        ChessTheme.GOLD_HOVER);
+                        ChessTheme.ACCENT_MAGENTA_HOVER);
                 return;
             }
         }
@@ -777,41 +893,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 ChessTheme.TEXT_PRIMARY);
     }
 
-    private void updateCapturedMaterialFromSnapshot(GameSnapshot snapshot) {
-        List<PieceType> capturedByWhite = new ArrayList<>();
-        List<PieceType> capturedByBlack = new ArrayList<>();
-        for (RecordedMove move : snapshot.getMoveHistory()) {
-            PieceType captured = move.capturedPiece();
-            if (captured == null) {
-                continue;
-            }
-            if (move.getActorColor() == PlayerColor.WHITE) {
-                capturedByWhite.add(captured);
-            } else {
-                capturedByBlack.add(captured);
-            }
-        }
-        int whiteMaterial = sumBoardMaterialPoints(snapshot.getPieces(PlayerColor.WHITE));
-        int blackMaterial = sumBoardMaterialPoints(snapshot.getPieces(PlayerColor.BLACK));
-        int diff = whiteMaterial - blackMaterial;
-        whiteClockCard.updateCapturedMaterial(capturedByWhite, Math.max(0, diff));
-        blackClockCard.updateCapturedMaterial(capturedByBlack, Math.max(0, -diff));
-    }
-
-    private static int sumBoardMaterialPoints(List<ChessPiece> pieces) {
-        int total = 0;
-        for (ChessPiece piece : pieces) {
-            total += switch (piece.getPieceType()) {
-                case PAWN -> 1;
-                case KNIGHT, BISHOP -> 3;
-                case ROOK -> 5;
-                case QUEEN -> 9;
-                case KING -> 0;
-            };
-        }
-        return total;
-    }
-
     private void updateControlsForStatus(GameSnapshot snapshot) {
         boolean terminal = snapshot.getStatus().isTerminal();
         pauseButton.setEnabled(!terminal);
@@ -826,14 +907,14 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         return lbl;
     }
 
-    // Top MLBB-inspired kill scoreboard + steel-and-gold announcer banner.
+    // Top combat scoreboard with a cyan and magenta announcer banner.
     @SuppressWarnings("serial")
     private static final class CombatAnnouncerBar extends JPanel {
         private int whiteKills;
         private int blackKills;
         private long plyCount;
         private String headline = "READY FOR BATTLE";
-        private Color headlineAccent = ChessTheme.GOLD_PRIMARY;
+        private Color headlineAccent = ChessTheme.ACCENT_MAGENTA;
 
         CombatAnnouncerBar() {
             setPreferredSize(new Dimension(700, 42));
@@ -849,7 +930,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         void setHeadline(String headline, Color accent) {
             this.headline = headline == null ? "" : headline;
-            this.headlineAccent = accent == null ? ChessTheme.GOLD_PRIMARY : accent;
+            this.headlineAccent = accent == null ? ChessTheme.ACCENT_MAGENTA : accent;
             repaint();
         }
 
@@ -863,7 +944,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 int w = getWidth();
                 int h = getHeight();
 
-                // Center trapezoid steel banner flanked by gold trim
                 int inset = 22;
                 Path2D banner = new Path2D.Double();
                 banner.moveTo(inset, 2);
@@ -876,29 +956,27 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                         0, 0, w, 0,
                         new float[]{0f, 0.25f, 0.5f, 0.75f, 1f},
                         new Color[]{
-                            new Color(18, 42, 76),
-                            ChessTheme.BG_SURFACE,
-                            new Color(26, 46, 78),
-                            ChessTheme.BG_SURFACE,
-                            new Color(62, 24, 34)
+                            new Color(25, 17, 49, 232),
+                            ChessTheme.BG_GLASS,
+                            new Color(32, 22, 57, 238),
+                            ChessTheme.BG_GLASS,
+                            new Color(59, 18, 54, 232)
                         }));
                 g2.fill(banner);
 
-                g2.setColor(ChessTheme.GOLD_MUTED);
-                g2.setStroke(new BasicStroke(1.8f));
+                g2.setColor(ChessTheme.CYAN_BORDER);
+                g2.setStroke(new BasicStroke(1.6f));
                 g2.draw(banner);
 
-                // Score badges left (White) & right (Black)
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 13));
                 g2.setColor(ChessTheme.MLBB_CYAN);
                 g2.drawString("WHITE SLAIN: " + whiteKills, 30, 26);
 
                 String rightScore = "BLACK SLAIN: " + blackKills + "   |   PLY " + plyCount;
                 FontMetrics fmRight = g2.getFontMetrics();
-                g2.setColor(ChessTheme.WARNING);
+                g2.setColor(ChessTheme.ACCENT_MAGENTA_HOVER);
                 g2.drawString(rightScore, w - fmRight.stringWidth(rightScore) - 30, 26);
 
-                // Center announcer text
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
                 FontMetrics fm = g2.getFontMetrics();
                 g2.setColor(headlineAccent);
@@ -906,66 +984,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             } finally {
                 g2.dispose();
             }
-        }
-    }
-
-    @SuppressWarnings("serial")
-    private static final class PlayerClockCard extends JPanel {
-        private final JLabel nameLabel;
-        private final JLabel rankLabel;
-        private final CapturedPiecesStrip capturedStrip;
-        private final JLabel clockLabel;
-
-        PlayerClockCard(String defaultTitle, PlayerColor cardColor) {
-            setLayout(new BorderLayout(10, 0));
-            setBackground(ChessTheme.BG_SURFACE);
-            setBorder(ChessTheme.cardBorder());
-
-            JPanel left = new JPanel(new BorderLayout(0, 2));
-            left.setOpaque(false);
-            nameLabel = new JLabel(defaultTitle);
-            nameLabel.setFont(ChessTheme.FONT_SUBTITLE);
-            nameLabel.setForeground(ChessTheme.TEXT_PRIMARY);
-
-            rankLabel = new JLabel("Unranked Guest");
-            rankLabel.setFont(ChessTheme.FONT_SMALL);
-            rankLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-
-            left.add(nameLabel, BorderLayout.NORTH);
-            left.add(rankLabel, BorderLayout.SOUTH);
-
-            capturedStrip = new CapturedPiecesStrip(cardColor.opponent());
-
-            clockLabel = new JLabel("10:00");
-            clockLabel.setFont(ChessTheme.FONT_MONO_CLOCK);
-            clockLabel.setForeground(ChessTheme.TEXT_PRIMARY);
-
-            add(left, BorderLayout.WEST);
-            add(capturedStrip, BorderLayout.CENTER);
-            add(clockLabel, BorderLayout.EAST);
-        }
-
-        void setSeatInfo(PlayerSeat seat) {
-            String display = seat.getDisplayName();
-            String colorSuffix = "(" + seat.color().name() + ")";
-            nameLabel.setText(display.endsWith(colorSuffix) ? display : display + " " + colorSuffix);
-            rankLabel.setText(seat.getRankBadgeText());
-        }
-
-        void updateCapturedMaterial(List<PieceType> capturedPieces, int materialLead) {
-            capturedStrip.updateMaterial(capturedPieces, materialLead);
-        }
-
-        void updateClock(long remainingMs, TimeControl timeControl, boolean isTurn) {
-            clockLabel.setText(ChessTheme.formatClock(remainingMs, timeControl));
-            if (remainingMs <= 10_000L && remainingMs > 0L) {
-                clockLabel.setForeground(ChessTheme.DANGER);
-            } else if (isTurn) {
-                clockLabel.setForeground(ChessTheme.GOLD_PRIMARY);
-            } else {
-                clockLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-            }
-            setBorder(isTurn ? ChessTheme.goldBorder() : ChessTheme.cardBorder());
         }
     }
 }

@@ -2,8 +2,12 @@ package chesslegends.ui;
 
 import chesslegends.domain.model.GameSnapshot;
 import chesslegends.domain.model.enums.MatchStatus;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -19,17 +23,17 @@ public final class BattleLogPanel extends JPanel {
     private boolean hasEntries;
 
     public BattleLogPanel() {
+        setOpaque(false);
         setLayout(new BorderLayout(0, 8));
-        setBackground(ChessTheme.BG_SURFACE);
-        setBorder(ChessTheme.cardBorder());
-        setPreferredSize(new Dimension(310, 320));
+        setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        setPreferredSize(new Dimension(300, 320));
 
         JPanel header = new JPanel(new BorderLayout(6, 2));
         header.setOpaque(false);
 
         JLabel title = new JLabel("Battle Log");
         title.setFont(ChessTheme.FONT_SUBTITLE);
-        title.setForeground(ChessTheme.GOLD_PRIMARY);
+        title.setForeground(ChessTheme.ACCENT_MAGENTA);
 
         turnStatusLabel = new JLabel("Ply 0 | WHITE to move");
         turnStatusLabel.setFont(ChessTheme.FONT_SMALL);
@@ -64,6 +68,22 @@ public final class BattleLogPanel extends JPanel {
         add(scroll, BorderLayout.CENTER);
     }
 
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(ChessTheme.BG_GLASS);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+            g2.setColor(ChessTheme.BORDER_SUBTLE);
+            g2.setStroke(new BasicStroke(1.2f));
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
+        } finally {
+            g2.dispose();
+        }
+        super.paintComponent(g);
+    }
+
     public void clearLog() {
         hasEntries = false;
         logArea.setForeground(ChessTheme.TEXT_SECONDARY);
@@ -96,7 +116,7 @@ public final class BattleLogPanel extends JPanel {
         }
         if (status.isTerminal()) {
             turnStatusLabel.setText("Ply " + snapshot.getCurrentPly() + " | " + status.name());
-            turnStatusLabel.setForeground(ChessTheme.GOLD_PRIMARY);
+            turnStatusLabel.setForeground(ChessTheme.ACCENT_MAGENTA);
             return;
         }
         String checkSuffix = snapshot.isActiveKingInCheck() ? " [CHECK]" : "";

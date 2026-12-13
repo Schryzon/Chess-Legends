@@ -63,7 +63,7 @@ public final class MatchRecorder {
         MatchStatus status = snapshot.getStatus();
         PlayerSeat white = config.whiteSeat();
         PlayerSeat black = config.blackSeat();
-        EloOutcome outcome = computeElo(config, status);
+        EloOutcome outcome = calculateEloOutcome(config, status);
 
         MatchEntity match = new MatchEntity();
         match.setWhitePlayerId(white.isRegisteredHuman() ? white.registeredPlayer().getPlayerId() : null);
@@ -91,7 +91,10 @@ public final class MatchRecorder {
     }
 
     // Ranked only when every human seat holds a distinct registered account: PvP K=32, vs AI K=16.
-    private static EloOutcome computeElo(MatchConfig config, MatchStatus status) {
+    public static EloOutcome calculateEloOutcome(MatchConfig config, MatchStatus status) {
+        if (config == null || status == null || !status.isTerminal()) {
+            return null;
+        }
         PlayerSeat white = config.whiteSeat();
         PlayerSeat black = config.blackSeat();
         if (config.isVsAi()) {
