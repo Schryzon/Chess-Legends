@@ -24,7 +24,7 @@ Pengembangan aplikasi \textbf{\NamaAplikasi} dibatasi pada ruang lingkup berikut
     \item Seluruh aturan catur standar ditulis sendiri dalam Java murni tanpa mesin catur eksternal. Cakupan aturan itu meliputi rokade, \textit{en passant} dari langkah awal dua petak \textit{Pawn}, promosi otomatis menjadi \textit{Queen}, \textit{checkmate}, \textit{stalemate}, \textit{insufficient material}, dan aturan 50 langkah.
     \item Permainan tidak menyediakan dialog \textit{under-promotion}, tidak menambah waktu per langkah (\textit{increment}), dan tidak mendukung permainan daring lintas jaringan.
     \item Penyimpanan persisten memakai MariaDB melalui raw JDBC (\texttt{org.mariadb.jdbc.Driver}) dengan pola DAO atas empat tabel 3NF tanpa pustaka ORM maupun \textit{connection pool}.
-    \item Pada tahap integrasi 12 Desember 2026, keempat lapisan arsitektur yang mencakup 79 berkas sumber Java telah tersambung penuh dari papan permainan hingga penyimpanan transaksi MariaDB. Pencatatan hasil laga berperingkat dan pembaruan ELO berjalan otomatis melalui \texttt{MatchRecorder} dan \texttt{MatchPersistenceService} di dalam \texttt{DbWorkerThread}.
+    \item Pada tahap pembekuan kode 13 Desember 2026, keempat lapisan arsitektur yang mencakup 86 berkas sumber Java telah tersambung penuh dari alur persiapan empat tahap hingga penyimpanan transaksi MariaDB. Pencatatan hasil laga berperingkat dan pembaruan ELO berjalan otomatis melalui \texttt{MatchRecorder} dan \texttt{MatchPersistenceService}, serta teruji bersama \texttt{DaoRegressionTest}.
 \end{enumerate}
 
 \section{Tujuan}

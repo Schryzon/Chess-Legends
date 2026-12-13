@@ -81,7 +81,7 @@ if (action instanceof NormalMove normalMove) {
 
 \subsection{GUI}
 
-Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graphics2D} memakai palet baja gelap dan emas yang selaras dengan identitas merek aplikasi. Komponen \texttt{BoardPanel} menggambar bidak mitis secara prosedural melalui \texttt{MythicalPieceRenderer} serta menampilkan sorotan \textit{hover} dan perubahan kursor. Panel itu juga menggerakkan animasi geser bidak 60 fps tanpa memblokir input, lalu \texttt{SoundEffects} memutar efek suara WAV. Seluruh audio memakai \texttt{javax.sound.sampled} tanpa pustaka eksternal.
+Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graphics2D} memakai palet gelap \textit{Spectrum} bernuansa sian dan magenta yang selaras dengan aset logo aplikasi. Alur permainan disusun dalam empat tahap \texttt{CardLayout} mulai dari pemilihan mode (\texttt{ModeSelectionPanel}), pengaturan kursi (\texttt{MatchSetupPanel}), kontrol waktu (\texttt{TimeControlPanel}), hingga arena laga (\texttt{ArenaBackdropPanel}). Komponen \texttt{BoardPanel} menggambar bidak mitis secara prosedural melalui \texttt{MythicalPieceRenderer} serta menampilkan sorotan \textit{hover} dan perubahan kursor. Panel itu juga menggerakkan animasi geser bidak 60 fps tanpa memblokir input, lalu \texttt{SoundEffects} memutar efek suara WAV. Seluruh audio memakai \texttt{javax.sound.sampled} tanpa pustaka eksternal.
 
 \begin{figure}[H]
     \centering
@@ -90,7 +90,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_main}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_main}} menampilkan jendela utama \texttt{MainFrame}. Baris paling atas menampilkan logo aplikasi beserta status koneksi MariaDB, diikuti baris bilah alat untuk memilih mode permainan (\textit{Vs AI} atau \textit{Local PvP}), tingkat kesulitan AI, kontrol waktu, \textit{Ranked Lobby}, \textit{Leaderboard}, sakelar efek suara (\texttt{SFX: ON}), jeda, dan menyerah. Bagian tengah memuat bilah pengumuman tempur, papan catur mitis 8x8, serta kartu jam pemain yang kini dilengkapi komponen \texttt{CapturedPiecesStrip} untuk menampilkan ikon miniatur bidak tertangkap dan lencana selisih poin material (seperti \texttt{+3}). Sisi kanan menampilkan panel \textit{Signature Skill} beserta \textit{Battle Log}. Seluruh tombol aktif merespons sorotan tetikus.
+\textbf{Gambar \ref{fig:ui_main}} menampilkan layar arena pada \texttt{MainFrame}. Baris atas memuat logo aplikasi, indikator tahap, status koneksi MariaDB, serta tombol kembali ke pilihan mode, \textit{Leaderboard}, sakelar suara (\texttt{SFX: ON}), jeda, dan menyerah, tepat di atas bilah pengumuman tempur. Kolom kiri menampilkan \texttt{HeroSeatCard} Putih berisi \texttt{CapturedPiecesStrip} (ikon miniatur bidak tertangkap dan lencana selisih material \texttt{+3}), panel \textit{Signature Skill}, serta lencana jam poligonal Putih di sudut bawah. Bagian tengah memuat papan catur mitis 8x8, sedangkan kolom kanan memuat \texttt{HeroSeatCard} Hitam, \textit{Battle Log}, serta lencana jam Hitam. Seluruh tombol aktif merespons sorotan tetikus.
 
 \begin{figure}[H]
     \centering
@@ -103,12 +103,12 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
 
 \begin{figure}[H]
     \centering
-    \framedimage{0.68}{assets/screenshots/ui-lobby-dialog.png}
-    \caption{Tampilan Dialog \textit{Match Lobby} dan Autentikasi Kursi Pemain}
+    \framedimage{0.94}{assets/screenshots/ui-lobby-dialog.png}
+    \caption{Tampilan Layar Persiapan Kursi Pemain (\textit{MatchSetupPanel})}
     \label{fig:ui_lobby}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan dialog \texttt{MatchLobbyDialog} tempat pemain mengatur mode permainan, kontrol waktu, serta masuk memakai nama pengguna dan PIN empat digit pada kursi Putih maupun Hitam. Ketika koneksi MariaDB tidak tersedia, dialog menampilkan spanduk status \textit{offline} dan mengarahkan sesi secara aman ke mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi. Permainan tetap dapat langsung dimulai tanpa akun.
+\textbf{Gambar \ref{fig:ui_lobby}} menunjukkan layar \texttt{MatchSetupPanel} pada tahap persiapan tempat pemain masuk memakai nama pengguna dan PIN empat digit, mendaftar cepat, atau memilih mode tamu pada kursi Putih maupun Hitam sebelum menentukan kontrol waktu. Ketika koneksi MariaDB tidak tersedia, panel menampilkan status \textit{offline} dan mengarahkan sesi secara aman ke mode \textit{Guest (Unranked)} tanpa menghentikan aplikasi. Permainan tetap dapat langsung dimulai tanpa akun.
 
 \begin{figure}[H]
     \centering
@@ -117,7 +117,7 @@ Antarmuka grafis dibangun dengan \texttt{javax.swing} dan \texttt{java.awt.Graph
     \label{fig:ui_victory}
 \end{figure}
 
-\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana kemenangan atau kekalahan beserta ringkasan hasil, tombol \textit{Rematch}, dan opsi \textit{Inspect Board} untuk memeriksa posisi akhir papan. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
+\textbf{Gambar \ref{fig:ui_victory}} menampilkan lapisan \textit{GlassPane} \texttt{MatchResultOverlay} yang muncul secara halus ketika pertandingan mencapai kondisi terminal (\textit{checkmate}, \textit{timeout}, \textit{resignation}, atau seri). Spanduk ini digambar penuh dengan \textit{Graphics2D}, menampilkan lencana hasil, ringkasan perubahan ELO berperingkat, serta tombol navigasi papan ketik untuk membuka \textit{Leaderboard}, kembali ke \textit{Beranda}, atau \textit{Review Permainan}. Lapisan itu tidak pernah tampil saat jam laga masih berjalan.
 
 \subsection{\textit{Multi-threading}}
 
@@ -154,7 +154,7 @@ public void run() {
 
 \subsection{\textit{Database} MariaDB \& Pola DAO}
 
-Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}, sementara \texttt{JdbcMatchDao} dan \texttt{JdbcMatchMoveDao} menyimpan header laga serta \textit{batch} langkah memakai \texttt{PreparedStatement.addBatch()}. Seluruh penulisan pascalaga kini dipicu otomatis oleh \texttt{MatchRecorder.saveAsync()} di dalam \texttt{DbWorkerThread} lalu dikoordinasikan secara atomik oleh \texttt{MatchPersistenceService.recordCompletedMatch()}. Sesudah transaksi berhasil, nilai ELO pada kartu pemain langsung diperbarui melalui \texttt{onSeatsUpdated()}, dan seluruh alur \textit{batch} 120 \textit{ply}, \texttt{v\_leaderboard}, serta \texttt{rollback()} telah teruji lewat \texttt{DaoIntegrationTest}. Setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
+Seluruh interaksi ke MariaDB dipisahkan melalui pola \textit{Data Access Object} (DAO) \cite{alur2003} menggunakan driver resmi MariaDB Connector/J (\texttt{lib/mariadb-java-client-3.5.11.jar}) yang telah diuji langsung terhadap peladen MariaDB 12.0.2 lokal. Koneksi dikelola terpusat pada \texttt{MariaDbConnectionFactory} dengan berkas properti \texttt{database/db.properties}, sedangkan PIN empat digit di-hash menggunakan SHA-256 \cite{nist2015} pada \texttt{PinHasher}. Kelas \texttt{JdbcPlayerDao} mengeksekusi query berparameter untuk mencegah \textit{SQL injection} dan membaca peringkat dari \texttt{VIEW v\_leaderboard}, sementara \texttt{JdbcMatchDao} dan \texttt{JdbcMatchMoveDao} menyimpan header laga serta \textit{batch} langkah memakai \texttt{PreparedStatement.addBatch()}. Seluruh penulisan pascalaga kini dipicu otomatis oleh \texttt{MatchRecorder.saveAsync()} di dalam \texttt{DbWorkerThread} lalu dikoordinasikan secara atomik oleh \texttt{MatchPersistenceService.recordCompletedMatch()}. Sesudah transaksi berhasil, nilai ELO pada kartu pemain langsung diperbarui melalui \texttt{onSeatsUpdated()}. Rangkaian \texttt{DaoIntegrationTest} dan \texttt{DaoRegressionTest} memverifikasi impor skema bersih, keamanan validasi PIN dan ketahanan \textit{SQL injection}, penyimpanan \textit{batch} 120 hingga 400 \textit{ply} (tuntas dalam 44 milidetik di bawah batas 2.000 milidetik), pembacaan \texttt{v\_leaderboard}, serta \texttt{rollback()} atomik. Setiap koneksi ditutup otomatis lewat blok \texttt{try-with-resources}.
 
 \noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}

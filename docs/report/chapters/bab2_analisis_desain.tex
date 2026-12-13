@@ -32,7 +32,7 @@ Entitas \texttt{matches} merekam ringkasan setiap laga berperingkat melalui dua 
 
 \section{\textit{Class Diagram}}
 
-Arsitektur \textbf{\NamaAplikasi} mencakup 79 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
+Arsitektur \textbf{\NamaAplikasi} mencakup 86 berkas sumber Java yang tersebar pada empat lapisan terpisah. Oleh karena itu, rancangan \textit{Class Diagram} dibagi menjadi dua bagian agar seluruh nama kelas, atribut inti, \textit{method}, dan relasi pewarisan tetap terbaca jelas.
 
 \begin{figure}[H]
     \centering
@@ -126,7 +126,7 @@ Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari kee
         \item \texttt{saveAsync()} dan \texttt{buildRecord()} pada \texttt{MatchRecorder} : menghitung ELO pascalaga, membentuk entitas DAO, menyimpan transaksi lewat \texttt{DbWorkerThread}, lalu menyegarkan label peringkat kursi lewat \texttt{onSeatsUpdated()}.
     \end{enumerate}
 
-    \item \textit{Class} \texttt{MainFrame}, \texttt{BoardPanel}, \texttt{MythicalPieceRenderer}, \texttt{CapturedPiecesStrip}, \texttt{SkillPanel}, \texttt{BattleLogPanel}, \texttt{MatchResultOverlay}, dan \texttt{SoundEffects}
+    \item \textit{Class} \texttt{MainFrame}, Alur Empat Tahap (\texttt{ModeSelectionPanel}, \texttt{MatchSetupPanel}, \texttt{TimeControlPanel}, \texttt{ArenaBackdropPanel}), \texttt{HeroSeatCard}, \texttt{BoardPanel}, \texttt{MythicalPieceRenderer}, \texttt{CapturedPiecesStrip}, \texttt{SkillPanel}, \texttt{BattleLogPanel}, \texttt{MatchResultOverlay}, \texttt{GameGuideDialog}, dan \texttt{SoundEffects}
 
-    Lapisan antarmuka Swing/AWT ini menangani visualisasi bidak mitis \textit{Graphics2D}, strip ikon bidak tertangkap beserta selisih poin material, bola \textit{skill} mengambang pada papan, \textit{premove}, dan animasi geser bidak 60 fps. Selain itu, paket tersebut memuat spanduk akhir laga bergaya MOBA serta pemutar efek suara WAV melalui \texttt{javax.sound.sampled}.
+    Lapisan antarmuka Swing/AWT ini mengatur perpindahan empat tahap berbasis \texttt{CardLayout}, panduan bermain, kartu kursi pemain, strip ikon bidak tertangkap beserta selisih poin material, visualisasi bidak mitis \textit{Graphics2D}, bola \textit{skill} mengambang pada papan, \textit{premove}, dan animasi geser bidak 60 fps. Selain itu, paket tersebut memuat spanduk akhir laga bergaya MOBA dengan ringkasan ELO serta pemutar efek suara WAV melalui \texttt{javax.sound.sampled}.
 \end{enumerate}
