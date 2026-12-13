@@ -319,7 +319,7 @@ public final class BoardPanel extends JPanel {
                 }
             }
             if (move.capturedPiece() != null) {
-                activePulses.add(new BoardPulse(to, to, ChessTheme.ACCENT_MAGENTA_HOVER, false, nowNs, PULSE_EFFECT_NS));
+                activePulses.add(new BoardPulse(to, to, ChessTheme.GOLD_HOVER, false, nowNs, PULSE_EFFECT_NS));
             }
         } else {
             Color fxColor = colorForSkillEffect(move.pieceType());
@@ -349,7 +349,7 @@ public final class BoardPanel extends JPanel {
 
     private static Color colorForSkillEffect(PieceType type) {
         return switch (type) {
-            case PAWN -> ChessTheme.ACCENT_MAGENTA_HOVER;
+            case PAWN -> ChessTheme.GOLD_HOVER;
             case KNIGHT -> ChessTheme.STATUS_ROOTED;
             case BISHOP, KING -> ChessTheme.STATUS_IMMUNE;
             case ROOK -> ChessTheme.STATUS_SHIELDED;
@@ -388,27 +388,19 @@ public final class BoardPanel extends JPanel {
         int fw = geom.boardPx + COORD_MARGIN * 2;
         int fh = geom.boardPx + COORD_MARGIN * 2;
 
-        g2.setColor(new Color(56, 212, 248, 30));
-        g2.setStroke(new BasicStroke(10f));
-        g2.drawRect(fx - 2, fy - 2, fw + 4, fh + 4);
-
         LinearGradientPaint frameGrad = new LinearGradientPaint(
                 fx, fy, fx + fw, fy + fh,
                 new float[]{0f, 0.5f, 1f},
-                new Color[]{new Color(24, 15, 42, 242), new Color(38, 23, 62, 242), new Color(24, 15, 42, 242)});
+                new Color[]{ChessTheme.BG_SURFACE, ChessTheme.BG_ELEVATED, ChessTheme.BG_SURFACE});
         g2.setPaint(frameGrad);
         g2.fillRect(fx, fy, fw, fh);
 
-        g2.setColor(ChessTheme.MLBB_CYAN);
-        g2.setStroke(new BasicStroke(2.6f));
+        g2.setColor(ChessTheme.GOLD_MUTED);
+        g2.setStroke(new BasicStroke(2.4f));
         g2.drawRect(fx, fy, fw, fh);
 
-        g2.setColor(new Color(222, 252, 255, 210));
+        g2.setColor(ChessTheme.BORDER_SUBTLE);
         g2.setStroke(new BasicStroke(1.2f));
-        g2.drawRect(fx + 5, fy + 5, fw - 10, fh - 10);
-
-        g2.setColor(new Color(56, 212, 248, 175));
-        g2.setStroke(new BasicStroke(1.6f));
         g2.drawRect(geom.originX - 1, geom.originY - 1, geom.boardPx + 2, geom.boardPx + 2);
     }
 
@@ -431,10 +423,6 @@ public final class BoardPanel extends JPanel {
                 g2.setColor(light ? ChessTheme.LIGHT_SQUARE : ChessTheme.DARK_SQUARE);
                 g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
 
-                g2.setColor(light ? new Color(46, 182, 202, 90) : new Color(56, 212, 248, 145));
-                g2.setStroke(new BasicStroke(1.1f));
-                g2.drawRect(sx, sy, geom.tileSize, geom.tileSize);
-
                 if (pos.equals(lastFrom) || pos.equals(lastTo)) {
                     g2.setColor(ChessTheme.LAST_MOVE_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
@@ -449,7 +437,7 @@ public final class BoardPanel extends JPanel {
                 } else if (pos.equals(premoveSelected)) {
                     g2.setColor(ChessTheme.PREMOVE_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
-                    g2.setColor(ChessTheme.ACCENT_MAGENTA_HOVER);
+                    g2.setColor(ChessTheme.GOLD_HOVER);
                     g2.setStroke(new BasicStroke(2.2f));
                     g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
                 }
@@ -457,7 +445,7 @@ public final class BoardPanel extends JPanel {
                 if (pos.equals(selectedSquare)) {
                     g2.setColor(ChessTheme.SELECTED_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
-                    g2.setColor(ChessTheme.ACCENT_MAGENTA);
+                    g2.setColor(ChessTheme.GOLD_PRIMARY);
                     g2.setStroke(new BasicStroke(2.5f));
                     g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
                 }
@@ -465,7 +453,7 @@ public final class BoardPanel extends JPanel {
                 if (pos.equals(hoveredSquare) && isSquareInteractive(pos)) {
                     g2.setColor(ChessTheme.HOVER_SQUARE_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
-                    g2.setColor(humanTurn ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.PREMOVE_TARGET_TINT);
+                    g2.setColor(humanTurn ? ChessTheme.GOLD_HOVER : ChessTheme.PREMOVE_TARGET_TINT);
                     g2.setStroke(new BasicStroke(1.8f));
                     g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
                 }
@@ -583,7 +571,7 @@ public final class BoardPanel extends JPanel {
         }
     }
 
-    // Floating circular magenta-rimmed skill orb anchored to the selected piece.
+    // Floating circular gold-rimmed skill orb anchored to the selected piece.
     private void drawFloatingSkillOrb(Graphics2D g2, BoardGeometry geom) {
         floatingSkillOrbBounds = null;
         if (selectedSquare == null || snapshot == null) {
@@ -638,11 +626,11 @@ public final class BoardPanel extends JPanel {
         if ((skillTargetingMode || hoveringSkillOrb) && castable) {
             centerColor = new Color(56, 189, 248);
             edgeColor = new Color(29, 78, 216);
-            rimColor = ChessTheme.ACCENT_MAGENTA_HOVER;
+            rimColor = ChessTheme.GOLD_HOVER;
         } else if (castable) {
             centerColor = new Color(37, 99, 235);
             edgeColor = new Color(15, 23, 42);
-            rimColor = ChessTheme.ACCENT_MAGENTA;
+            rimColor = ChessTheme.GOLD_PRIMARY;
         } else {
             centerColor = new Color(38, 48, 66);
             edgeColor = new Color(18, 24, 36);
@@ -664,7 +652,7 @@ public final class BoardPanel extends JPanel {
             MythicalPieceRenderer.drawSkillGlyph(
                     g2, selected.getPieceType(), orbCenterX, orbCenterY, radius * 0.72, ChessTheme.TEXT_PRIMARY);
             drawOrbBadge(g2, orbCenterX, orb.y + orb.height + 3, skillTargetingMode ? "CAST" : "Q",
-                    skillTargetingMode ? ChessTheme.STATUS_SHIELDED : ChessTheme.ACCENT_MAGENTA);
+                    skillTargetingMode ? ChessTheme.STATUS_SHIELDED : ChessTheme.GOLD_PRIMARY);
             return;
         }
 
@@ -735,7 +723,7 @@ public final class BoardPanel extends JPanel {
 
     private void drawCoordinates(Graphics2D g2, BoardGeometry geom) {
         g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        g2.setColor(new Color(193, 238, 246));
+        g2.setColor(ChessTheme.TEXT_SECONDARY);
         FontMetrics fm = g2.getFontMetrics();
 
         for (int col = 0; col < Position.BOARD_SIZE; col++) {

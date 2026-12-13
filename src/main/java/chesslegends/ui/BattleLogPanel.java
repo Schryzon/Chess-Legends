@@ -33,7 +33,7 @@ public final class BattleLogPanel extends JPanel {
 
         JLabel title = new JLabel("Battle Log");
         title.setFont(ChessTheme.FONT_SUBTITLE);
-        title.setForeground(ChessTheme.ACCENT_MAGENTA);
+        title.setForeground(ChessTheme.GOLD_PRIMARY);
 
         turnStatusLabel = new JLabel("Ply 0 | WHITE to move");
         turnStatusLabel.setFont(ChessTheme.FONT_SMALL);
@@ -58,10 +58,11 @@ public final class BattleLogPanel extends JPanel {
         logArea.setFont(ChessTheme.FONT_MONO_LOG);
         logArea.setForeground(ChessTheme.TEXT_SECONDARY);
         logArea.setBackground(ChessTheme.BG_WINDOW);
-        logArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        logArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 14));
 
         JScrollPane scroll = new JScrollPane(logArea);
         scroll.setBorder(BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1));
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUnitIncrement(14);
 
         add(header, BorderLayout.NORTH);
@@ -116,7 +117,7 @@ public final class BattleLogPanel extends JPanel {
         }
         if (status.isTerminal()) {
             turnStatusLabel.setText("Ply " + snapshot.getCurrentPly() + " | " + status.name());
-            turnStatusLabel.setForeground(ChessTheme.ACCENT_MAGENTA);
+            turnStatusLabel.setForeground(ChessTheme.GOLD_PRIMARY);
             return;
         }
         String checkSuffix = snapshot.isActiveKingInCheck() ? " [CHECK]" : "";

@@ -54,16 +54,19 @@ public final class HeroSeatCard extends JPanel {
         nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
         nameLabel.setForeground(ChessTheme.TEXT_PRIMARY);
         nameLabel.setAlignmentX(LEFT_ALIGNMENT);
+        nameLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 
         tierLabel = new JLabel("Unranked Guest");
         tierLabel.setFont(ChessTheme.FONT_SMALL);
         tierLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         tierLabel.setAlignmentX(LEFT_ALIGNMENT);
+        tierLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
 
         warmupOrbLabel = new JLabel("Skill Charge 0/6");
         warmupOrbLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
         warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
         warmupOrbLabel.setAlignmentX(LEFT_ALIGNMENT);
+        warmupOrbLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
 
         infoCol.add(Box.createVerticalStrut(4));
         infoCol.add(nameLabel);
@@ -99,7 +102,7 @@ public final class HeroSeatCard extends JPanel {
         long charge = Math.min(GameState.MIN_SKILL_PLY, currentPly);
         if (aiThinking && color == PlayerColor.BLACK) {
             warmupOrbLabel.setText("Calculating tactical move...");
-            warmupOrbLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
+            warmupOrbLabel.setForeground(ChessTheme.GOLD_HOVER);
         } else if (currentPly >= GameState.MIN_SKILL_PLY) {
             warmupOrbLabel.setText("Skills Ready (" + charge + "/" + GameState.MIN_SKILL_PLY + ")");
             warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
@@ -126,8 +129,8 @@ public final class HeroSeatCard extends JPanel {
             g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
 
             Color borderColor = activeTurn
-                    ? ChessTheme.ACCENT_MAGENTA
-                    : (color == PlayerColor.WHITE ? new Color(66, 226, 246, 130) : new Color(229, 83, 201, 130));
+                    ? ChessTheme.GOLD_PRIMARY
+                    : (color == PlayerColor.WHITE ? new Color(56, 189, 248, 125) : new Color(182, 133, 22, 130));
             g2.setColor(borderColor);
             g2.setStroke(new BasicStroke(activeTurn ? 2.0f : 1.2f));
             g2.drawRoundRect(1, 1, w - 3, h - 3, 14, 14);
@@ -178,11 +181,11 @@ public final class HeroSeatCard extends JPanel {
                             new Point2D.Double(cx, cy),
                             (float) (size * 0.58),
                             new float[]{0.6f, 1f},
-                            new Color[]{new Color(229, 83, 201, 120), new Color(229, 83, 201, 0)}));
+                            new Color[]{new Color(245, 184, 0, 115), new Color(245, 184, 0, 0)}));
                     g2.fill(new Ellipse2D.Double(x - 4, y - 4, size + 8, size + 8));
                 }
 
-                Color coreTop = color == PlayerColor.WHITE ? new Color(26, 48, 86) : new Color(34, 22, 52);
+                Color coreTop = color == PlayerColor.WHITE ? new Color(26, 48, 86) : new Color(30, 38, 56);
                 Color coreBot = new Color(11, 16, 30);
                 g2.setPaint(new GradientPaint(x, y, coreTop, x, y + size, coreBot));
                 g2.fill(new Ellipse2D.Double(x, y, size, size));
@@ -190,12 +193,12 @@ public final class HeroSeatCard extends JPanel {
                 PieceType emblemType = aiSeat
                         ? PieceType.KING
                         : (color == PlayerColor.WHITE ? PieceType.KNIGHT : PieceType.QUEEN);
-                Color glyphColor = color == PlayerColor.WHITE ? ChessTheme.TEXT_PRIMARY : ChessTheme.ACCENT_MAGENTA_HOVER;
+                Color glyphColor = color == PlayerColor.WHITE ? ChessTheme.TEXT_PRIMARY : ChessTheme.GOLD_HOVER;
                 MythicalPieceRenderer.drawSkillGlyph(g2, emblemType, cx, cy, size * 0.34, glyphColor);
 
                 Color ring = activeTurn
-                        ? ChessTheme.ACCENT_MAGENTA
-                        : (color == PlayerColor.WHITE ? ChessTheme.MLBB_CYAN : ChessTheme.ACCENT_MAGENTA_MUTED);
+                        ? ChessTheme.GOLD_PRIMARY
+                        : (color == PlayerColor.WHITE ? ChessTheme.MLBB_CYAN : ChessTheme.GOLD_MUTED);
                 g2.setColor(ring);
                 g2.setStroke(new BasicStroke(activeTurn ? 3.0f : 2.2f));
                 g2.draw(new Ellipse2D.Double(x, y, size, size));
@@ -253,7 +256,7 @@ public final class HeroSeatCard extends JPanel {
 
                 Color rim = critical
                         ? ChessTheme.DANGER
-                        : (isTurn ? ChessTheme.ACCENT_MAGENTA : ChessTheme.BORDER_SUBTLE);
+                        : (isTurn ? ChessTheme.GOLD_PRIMARY : ChessTheme.BORDER_SUBTLE);
                 g2.setColor(rim);
                 g2.setStroke(new BasicStroke(isTurn || critical ? 2.2f : 1.4f));
                 g2.draw(poly);
@@ -267,7 +270,7 @@ public final class HeroSeatCard extends JPanel {
                 FontMetrics fm = g2.getFontMetrics();
                 Color clockColor = critical
                         ? ChessTheme.DANGER
-                        : (isTurn ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.TEXT_PRIMARY);
+                        : (isTurn ? ChessTheme.GOLD_HOVER : ChessTheme.TEXT_PRIMARY);
                 g2.setColor(clockColor);
                 g2.drawString(timeText, w - fm.stringWidth(timeText) - 24, (h + fm.getAscent()) / 2 - 3);
             } finally {

@@ -228,21 +228,21 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         JPanel brandBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         brandBox.setOpaque(false);
-        ImageIcon miniLogo = ChessTheme.loadScaledImage("assets/App-Icon-Spectrum.png", 30, 30);
+        ImageIcon miniLogo = ChessTheme.loadScaledImage("assets/App-Icon.png", 30, 30);
         if (miniLogo != null) {
             brandBox.add(new JLabel(miniLogo));
         }
         JLabel titleLabel = new JLabel("CHESS LEGENDS");
         titleLabel.setFont(ChessTheme.FONT_TITLE);
-        titleLabel.setForeground(ChessTheme.MLBB_CYAN);
+        titleLabel.setForeground(ChessTheme.GOLD_PRIMARY);
         brandBox.add(titleLabel);
         JLabel battleStepLabel = new JLabel("STEP 4 OF 4  |  BATTLE ARENA");
         battleStepLabel.setFont(ChessTheme.FONT_SMALL);
-        battleStepLabel.setForeground(ChessTheme.ACCENT_MAGENTA);
+        battleStepLabel.setForeground(ChessTheme.GOLD_HOVER);
         battleStepLabel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ChessTheme.ACCENT_MAGENTA),
+                BorderFactory.createLineBorder(ChessTheme.GOLD_MUTED),
                 BorderFactory.createEmptyBorder(4, 8, 4, 8)));
-        battleStepLabel.getAccessibleContext().setAccessibleName("Step 3 of 3, Battle Arena");
+        battleStepLabel.getAccessibleContext().setAccessibleName("Step 4 of 4, Battle Arena");
         brandBox.add(battleStepLabel);
         brandBox.add(dbStatusBadge);
 
@@ -329,7 +329,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             blackHeroCard.setSeatInfo(PlayerSeat.ai(PlayerColor.BLACK, chosen));
             announcerBar.setHeadline(
                     "AI DIFFICULTY: " + chosen.name() + " (DEPTH " + chosen.getMaxDepth() + ")",
-                    ChessTheme.ACCENT_MAGENTA);
+                    ChessTheme.GOLD_PRIMARY);
         }
     }
 
@@ -611,7 +611,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 ? "VS AI (" + config.aiDifficulty().name() + ")  |  OPENING WARMUP 0/6"
                 : "LOCAL PVP  |  OPENING WARMUP 0/6";
         announcerBar.updateScoreboard(0, 0, 0);
-        announcerBar.setHeadline(banner, ChessTheme.ACCENT_MAGENTA);
+        announcerBar.setHeadline(banner, ChessTheme.GOLD_PRIMARY);
 
         updateControlsForStatus(initialSnapshot);
         battleLogPanel.updateStatus(initialSnapshot);
@@ -705,7 +705,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         updateMaterialAndSeats(finalSnapshot, false);
         updateControlsForStatus(finalSnapshot);
         battleLogPanel.updateStatus(finalSnapshot);
-        announcerBar.setHeadline("MATCH ENDED: " + summaryMessage.toUpperCase(), ChessTheme.ACCENT_MAGENTA_HOVER);
+        announcerBar.setHeadline("MATCH ENDED: " + summaryMessage.toUpperCase(), ChessTheme.GOLD_HOVER);
 
         MatchConfig cfg = controller.getCurrentConfig();
         boolean vsAi = cfg != null && cfg.isVsAi();
@@ -729,17 +729,17 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 describeScoreReward(cfg, finalSnapshot, eloOutcome),
                 this::openLeaderboard,
                 this::returnToModeSelection,
-                () -> announcerBar.setHeadline("REVIEW POSISI AKHIR", ChessTheme.MLBB_CYAN));
+                () -> announcerBar.setHeadline("REVIEW FINAL POSITION", ChessTheme.MLBB_CYAN));
         soundEffects.play(SoundEffects.Cue.NOTIFY);
     }
 
     private String describeScoreReward(MatchConfig config, GameSnapshot snapshot, EloOutcome outcome) {
         if (config == null || snapshot == null || outcome == null) {
-            return "Laga unranked · tidak ada tambahan ELO";
+            return "Unranked match  |  No ELO change";
         }
         if (snapshot.getStatus() == MatchStatus.DRAW) {
-            return "Seri · Putih " + signedElo(outcome.whiteDelta())
-                    + " ELO · Hitam " + signedElo(outcome.blackDelta()) + " ELO";
+            return "Draw  |  White " + signedElo(outcome.whiteDelta())
+                    + " ELO  |  Black " + signedElo(outcome.blackDelta()) + " ELO";
         }
 
         PlayerColor winnerColor = snapshot.getStatus() == MatchStatus.WHITE_WIN
@@ -749,13 +749,13 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         int winnerNewElo = winnerColor == PlayerColor.WHITE ? outcome.whiteNewElo() : outcome.blackNewElo();
         if (winner.isRegisteredHuman()) {
             int previousElo = winner.registeredPlayer().getEloRating();
-            return "Tambahan ELO pemenang: " + signedElo(winnerDelta)
-                    + "  (" + previousElo + " → " + winnerNewElo + ")";
+            return "Winner ELO: " + signedElo(winnerDelta)
+                    + " (" + previousElo + " -> " + winnerNewElo + ")";
         }
 
         int humanDelta = config.whiteSeat().isRegisteredHuman()
                 ? outcome.whiteDelta() : outcome.blackDelta();
-        return "AI menang · perubahan ELO pemain: " + signedElo(humanDelta);
+        return "AI victory  |  Player ELO: " + signedElo(humanDelta);
     }
 
     private static String signedElo(int delta) {
@@ -876,7 +876,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 announcerBar.setHeadline(
                         last.getActorColor().name() + " " + last.pieceType().name()
                                 + " HAS SLAIN " + last.capturedPiece().name() + "!",
-                        ChessTheme.ACCENT_MAGENTA_HOVER);
+                        ChessTheme.GOLD_HOVER);
                 return;
             }
         }
@@ -907,14 +907,14 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         return lbl;
     }
 
-    // Top combat scoreboard with a cyan and magenta announcer banner.
+    // Top combat scoreboard with a royal navy and gold announcer banner.
     @SuppressWarnings("serial")
     private static final class CombatAnnouncerBar extends JPanel {
         private int whiteKills;
         private int blackKills;
         private long plyCount;
         private String headline = "READY FOR BATTLE";
-        private Color headlineAccent = ChessTheme.ACCENT_MAGENTA;
+        private Color headlineAccent = ChessTheme.GOLD_PRIMARY;
 
         CombatAnnouncerBar() {
             setPreferredSize(new Dimension(700, 42));
@@ -930,7 +930,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         void setHeadline(String headline, Color accent) {
             this.headline = headline == null ? "" : headline;
-            this.headlineAccent = accent == null ? ChessTheme.ACCENT_MAGENTA : accent;
+            this.headlineAccent = accent == null ? ChessTheme.GOLD_PRIMARY : accent;
             repaint();
         }
 
@@ -956,15 +956,15 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                         0, 0, w, 0,
                         new float[]{0f, 0.25f, 0.5f, 0.75f, 1f},
                         new Color[]{
-                            new Color(25, 17, 49, 232),
+                            new Color(18, 38, 72, 236),
                             ChessTheme.BG_GLASS,
-                            new Color(32, 22, 57, 238),
+                            new Color(24, 42, 74, 240),
                             ChessTheme.BG_GLASS,
-                            new Color(59, 18, 54, 232)
+                            new Color(42, 32, 22, 236)
                         }));
                 g2.fill(banner);
 
-                g2.setColor(ChessTheme.CYAN_BORDER);
+                g2.setColor(ChessTheme.GOLD_BORDER);
                 g2.setStroke(new BasicStroke(1.6f));
                 g2.draw(banner);
 
@@ -974,7 +974,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
                 String rightScore = "BLACK SLAIN: " + blackKills + "   |   PLY " + plyCount;
                 FontMetrics fmRight = g2.getFontMetrics();
-                g2.setColor(ChessTheme.ACCENT_MAGENTA_HOVER);
+                g2.setColor(ChessTheme.GOLD_HOVER);
                 g2.drawString(rightScore, w - fmRight.stringWidth(rightScore) - 30, 26);
 
                 g2.setFont(new Font("Segoe UI", Font.BOLD, 14));

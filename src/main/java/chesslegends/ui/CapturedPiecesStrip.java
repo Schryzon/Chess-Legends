@@ -32,7 +32,7 @@ public final class CapturedPiecesStrip extends JPanel {
     private static final int MIN_GROUP_GAP = 3;
     private static final Font BADGE_FONT = new Font("Segoe UI", Font.BOLD, 12);
     private static final Color BADGE_BG = new Color(36, 48, 70);
-    private static final Color BADGE_BORDER = new Color(153, 61, 142);
+    private static final Color BADGE_BORDER = ChessTheme.GOLD_MUTED;
 
     private final PlayerColor capturedColor;
     private final int[] counts = new int[DISPLAY_ORDER.length];
@@ -134,7 +134,7 @@ public final class CapturedPiecesStrip extends JPanel {
                 g2.setStroke(new BasicStroke(1.2f));
                 g2.drawRoundRect(badgeX, badgeY, badgeWidth, badgeH, 10, 10);
 
-                g2.setColor(ChessTheme.ACCENT_MAGENTA_HOVER);
+                g2.setColor(ChessTheme.GOLD_HOVER);
                 int textX = badgeX + (badgeWidth - fm.stringWidth(leadText)) / 2;
                 int textY = badgeY + ((badgeH - fm.getHeight()) / 2) + fm.getAscent();
                 g2.drawString(leadText, textX, textY);

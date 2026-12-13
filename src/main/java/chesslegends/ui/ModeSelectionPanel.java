@@ -12,13 +12,15 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -28,9 +30,9 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
-import javax.swing.AbstractAction;
+import javax.swing.SwingUtilities;
 
-// Step 1 of 3: Select Local PvP or Vs AI before configuring difficulty, clock, and seats.
+// Step 1 of 4: Select Local PvP or Vs AI before configuring seats and time control.
 @SuppressWarnings("serial")
 public final class ModeSelectionPanel extends JPanel {
 
@@ -48,13 +50,12 @@ public final class ModeSelectionPanel extends JPanel {
         setLayout(new BorderLayout(0, 18));
         setBorder(BorderFactory.createEmptyBorder(18, 28, 24, 28));
 
-        // Top navigation bar: step pill + DB badge + Leaderboard / SFX controls
         JPanel topBar = new JPanel(new BorderLayout(12, 0));
         topBar.setOpaque(false);
 
         JPanel leftStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         leftStatus.setOpaque(false);
-        JLabel stepPill = createStepBadge("STEP 1 OF 4  |  CHOOSE MODE", ChessTheme.MLBB_CYAN);
+        JLabel stepPill = createStepBadge("STEP 1 OF 4  |  CHOOSE MODE", ChessTheme.GOLD_PRIMARY);
         dbStatusLabel = new JLabel("Checking MariaDB...");
         dbStatusLabel.setFont(ChessTheme.FONT_SMALL);
         dbStatusLabel.setForeground(ChessTheme.TEXT_SECONDARY);
@@ -63,9 +64,9 @@ public final class ModeSelectionPanel extends JPanel {
 
         JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         rightActions.setOpaque(false);
-        JButton guideButton = ChessTheme.createSecondaryButton("Cara Bermain & Info");
+        JButton guideButton = ChessTheme.createSecondaryButton("How to Play");
         guideButton.addActionListener(e -> new GameGuideDialog(
-                javax.swing.SwingUtilities.getWindowAncestor(this)).setVisible(true));
+                SwingUtilities.getWindowAncestor(this)).setVisible(true));
         rightActions.add(guideButton);
         JButton leaderboardBtn = ChessTheme.createSecondaryButton("Leaderboard");
         leaderboardBtn.addActionListener(e -> {
@@ -90,37 +91,42 @@ public final class ModeSelectionPanel extends JPanel {
         topBar.add(leftStatus, BorderLayout.WEST);
         topBar.add(rightActions, BorderLayout.EAST);
 
-        // Center showcase: Logo + Stepper + Two Artistic Mode Cards
         JPanel center = new JPanel();
         center.setOpaque(false);
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
 
-        ImageIcon logo = ChessTheme.loadScaledImage("assets/Logo-Wide-Spectrum.png", 400, 118);
+        center.add(Box.createVerticalGlue());
+
+        ImageIcon logo = ChessTheme.loadScaledImage("assets/Logo-Wide.png", 440, 150);
         if (logo != null) {
-            JLabel logoLabel = new JLabel(logo);
+            JLabel logoLabel = new JLabel(logo, JLabel.CENTER);
             logoLabel.setAlignmentX(CENTER_ALIGNMENT);
             center.add(logoLabel);
         } else {
-            JLabel title = new JLabel("CHESS LEGENDS: BENG BENG");
+            JLabel title = new JLabel("CHESS LEGENDS: BENG BENG", JLabel.CENTER);
             title.setFont(ChessTheme.FONT_HERO);
-            title.setForeground(ChessTheme.ACCENT_MAGENTA);
+            title.setForeground(ChessTheme.GOLD_PRIMARY);
             title.setAlignmentX(CENTER_ALIGNMENT);
+            title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
             center.add(title);
         }
 
         center.add(Box.createVerticalStrut(10));
-        JLabel subtitle = new JLabel("Tactical 8x8 Chess with 6 Signature Skills & Sudden-Death Clocks");
+        JLabel subtitle = new JLabel(
+                "Tactical 8x8 Chess with 6 Signature Skills & Sudden-Death Clocks",
+                JLabel.CENTER);
         subtitle.setFont(ChessTheme.FONT_BODY);
         subtitle.setForeground(ChessTheme.TEXT_SECONDARY);
         subtitle.setAlignmentX(CENTER_ALIGNMENT);
+        subtitle.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
         center.add(subtitle);
 
-        center.add(Box.createVerticalStrut(22));
+        center.add(Box.createVerticalStrut(26));
 
         JPanel cardsWrap = new JPanel(new GridLayout(1, 2, 24, 0));
         cardsWrap.setOpaque(false);
-        cardsWrap.setMaximumSize(new Dimension(860, 290));
-        cardsWrap.setPreferredSize(new Dimension(820, 270));
+        cardsWrap.setPreferredSize(new Dimension(840, 290));
+        cardsWrap.setMaximumSize(new Dimension(860, 295));
 
         pvpCard = new ModeCard(
                 "LOCAL PVP",
@@ -128,7 +134,7 @@ public final class ModeSelectionPanel extends JPanel {
                 "Pass-and-play tactical duel with sudden-death clocks and K=32 Ranked ELO for distinct accounts.",
                 PieceType.KNIGHT,
                 PlayerColor.WHITE,
-                ChessTheme.ACCENT_MAGENTA,
+                ChessTheme.GOLD_PRIMARY,
                 () -> selectAndAdvance(false));
 
         aiCard = new ModeCard(
@@ -142,7 +148,14 @@ public final class ModeSelectionPanel extends JPanel {
 
         cardsWrap.add(pvpCard);
         cardsWrap.add(aiCard);
-        center.add(cardsWrap);
+
+        JPanel cardsHolder = new JPanel(new GridBagLayout());
+        cardsHolder.setOpaque(false);
+        cardsHolder.setAlignmentX(CENTER_ALIGNMENT);
+        cardsHolder.add(cardsWrap);
+        center.add(cardsHolder);
+
+        center.add(Box.createVerticalGlue());
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         footer.setOpaque(false);
@@ -194,7 +207,7 @@ public final class ModeSelectionPanel extends JPanel {
         badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
         badge.setForeground(accent);
         badge.setOpaque(true);
-        badge.setBackground(new Color(28, 19, 45));
+        badge.setBackground(new Color(18, 30, 52));
         badge.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(accent, 1),
                 BorderFactory.createEmptyBorder(5, 10, 5, 10)));
@@ -222,7 +235,7 @@ public final class ModeSelectionPanel extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setFocusable(true);
             getAccessibleContext().setAccessibleName(title + ", " + subtitle);
-            getAccessibleContext().setAccessibleDescription(description + " Tekan Enter untuk memilih.");
+            getAccessibleContext().setAccessibleDescription(description + " Press Enter to select.");
             getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "activate");
             getActionMap().put("activate", new AbstractAction() {
                 @Override
@@ -261,27 +274,30 @@ public final class ModeSelectionPanel extends JPanel {
                 }
             };
             emblemCanvas.setOpaque(false);
-            emblemCanvas.setPreferredSize(new Dimension(96, 86));
+            emblemCanvas.setPreferredSize(new Dimension(96, 84));
 
             JPanel textStack = new JPanel();
             textStack.setOpaque(false);
             textStack.setLayout(new BoxLayout(textStack, BoxLayout.Y_AXIS));
 
-            JLabel titleLbl = new JLabel(title);
+            JLabel titleLbl = new JLabel(title, JLabel.CENTER);
             titleLbl.setFont(new Font("Segoe UI", Font.BOLD, 22));
             titleLbl.setForeground(accent);
             titleLbl.setAlignmentX(CENTER_ALIGNMENT);
+            titleLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
 
-            JLabel subLbl = new JLabel(subtitle);
+            JLabel subLbl = new JLabel(subtitle, JLabel.CENTER);
             subLbl.setFont(ChessTheme.FONT_SUBTITLE);
             subLbl.setForeground(ChessTheme.TEXT_PRIMARY);
             subLbl.setAlignmentX(CENTER_ALIGNMENT);
+            subLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 
-            JLabel descLbl = new JLabel("<html><div style='text-align:center;'>" + description + "</div></html>");
+            JLabel descLbl = new JLabel("<html><div style='text-align:center; width:270px;'>"
+                    + description + "</div></html>", JLabel.CENTER);
             descLbl.setFont(ChessTheme.FONT_BODY);
             descLbl.setForeground(ChessTheme.TEXT_SECONDARY);
-            descLbl.setHorizontalAlignment(JLabel.CENTER);
             descLbl.setAlignmentX(CENTER_ALIGNMENT);
+            descLbl.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
 
             textStack.add(titleLbl);
             textStack.add(Box.createVerticalStrut(4));
@@ -297,7 +313,7 @@ public final class ModeSelectionPanel extends JPanel {
             add(textStack, BorderLayout.CENTER);
             add(cta, BorderLayout.SOUTH);
 
-            addMouseListener(new MouseAdapter() {
+            MouseAdapter interactionListener = new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) {
                     hovered = true;
@@ -312,26 +328,19 @@ public final class ModeSelectionPanel extends JPanel {
 
                 @Override
                 public void mousePressed(MouseEvent e) {
-                    if (onActivate != null) {
-                        onActivate.run();
-                    }
-                }
-            });
-            MouseAdapter childClickListener = new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent e) {
                     requestFocusInWindow();
                     if (onActivate != null) {
                         onActivate.run();
                     }
                 }
             };
-            emblemCanvas.addMouseListener(childClickListener);
-            textStack.addMouseListener(childClickListener);
-            titleLbl.addMouseListener(childClickListener);
-            subLbl.addMouseListener(childClickListener);
-            descLbl.addMouseListener(childClickListener);
-            cta.addMouseListener(childClickListener);
+            addMouseListener(interactionListener);
+            emblemCanvas.addMouseListener(interactionListener);
+            textStack.addMouseListener(interactionListener);
+            titleLbl.addMouseListener(interactionListener);
+            subLbl.addMouseListener(interactionListener);
+            descLbl.addMouseListener(interactionListener);
+            cta.addMouseListener(interactionListener);
         }
 
         void setSelected(boolean selected) {
@@ -348,13 +357,13 @@ public final class ModeSelectionPanel extends JPanel {
                 int h = getHeight();
 
                 g2.setPaint(new GradientPaint(
-                        0, 0, new Color(25, 16, 46, 236),
-                        0, h, new Color(13, 10, 26, 242)));
+                        0, 0, new Color(21, 36, 62, 238),
+                        0, h, new Color(11, 19, 35, 244)));
                 g2.fillRoundRect(0, 0, w - 1, h - 1, 18, 18);
 
                 boolean focused = isFocusOwner();
                 if (selected || hovered || focused) {
-                    g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), selected ? 34 : 18));
+                    g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), selected ? 30 : 16));
                     g2.fillRoundRect(2, 2, w - 5, h - 5, 16, 16);
                 }
 

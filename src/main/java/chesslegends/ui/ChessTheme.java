@@ -4,7 +4,10 @@ import chesslegends.domain.model.enums.TimeControl;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -15,42 +18,46 @@ import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JToggleButton;
 import javax.swing.border.Border;
 
 public final class ChessTheme {
 
-    public static final Color BG_WINDOW = new Color(9, 8, 18);
-    public static final Color BG_SURFACE = new Color(22, 18, 36);
-    public static final Color BG_GLASS = new Color(18, 14, 32, 224);
-    public static final Color BG_ELEVATED = new Color(34, 27, 52);
-    public static final Color BORDER_SUBTLE = new Color(76, 62, 102);
+    public static final Color BG_WINDOW = new Color(11, 18, 32);
+    public static final Color BG_SURFACE = new Color(19, 32, 54);
+    public static final Color BG_GLASS = new Color(16, 26, 46, 232);
+    public static final Color BG_ELEVATED = new Color(28, 46, 74);
+    public static final Color BG_DISABLED = new Color(20, 31, 50);
+    public static final Color BORDER_SUBTLE = new Color(46, 70, 108);
+    public static final Color BORDER_DISABLED = new Color(42, 56, 80);
 
-    public static final Color ACCENT_MAGENTA = new Color(229, 83, 201);
-    public static final Color ACCENT_MAGENTA_HOVER = new Color(255, 151, 228);
-    public static final Color ACCENT_MAGENTA_MUTED = new Color(153, 61, 142);
+    public static final Color GOLD_PRIMARY = new Color(245, 184, 0);
+    public static final Color GOLD_HOVER = new Color(255, 212, 77);
+    public static final Color GOLD_MUTED = new Color(182, 133, 22);
+    public static final Color GOLD_BORDER = new Color(245, 184, 0, 180);
 
-    public static final Color MLBB_AZURE = new Color(112, 92, 222);
-    public static final Color MLBB_CYAN = new Color(66, 226, 246);
-    public static final Color CYAN_BORDER = new Color(66, 226, 246, 185);
+    public static final Color MLBB_AZURE = new Color(37, 99, 235);
+    public static final Color MLBB_CYAN = new Color(56, 189, 248);
+    public static final Color CYAN_BORDER = new Color(56, 189, 248, 170);
 
     public static final Color TEXT_PRIMARY = new Color(243, 246, 251);
-    public static final Color TEXT_SECONDARY = new Color(197, 190, 217);
-    public static final Color TEXT_ON_ACCENT = new Color(30, 15, 39);
+    public static final Color TEXT_SECONDARY = new Color(197, 208, 226);
+    public static final Color TEXT_ON_GOLD = new Color(11, 18, 32);
 
-    public static final Color LIGHT_SQUARE = new Color(242, 240, 248);
-    public static final Color DARK_SQUARE = new Color(23, 20, 35);
-    public static final Color LAST_MOVE_TINT = new Color(229, 83, 201, 74);
-    public static final Color SELECTED_TINT = new Color(66, 226, 246, 92);
-    public static final Color HOVER_SQUARE_TINT = new Color(255, 151, 228, 56);
-    public static final Color PREMOVE_TINT = new Color(225, 55, 104, 118);
-    public static final Color PREMOVE_TARGET_TINT = new Color(244, 114, 160, 190);
+    public static final Color LIGHT_SQUARE = new Color(223, 210, 184);
+    public static final Color DARK_SQUARE = new Color(78, 94, 118);
+    public static final Color LAST_MOVE_TINT = new Color(245, 184, 0, 74);
+    public static final Color SELECTED_TINT = new Color(255, 212, 77, 110);
+    public static final Color HOVER_SQUARE_TINT = new Color(255, 232, 148, 56);
+    public static final Color PREMOVE_TINT = new Color(225, 55, 82, 118);
+    public static final Color PREMOVE_TARGET_TINT = new Color(244, 114, 130, 190);
 
     public static final Color SUCCESS = new Color(34, 197, 94);
     public static final Color WARNING = new Color(245, 158, 11);
     public static final Color DANGER = new Color(239, 68, 68);
 
     public static final Color STATUS_SHIELDED = new Color(56, 189, 248);
-    public static final Color STATUS_IMMUNE = new Color(255, 151, 228);
+    public static final Color STATUS_IMMUNE = new Color(250, 204, 21);
     public static final Color STATUS_ROOTED = new Color(248, 113, 113);
     public static final Color STATUS_SILENCED = new Color(192, 132, 252);
 
@@ -61,6 +68,10 @@ public final class ChessTheme {
     public static final Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 12);
     public static final Font FONT_MONO_CLOCK = new Font("Consolas", Font.BOLD, 22);
     public static final Font FONT_MONO_LOG = new Font("Consolas", Font.PLAIN, 12);
+
+    private static final Color TOGGLE_SELECTED_BG = new Color(28, 53, 90);
+    private static final Color TOGGLE_HOVER_BG = new Color(38, 63, 102);
+    private static final Color TOGGLE_SELECTED_HOVER_BG = new Color(36, 67, 112);
 
     private ChessTheme() {
     }
@@ -96,7 +107,7 @@ public final class ChessTheme {
 
     public static Border accentBorder() {
         return BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ACCENT_MAGENTA_MUTED, 1),
+                BorderFactory.createLineBorder(GOLD_MUTED, 1),
                 BorderFactory.createEmptyBorder(10, 12, 10, 12));
     }
 
@@ -107,52 +118,89 @@ public final class ChessTheme {
     }
 
     public static JButton createPrimaryButton(String text) {
-        JButton btn = new JButton(text);
+        JButton btn = new ThemedButton(text);
         btn.setFont(FONT_SUBTITLE);
-        btn.setForeground(TEXT_ON_ACCENT);
-        btn.setFocusPainted(true);
-        btn.setOpaque(true);
+        btn.setForeground(TEXT_ON_GOLD);
         Border normalBorder = BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ACCENT_MAGENTA_MUTED, 1),
+                BorderFactory.createLineBorder(GOLD_MUTED, 1),
                 BorderFactory.createEmptyBorder(7, 15, 7, 15));
         Border hoverBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(TEXT_PRIMARY, 1),
                 BorderFactory.createEmptyBorder(7, 15, 7, 15));
-        installButtonHover(btn, ACCENT_MAGENTA, ACCENT_MAGENTA_HOVER, new Color(177, 52, 148), normalBorder, hoverBorder);
+        Border disabledBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER_DISABLED, 1),
+                BorderFactory.createEmptyBorder(7, 15, 7, 15));
+        installButtonHover(btn, GOLD_PRIMARY, GOLD_HOVER, new Color(212, 155, 0),
+                normalBorder, hoverBorder, disabledBorder);
         return btn;
     }
 
     public static JButton createSecondaryButton(String text) {
-        JButton btn = new JButton(text);
+        JButton btn = new ThemedButton(text);
         btn.setFont(FONT_BODY);
         btn.setForeground(TEXT_PRIMARY);
-        btn.setFocusPainted(true);
-        btn.setOpaque(true);
         Border normalBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER_SUBTLE, 1),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14));
         Border hoverBorder = BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MLBB_CYAN, 1),
+                BorderFactory.createLineBorder(GOLD_PRIMARY, 1),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14));
-        installButtonHover(btn, BG_ELEVATED, new Color(56, 42, 88), new Color(34, 25, 58), normalBorder, hoverBorder);
+        Border disabledBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER_DISABLED, 1),
+                BorderFactory.createEmptyBorder(7, 14, 7, 14));
+        installButtonHover(btn, BG_ELEVATED, new Color(41, 67, 108), new Color(22, 37, 60),
+                normalBorder, hoverBorder, disabledBorder);
         return btn;
     }
 
     public static JButton createDangerButton(String text) {
-        JButton btn = new JButton(text);
+        JButton btn = new ThemedButton(text);
         btn.setFont(FONT_BODY);
         btn.setForeground(TEXT_PRIMARY);
-        btn.setFocusPainted(true);
-        btn.setOpaque(true);
         Border normalBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(DANGER, 1),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14));
         Border hoverBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(252, 165, 165), 1),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14));
+        Border disabledBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER_DISABLED, 1),
+                BorderFactory.createEmptyBorder(7, 14, 7, 14));
         installButtonHover(btn, new Color(127, 29, 29), new Color(165, 36, 36), new Color(96, 20, 20),
-                normalBorder, hoverBorder);
+                normalBorder, hoverBorder, disabledBorder);
         return btn;
+    }
+
+    // Custom-painted toggle card so Metal L&F never paints pale blue over selected state.
+    public static JToggleButton createOptionToggle(String htmlText) {
+        return new ThemedOptionToggle(htmlText);
+    }
+
+    public static void applyOptionToggleStyle(JToggleButton button, int padV, int padH) {
+        if (!button.isEnabled()) {
+            button.setBackground(BG_DISABLED);
+            button.setForeground(new Color(140, 152, 174));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(BORDER_DISABLED, 1),
+                    BorderFactory.createEmptyBorder(padV, padH, padV, padH)));
+            return;
+        }
+        boolean selected = button.isSelected();
+        boolean hovered = Boolean.TRUE.equals(button.getClientProperty("hovered"));
+        if (selected) {
+            button.setBackground(hovered ? TOGGLE_SELECTED_HOVER_BG : TOGGLE_SELECTED_BG);
+            button.setForeground(TEXT_PRIMARY);
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(GOLD_PRIMARY, 2),
+                    BorderFactory.createEmptyBorder(Math.max(0, padV - 1), Math.max(0, padH - 1),
+                            Math.max(0, padV - 1), Math.max(0, padH - 1))));
+        } else {
+            button.setBackground(hovered ? TOGGLE_HOVER_BG : BG_ELEVATED);
+            button.setForeground(TEXT_PRIMARY);
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(hovered ? MLBB_CYAN : BORDER_SUBTLE, 1),
+                    BorderFactory.createEmptyBorder(padV, padH, padV, padH)));
+        }
     }
 
     public static void styleInteractiveCombo(JComboBox<?> combo) {
@@ -160,7 +208,7 @@ public final class ChessTheme {
         combo.setForeground(TEXT_PRIMARY);
         combo.setFont(FONT_SMALL);
         Border normalBorder = BorderFactory.createLineBorder(BORDER_SUBTLE, 1);
-        Border hoverBorder = BorderFactory.createLineBorder(MLBB_CYAN, 1);
+        Border hoverBorder = BorderFactory.createLineBorder(GOLD_PRIMARY, 1);
         combo.setBorder(normalBorder);
         combo.setCursor(Cursor.getPredefinedCursor(combo.isEnabled() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
         combo.addPropertyChangeListener("enabled", evt -> combo.setCursor(
@@ -186,19 +234,12 @@ public final class ChessTheme {
             Color hoverBg,
             Color pressBg,
             Border normalBorder,
-            Border hoverBorder) {
-        btn.setBackground(normalBg);
-        btn.setBorder(normalBorder);
-        btn.setCursor(Cursor.getPredefinedCursor(btn.isEnabled() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            Border hoverBorder,
+            Border disabledBorder) {
+        applyButtonState(btn, false, normalBg, hoverBg, normalBorder, hoverBorder, disabledBorder);
 
-        btn.addPropertyChangeListener("enabled", evt -> {
-            boolean enabled = btn.isEnabled();
-            btn.setCursor(Cursor.getPredefinedCursor(enabled ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
-            if (!enabled) {
-                btn.setBackground(normalBg);
-                btn.setBorder(normalBorder);
-            }
-        });
+        btn.addPropertyChangeListener("enabled", evt -> applyButtonState(
+                btn, false, normalBg, hoverBg, normalBorder, hoverBorder, disabledBorder));
 
         btn.addMouseListener(new MouseAdapter() {
             private boolean hovered;
@@ -206,17 +247,13 @@ public final class ChessTheme {
             @Override
             public void mouseEntered(MouseEvent e) {
                 hovered = true;
-                if (btn.isEnabled()) {
-                    btn.setBackground(hoverBg);
-                    btn.setBorder(hoverBorder);
-                }
+                applyButtonState(btn, true, normalBg, hoverBg, normalBorder, hoverBorder, disabledBorder);
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
                 hovered = false;
-                btn.setBackground(normalBg);
-                btn.setBorder(normalBorder);
+                applyButtonState(btn, false, normalBg, hoverBg, normalBorder, hoverBorder, disabledBorder);
             }
 
             @Override
@@ -228,19 +265,32 @@ public final class ChessTheme {
 
             @Override
             public void mouseReleased(MouseEvent e) {
-                if (!btn.isEnabled()) {
-                    btn.setBackground(normalBg);
-                    btn.setBorder(normalBorder);
-                    return;
-                }
-                btn.setBackground(hovered ? hoverBg : normalBg);
-                btn.setBorder(hovered ? hoverBorder : normalBorder);
+                applyButtonState(btn, hovered, normalBg, hoverBg, normalBorder, hoverBorder, disabledBorder);
             }
         });
     }
 
+    private static void applyButtonState(
+            JButton btn,
+            boolean hovered,
+            Color normalBg,
+            Color hoverBg,
+            Border normalBorder,
+            Border hoverBorder,
+            Border disabledBorder) {
+        boolean enabled = btn.isEnabled();
+        btn.setCursor(Cursor.getPredefinedCursor(enabled ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+        if (!enabled) {
+            btn.setBackground(BG_DISABLED);
+            btn.setBorder(disabledBorder);
+            return;
+        }
+        btn.setBackground(hovered ? hoverBg : normalBg);
+        btn.setBorder(hovered ? hoverBorder : normalBorder);
+    }
+
     public static Image loadAppIcon() {
-        return readImage("assets/App-Icon-Spectrum.png");
+        return readImage("assets/App-Icon.png");
     }
 
     public static ImageIcon loadScaledImage(String relativePath, int maxWidth, int maxHeight) {
@@ -264,6 +314,76 @@ public final class ChessTheme {
             return ImageIO.read(file);
         } catch (IOException ex) {
             return null;
+        }
+    }
+
+    @SuppressWarnings("serial")
+    private static final class ThemedButton extends JButton {
+        ThemedButton(String text) {
+            super(text);
+            setContentAreaFilled(false);
+            setOpaque(false);
+            setFocusPainted(true);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRect(0, 0, getWidth(), getHeight());
+            } finally {
+                g2.dispose();
+            }
+            super.paintComponent(g);
+        }
+    }
+
+    @SuppressWarnings("serial")
+    private static final class ThemedOptionToggle extends JToggleButton {
+        ThemedOptionToggle(String htmlText) {
+            super(htmlText);
+            setContentAreaFilled(false);
+            setOpaque(false);
+            setFocusPainted(true);
+            setFont(FONT_BODY);
+            setForeground(TEXT_PRIMARY);
+            setBackground(BG_ELEVATED);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+            addPropertyChangeListener("enabled", evt -> setCursor(
+                    Cursor.getPredefinedCursor(isEnabled() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR)));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    putClientProperty("hovered", Boolean.TRUE);
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    putClientProperty("hovered", Boolean.FALSE);
+                    repaint();
+                }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Color fill = getBackground();
+                if (isEnabled() && Boolean.TRUE.equals(getClientProperty("hovered"))) {
+                    fill = isSelected() ? TOGGLE_SELECTED_HOVER_BG : TOGGLE_HOVER_BG;
+                }
+                g2.setColor(fill);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+            } finally {
+                g2.dispose();
+            }
+            super.paintComponent(g);
         }
     }
 }

@@ -47,7 +47,7 @@ public final class LeaderboardDialog extends JDialog {
         top.setOpaque(false);
         JLabel title = new JLabel("Global Player Standings");
         title.setFont(ChessTheme.FONT_TITLE);
-        title.setForeground(ChessTheme.ACCENT_MAGENTA);
+        title.setForeground(ChessTheme.GOLD_PRIMARY);
 
         statusLabel = new JLabel("Loading standings from MariaDB...");
         statusLabel.setFont(ChessTheme.FONT_SMALL);
@@ -74,7 +74,7 @@ public final class LeaderboardDialog extends JDialog {
         table.setRowHeight(26);
         table.setFont(ChessTheme.FONT_BODY);
         table.getTableHeader().setBackground(ChessTheme.BG_ELEVATED);
-        table.getTableHeader().setForeground(ChessTheme.ACCENT_MAGENTA);
+        table.getTableHeader().setForeground(ChessTheme.GOLD_PRIMARY);
         table.getTableHeader().setFont(ChessTheme.FONT_SUBTITLE);
         table.setFillsViewportHeight(true);
 
@@ -109,7 +109,7 @@ public final class LeaderboardDialog extends JDialog {
 
     private void loadData() {
         refreshButton.setEnabled(false);
-        statusLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
+        statusLabel.setForeground(ChessTheme.GOLD_HOVER);
         statusLabel.setText("Loading standings from MariaDB...");
         tableModel.setRowCount(0);
 

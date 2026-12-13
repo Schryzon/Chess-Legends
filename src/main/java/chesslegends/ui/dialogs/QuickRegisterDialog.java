@@ -46,7 +46,7 @@ public final class QuickRegisterDialog extends JDialog {
 
         JLabel title = new JLabel("Create Ranked Account (Starts at 1200 ELO)");
         title.setFont(ChessTheme.FONT_SUBTITLE);
-        title.setForeground(ChessTheme.ACCENT_MAGENTA);
+        title.setForeground(ChessTheme.GOLD_PRIMARY);
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
@@ -116,7 +116,7 @@ public final class QuickRegisterDialog extends JDialog {
 
         registerButton.setEnabled(false);
         cancelButton.setEnabled(false);
-        feedbackLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
+        feedbackLabel.setForeground(ChessTheme.GOLD_HOVER);
         feedbackLabel.setText("Creating account...");
 
         controller.registerPlayerAsync(
@@ -154,7 +154,7 @@ public final class QuickRegisterDialog extends JDialog {
         field.setFont(ChessTheme.FONT_BODY);
         field.setBackground(ChessTheme.BG_WINDOW);
         field.setForeground(ChessTheme.TEXT_PRIMARY);
-        field.setCaretColor(ChessTheme.ACCENT_MAGENTA);
+        field.setCaretColor(ChessTheme.GOLD_PRIMARY);
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1),
                 BorderFactory.createEmptyBorder(5, 8, 5, 8)));
@@ -166,7 +166,7 @@ public final class QuickRegisterDialog extends JDialog {
         field.setFont(ChessTheme.FONT_BODY);
         field.setBackground(ChessTheme.BG_WINDOW);
         field.setForeground(ChessTheme.TEXT_PRIMARY);
-        field.setCaretColor(ChessTheme.ACCENT_MAGENTA);
+        field.setCaretColor(ChessTheme.GOLD_PRIMARY);
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1),
                 BorderFactory.createEmptyBorder(5, 8, 5, 8)));

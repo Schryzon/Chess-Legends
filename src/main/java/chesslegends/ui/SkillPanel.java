@@ -56,7 +56,7 @@ public final class SkillPanel extends JPanel {
         topRow.setOpaque(false);
         JLabel sectionTitle = new JLabel("Signature Skill");
         sectionTitle.setFont(ChessTheme.FONT_SUBTITLE);
-        sectionTitle.setForeground(ChessTheme.ACCENT_MAGENTA);
+        sectionTitle.setForeground(ChessTheme.GOLD_PRIMARY);
 
         warmupBadgeLabel = new JLabel("Warmup 0/6");
         warmupBadgeLabel.setFont(ChessTheme.FONT_SMALL);
@@ -65,38 +65,41 @@ public final class SkillPanel extends JPanel {
         topRow.add(sectionTitle, BorderLayout.WEST);
         topRow.add(warmupBadgeLabel, BorderLayout.EAST);
 
-        // Hero skill readout paired with a circular magenta-rimmed cast button.
-        JPanel heroRow = new JPanel(new BorderLayout(10, 0));
+        pieceHeaderLabel = new JLabel("No piece selected");
+        pieceHeaderLabel.setFont(ChessTheme.FONT_SUBTITLE);
+        pieceHeaderLabel.setForeground(ChessTheme.TEXT_PRIMARY);
+        pieceHeaderLabel.setAlignmentX(LEFT_ALIGNMENT);
+        pieceHeaderLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+
+        // Hero skill readout paired with a circular gold-rimmed cast button.
+        JPanel heroRow = new JPanel(new BorderLayout(8, 0));
         heroRow.setOpaque(false);
 
         JPanel textCol = new JPanel();
         textCol.setOpaque(false);
         textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
 
-        pieceHeaderLabel = new JLabel("No piece selected");
-        pieceHeaderLabel.setFont(ChessTheme.FONT_SUBTITLE);
-        pieceHeaderLabel.setForeground(ChessTheme.TEXT_PRIMARY);
-        pieceHeaderLabel.setAlignmentX(LEFT_ALIGNMENT);
-
-        skillTitleLabel = new JLabel("Click your piece to inspect");
+        skillTitleLabel = new JLabel("Select a piece");
         skillTitleLabel.setFont(ChessTheme.FONT_BODY);
-        skillTitleLabel.setForeground(ChessTheme.ACCENT_MAGENTA_HOVER);
+        skillTitleLabel.setForeground(ChessTheme.GOLD_HOVER);
         skillTitleLabel.setAlignmentX(LEFT_ALIGNMENT);
+        skillTitleLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
 
         skillMetaLabel = new JLabel("CD: - | Target: -");
         skillMetaLabel.setFont(ChessTheme.FONT_SMALL);
         skillMetaLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         skillMetaLabel.setAlignmentX(LEFT_ALIGNMENT);
+        skillMetaLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
 
         statusEffectsLabel = new JLabel("Statuses: None");
         statusEffectsLabel.setFont(ChessTheme.FONT_SMALL);
         statusEffectsLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         statusEffectsLabel.setAlignmentX(LEFT_ALIGNMENT);
+        statusEffectsLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
 
-        textCol.add(pieceHeaderLabel);
-        textCol.add(Box.createVerticalStrut(3));
+        textCol.add(Box.createVerticalStrut(4));
         textCol.add(skillTitleLabel);
-        textCol.add(Box.createVerticalStrut(2));
+        textCol.add(Box.createVerticalStrut(3));
         textCol.add(skillMetaLabel);
         textCol.add(Box.createVerticalStrut(4));
         textCol.add(statusEffectsLabel);
@@ -110,6 +113,11 @@ public final class SkillPanel extends JPanel {
 
         heroRow.add(textCol, BorderLayout.CENTER);
         heroRow.add(circularSkillButton, BorderLayout.EAST);
+
+        JPanel heroBlock = new JPanel(new BorderLayout(0, 4));
+        heroBlock.setOpaque(false);
+        heroBlock.add(pieceHeaderLabel, BorderLayout.NORTH);
+        heroBlock.add(heroRow, BorderLayout.CENTER);
 
         skillDescriptionArea = new JTextArea(
                 "Select a piece on the board. Click its floating Skill Orb, right-click, or press [Q] to cast.");
@@ -127,7 +135,7 @@ public final class SkillPanel extends JPanel {
 
         JPanel center = new JPanel(new BorderLayout(0, 8));
         center.setOpaque(false);
-        center.add(heroRow, BorderLayout.NORTH);
+        center.add(heroBlock, BorderLayout.NORTH);
         center.add(skillDescriptionArea, BorderLayout.CENTER);
         center.add(availabilityHintLabel, BorderLayout.SOUTH);
 
@@ -142,7 +150,7 @@ public final class SkillPanel extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(ChessTheme.BG_GLASS);
             g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-            g2.setColor(ChessTheme.CYAN_BORDER);
+            g2.setColor(ChessTheme.GOLD_BORDER);
             g2.setStroke(new BasicStroke(1.3f));
             g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
         } finally {
@@ -176,7 +184,7 @@ public final class SkillPanel extends JPanel {
 
         if (selectedPiece == null) {
             pieceHeaderLabel.setText("No piece selected");
-            skillTitleLabel.setText("Select a piece on the board");
+            skillTitleLabel.setText("Select a piece");
             skillMetaLabel.setText("CD: - | Target: -");
             statusEffectsLabel.setText("Statuses: None");
             skillDescriptionArea.setText(
@@ -196,7 +204,7 @@ public final class SkillPanel extends JPanel {
                 + " (" + selectedPiece.getRoleName() + ") at "
                 + selectedPiece.getPosition().toAlgebraic());
         skillTitleLabel.setText(spec.name);
-        skillMetaLabel.setText("Status: " + liveCdText + " | " + spec.targetLabel);
+        skillMetaLabel.setText(liveCdText + " | " + spec.targetLabel);
         statusEffectsLabel.setText("Statuses: " + formatStatuses(selectedPiece.getStatuses(), snapshot.getCurrentPly()));
         skillDescriptionArea.setText(spec.description);
 
@@ -379,7 +387,7 @@ public final class SkillPanel extends JPanel {
                 g2.fill(circle);
 
                 g2.setColor(isEnabled()
-                        ? ((targeting || hovered) ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.ACCENT_MAGENTA)
+                        ? ((targeting || hovered) ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
                         : ChessTheme.BORDER_SUBTLE);
                 g2.setStroke(new BasicStroke((targeting || hovered) ? 3.2f : 2.4f));
                 g2.draw(circle);
@@ -396,10 +404,10 @@ public final class SkillPanel extends JPanel {
                 int by = y + d - 10;
                 g2.setColor(ChessTheme.BG_WINDOW);
                 g2.fillRoundRect(bx, by, bw, 14, 6, 6);
-                g2.setColor(isEnabled() ? ChessTheme.ACCENT_MAGENTA : ChessTheme.BORDER_SUBTLE);
+                g2.setColor(isEnabled() ? ChessTheme.GOLD_PRIMARY : ChessTheme.BORDER_SUBTLE);
                 g2.setStroke(new BasicStroke(1.2f));
                 g2.drawRoundRect(bx, by, bw, 14, 6, 6);
-                g2.setColor(isEnabled() ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.TEXT_SECONDARY);
+                g2.setColor(isEnabled() ? ChessTheme.GOLD_HOVER : ChessTheme.TEXT_SECONDARY);
                 g2.drawString(badgeText, (int) (cx - fm.stringWidth(badgeText) / 2.0), by + 11);
             } finally {
                 g2.dispose();
@@ -412,15 +420,15 @@ public final class SkillPanel extends JPanel {
             return switch (type) {
                 case PAWN -> new SkillSpec(
                         "Double March",
-                        "2 Empty Forward",
+                        "2 Empty Fwd",
                         "Advance 2 empty squares from own half (ranks 2-4 White, 7-5 Black). Cannot capture or jump.");
                 case KNIGHT -> new SkillSpec(
                         "Shadow Pin",
-                        "Enemy in L-Range",
+                        "Enemy L-Range",
                         "Apply ROOTED (4 plies) to 1 enemy non-King in L-jump range without moving. Usable while ROOTED.");
                 case BISHOP -> new SkillSpec(
                         "Purify",
-                        "Ally Radius <= 2",
+                        "Ally <= 2",
                         "Cleanse ROOTED and SILENCED on self or ally (including King) within radius 2 and grant IMMUNE (4 plies).");
                 case ROOK -> new SkillSpec(
                         "Aegis Fortify",
@@ -428,11 +436,11 @@ public final class SkillPanel extends JPanel {
                         "Grant SHIELDED (2 plies) to self without moving. Blocks normal captures and enemy skills.");
                 case QUEEN -> new SkillSpec(
                         "Flicker Nova",
-                        "Empty Radius <= 2",
+                        "Empty <= 2",
                         "Blink to empty square within radius 2 (no direct Check) and apply SILENCED (4 plies) to adjacent enemies.");
                 case KING -> new SkillSpec(
                         "Royal Sanctuary",
-                        "Self + Allies <= 1",
+                        "Self+Ally <= 1",
                         "Unstoppable 1x ultimate (usable while SILENCED, illegal in Check). Cleanses and grants IMMUNE (4 plies).");
             };
         }

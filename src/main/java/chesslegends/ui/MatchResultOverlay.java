@@ -414,7 +414,7 @@ public final class MatchResultOverlay extends JComponent {
 
         g2.setFont(ChessTheme.FONT_BODY);
         FontMetrics fmScore = g2.getFontMetrics();
-        g2.setColor(ChessTheme.ACCENT_MAGENTA_HOVER);
+        g2.setColor(ChessTheme.GOLD_HOVER);
         g2.drawString(scoreSummary, (int) (cx - fmScore.stringWidth(scoreSummary) / 2.0), (int) y + 23);
 
         int btnW = 168;
@@ -427,10 +427,10 @@ public final class MatchResultOverlay extends JComponent {
         reviewBounds = new RoundRectangle2D.Double(startX + (btnW + gap) * 2, btnY, btnW, btnH, 10, 10);
 
         drawPillButton(g2, leaderboardBounds, "Leaderboard", 0, hoveredAction == 0);
-        drawPillButton(g2, homeBounds, "Beranda", 1, hoveredAction == 1);
-        drawPillButton(g2, reviewBounds, "Review Permainan", 2, hoveredAction == 2);
+        drawPillButton(g2, homeBounds, "Main Menu", 1, hoveredAction == 1);
+        drawPillButton(g2, reviewBounds, "Review Board", 2, hoveredAction == 2);
 
-        String tapHint = "Tab / panah untuk memilih · Enter buka · Esc review permainan";
+        String tapHint = "Tab / Arrows to select  |  Enter to open  |  Esc to review board";
         g2.setFont(ChessTheme.FONT_SMALL);
         FontMetrics fmHint = g2.getFontMetrics();
         g2.setColor(ChessTheme.TEXT_SECONDARY);
@@ -446,12 +446,12 @@ public final class MatchResultOverlay extends JComponent {
         boolean primary = actionIndex == 2;
         boolean focused = focusedAction == actionIndex;
         Color fill = primary
-                ? (hovered ? ChessTheme.ACCENT_MAGENTA_HOVER : ChessTheme.ACCENT_MAGENTA)
+                ? (hovered ? ChessTheme.GOLD_HOVER : ChessTheme.GOLD_PRIMARY)
                 : (hovered ? new Color(41, 67, 108) : ChessTheme.BG_ELEVATED);
         Color border = primary
-                ? (hovered ? Color.WHITE : ChessTheme.ACCENT_MAGENTA_MUTED)
-                : (hovered ? ChessTheme.ACCENT_MAGENTA : ChessTheme.BORDER_SUBTLE);
-        Color text = primary ? ChessTheme.TEXT_ON_ACCENT : ChessTheme.TEXT_PRIMARY;
+                ? (hovered ? Color.WHITE : ChessTheme.GOLD_MUTED)
+                : (hovered ? ChessTheme.GOLD_PRIMARY : ChessTheme.BORDER_SUBTLE);
+        Color text = primary ? ChessTheme.TEXT_ON_GOLD : ChessTheme.TEXT_PRIMARY;
 
         g2.setColor(fill);
         g2.fill(rect);
@@ -495,19 +495,19 @@ public final class MatchResultOverlay extends JComponent {
         static Palette forVariant(BannerVariant v) {
             return switch (v) {
                 case VICTORY -> new Palette(
-                        new Color(30, 18, 62, 210),
-                        new Color(71, 42, 123, 245),
-                        new Color(105, 64, 168, 250),
-                        new Color(16, 12, 31),
-                        new Color(106, 86, 170, 225),
-                        new Color(40, 29, 73, 235),
-                        new Color(220, 253, 255),
-                        ChessTheme.ACCENT_MAGENTA,
-                        new Color(99, 48, 132),
-                        new Color(66, 226, 246),
-                        new Color(67, 105, 217),
-                        new Color(66, 226, 246, 115),
-                        new Color(229, 83, 201, 50),
+                        new Color(8, 28, 66, 200),
+                        new Color(16, 72, 156, 245),
+                        new Color(28, 109, 224, 250),
+                        new Color(10, 22, 46),
+                        new Color(44, 105, 186, 225),
+                        new Color(17, 36, 72, 235),
+                        new Color(255, 244, 194),
+                        ChessTheme.GOLD_PRIMARY,
+                        new Color(148, 102, 16),
+                        new Color(56, 189, 248),
+                        new Color(2, 132, 199),
+                        new Color(56, 189, 248, 115),
+                        new Color(245, 184, 0, 50),
                         new Color(242, 248, 255),
                         new Color(186, 224, 255));
                 case DEFEAT -> new Palette(
@@ -534,11 +534,11 @@ public final class MatchResultOverlay extends JComponent {
                         new Color(100, 116, 139, 220),
                         new Color(30, 41, 59, 235),
                         new Color(254, 243, 199),
-                        ChessTheme.ACCENT_MAGENTA_MUTED,
+                        ChessTheme.GOLD_MUTED,
                         new Color(113, 84, 24),
-                        new Color(66, 226, 246),
+                        new Color(250, 204, 21),
                         new Color(217, 119, 6),
-                        new Color(66, 226, 246, 95),
+                        new Color(245, 184, 0, 95),
                         new Color(148, 163, 184, 40),
                         new Color(254, 249, 195),
                         new Color(253, 224, 71));
