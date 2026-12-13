@@ -43,6 +43,7 @@ public final class MatchResultOverlay extends JComponent {
     private String subtitle = "";
     private String scoreSummary = "";
     private MatchConfig rematchBaseConfig;
+    private boolean storedResult;
     private boolean confirmingRematch;
     private boolean rematchSwapSides;
     private java.util.function.Consumer<MatchConfig> onRematch;
@@ -140,6 +141,7 @@ public final class MatchResultOverlay extends JComponent {
         this.onLeaderboard = onLeaderboard;
         this.onHome = onHome;
         this.onReview = onReview;
+        this.storedResult = true;
         this.confirmingRematch = false;
         this.rematchSwapSides = false;
         this.hoveredAction = -1;
@@ -149,6 +151,30 @@ public final class MatchResultOverlay extends JComponent {
         setVisible(true);
         requestFocusInWindow();
         entranceTimer.restart();
+        repaint();
+    }
+
+    public boolean hasStoredResult() {
+        return storedResult;
+    }
+
+    public void clearStoredResult() {
+        storedResult = false;
+        hideOverlay();
+    }
+
+    public void reopenOverlay() {
+        if (!storedResult) {
+            return;
+        }
+        entranceTimer.stop();
+        confirmingRematch = false;
+        rematchSwapSides = false;
+        hoveredAction = -1;
+        focusedAction = 0;
+        progress = 1.0;
+        setVisible(true);
+        requestFocusInWindow();
         repaint();
     }
 

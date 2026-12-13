@@ -4,6 +4,7 @@ import chesslegends.domain.model.GameSnapshot;
 import chesslegends.domain.model.Position;
 import chesslegends.domain.model.RecordedMove;
 import chesslegends.domain.model.actions.GameAction;
+import chesslegends.domain.model.actions.NormalMove;
 import chesslegends.domain.model.enums.MatchStatus;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
@@ -54,9 +55,11 @@ public final class BoardPanel extends JPanel {
     private boolean hoveringSkillOrb;
     private boolean skillTargetingMode;
     private boolean humanTurn = true;
+    private boolean premoveAllowed;
     private boolean flipped;
     private PlayerColor humanPremoveColor = PlayerColor.WHITE;
     private Map<Position, GameAction> normalTargets = Collections.emptyMap();
+    private Map<Position, GameAction> castlingRookTargets = Collections.emptyMap();
     private Map<Position, GameAction> skillTargets = Collections.emptyMap();
 
     private Position premoveSelected;
@@ -115,13 +118,18 @@ public final class BoardPanel extends JPanel {
                     handleRightClick(e);
                     return;
                 }
-                if (floatingSkillOrbBounds != null && floatingSkillOrbBounds.contains(e.getX(), e.getY())) {
+                Position clicked = pixelToBoardPosition(e.getX(), e.getY());
+                boolean orbHit = floatingSkillOrbBounds != null && floatingSkillOrbBounds.contains(e.getX(), e.getY());
+                boolean clickedAdjacentSkillTarget = skillTargetingMode
+                        && clicked != null
+                        && !clicked.equals(selectedSquare)
+                        && skillTargets.containsKey(clicked);
+                if (orbHit && !clickedAdjacentSkillTarget) {
                     if (skillOrbTriggerListener != null) {
                         skillOrbTriggerListener.run();
                     }
                     return;
                 }
-                Position clicked = pixelToBoardPosition(e.getX(), e.getY());
                 if (clicked != null && squareClickListener != null) {
                     focusedSquare = clicked;
                     squareClickListener.accept(clicked);
@@ -160,7 +168,7 @@ public final class BoardPanel extends JPanel {
             List<GameAction> legalActionsForSelected,
             boolean skillTargetingMode) {
         updateState(snapshot, selectedSquare, legalActionsForSelected, skillTargetingMode,
-                null, Collections.emptySet(), null, null, true);
+                null, Collections.emptySet(), null, null, true, false);
     }
 
     public void updateState(
@@ -173,18 +181,43 @@ public final class BoardPanel extends JPanel {
             Position queuedPremoveFrom,
             Position queuedPremoveTo,
             boolean humanTurn) {
+        updateState(snapshot, selectedSquare, legalActionsForSelected, skillTargetingMode,
+                premoveSelected, premoveTargets, queuedPremoveFrom, queuedPremoveTo,
+                humanTurn, !humanTurn && snapshot != null && snapshot.getStatus() == MatchStatus.IN_PROGRESS);
+    }
+
+    public void updateState(
+            GameSnapshot snapshot,
+            Position selectedSquare,
+            List<GameAction> legalActionsForSelected,
+            boolean skillTargetingMode,
+            Position premoveSelected,
+            Set<Position> premoveTargets,
+            Position queuedPremoveFrom,
+            Position queuedPremoveTo,
+            boolean humanTurn,
+            boolean premoveAllowed) {
         triggerMoveAnimationIfAdvanced(snapshot);
 
         this.snapshot = snapshot;
         this.selectedSquare = selectedSquare;
         this.skillTargetingMode = skillTargetingMode;
-        this.premoveSelected = premoveSelected;
-        this.premoveTargets = premoveTargets == null ? Collections.emptySet() : premoveTargets;
-        this.queuedPremoveFrom = queuedPremoveFrom;
-        this.queuedPremoveTo = queuedPremoveTo;
         this.humanTurn = humanTurn;
+        this.premoveAllowed = premoveAllowed;
+        if (premoveAllowed) {
+            this.premoveSelected = premoveSelected;
+            this.premoveTargets = premoveTargets == null ? Collections.emptySet() : premoveTargets;
+            this.queuedPremoveFrom = queuedPremoveFrom;
+            this.queuedPremoveTo = queuedPremoveTo;
+        } else {
+            this.premoveSelected = null;
+            this.premoveTargets = Collections.emptySet();
+            this.queuedPremoveFrom = null;
+            this.queuedPremoveTo = null;
+        }
 
         Map<Position, GameAction> normal = new HashMap<>();
+        Map<Position, GameAction> castleRooks = new HashMap<>();
         Map<Position, GameAction> skill = new HashMap<>();
         if (legalActionsForSelected != null) {
             for (GameAction action : legalActionsForSelected) {
@@ -192,11 +225,19 @@ public final class BoardPanel extends JPanel {
                     skill.put(action.getTo(), action);
                 } else {
                     normal.put(action.getTo(), action);
+                    if (action instanceof NormalMove move && move.castling()) {
+                        int rookCol = move.to().col() == 6 ? 7 : 0;
+                        castleRooks.put(new Position(move.from().row(), rookCol), action);
+                    }
                 }
             }
         }
         this.normalTargets = normal;
+        this.castlingRookTargets = castleRooks;
         this.skillTargets = skill;
+        if (this.skillTargets.isEmpty()) {
+            this.hoveringSkillOrb = false;
+        }
         refreshCursorForCurrentHover();
         repaint();
     }
@@ -232,19 +273,29 @@ public final class BoardPanel extends JPanel {
     }
 
     private void handleRightClick(MouseEvent e) {
-        if (!humanTurn || queuedPremoveFrom != null || premoveSelected != null) {
-            if (premoveCancelListener != null) {
+        if (!humanTurn) {
+            if (premoveAllowed && premoveCancelListener != null) {
                 premoveCancelListener.run();
             }
             return;
         }
         Position clicked = pixelToBoardPosition(e.getX(), e.getY());
-        if (clicked != null && !clicked.equals(selectedSquare) && snapshot != null) {
-            ChessPiece p = snapshot.getPieceAt(clicked);
-            if (p != null && p.getOwner() == snapshot.getActiveColor() && squareClickListener != null) {
-                focusedSquare = clicked;
-                squareClickListener.accept(clicked);
+        if (clicked == null || snapshot == null) {
+            if (escapeListener != null) {
+                escapeListener.run();
             }
+            return;
+        }
+        ChessPiece p = snapshot.getPieceAt(clicked);
+        if (p == null || p.getOwner() != snapshot.getActiveColor()) {
+            if (escapeListener != null) {
+                escapeListener.run();
+            }
+            return;
+        }
+        if (!clicked.equals(selectedSquare) && squareClickListener != null) {
+            focusedSquare = clicked;
+            squareClickListener.accept(clicked);
         }
         if (skillOrbTriggerListener != null) {
             skillOrbTriggerListener.run();
@@ -270,18 +321,27 @@ public final class BoardPanel extends JPanel {
     }
 
     private boolean isSquareInteractive(Position pos) {
-        if (snapshot == null || snapshot.getStatus() != MatchStatus.IN_PROGRESS) {
+        if (snapshot == null) {
+            return false;
+        }
+        if (snapshot.getStatus().isTerminal()) {
+            return true;
+        }
+        if (snapshot.getStatus() != MatchStatus.IN_PROGRESS) {
             return false;
         }
         if (humanTurn) {
             if (skillTargetingMode && skillTargets.containsKey(pos)) {
                 return true;
             }
-            if (!skillTargetingMode && normalTargets.containsKey(pos)) {
+            if (!skillTargetingMode && (normalTargets.containsKey(pos) || castlingRookTargets.containsKey(pos))) {
                 return true;
             }
             ChessPiece p = snapshot.getPieceAt(pos);
             return p != null;
+        }
+        if (!premoveAllowed) {
+            return false;
         }
         if (premoveTargets.contains(pos) || pos.equals(queuedPremoveFrom) || pos.equals(queuedPremoveTo)) {
             return true;
@@ -444,13 +504,13 @@ public final class BoardPanel extends JPanel {
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
                 }
 
-                if (pos.equals(queuedPremoveFrom) || pos.equals(queuedPremoveTo)) {
+                if (premoveAllowed && (pos.equals(queuedPremoveFrom) || pos.equals(queuedPremoveTo))) {
                     g2.setColor(ChessTheme.PREMOVE_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
                     g2.setColor(ChessTheme.DANGER);
                     g2.setStroke(new BasicStroke(2.4f));
                     g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
-                } else if (pos.equals(premoveSelected)) {
+                } else if (premoveAllowed && pos.equals(premoveSelected)) {
                     g2.setColor(ChessTheme.PREMOVE_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
                     g2.setColor(ChessTheme.GOLD_HOVER);
@@ -466,7 +526,10 @@ public final class BoardPanel extends JPanel {
                     g2.drawRect(sx + 2, sy + 2, geom.tileSize - 4, geom.tileSize - 4);
                 }
 
-                if (pos.equals(hoveredSquare) && isSquareInteractive(pos)) {
+                if (pos.equals(hoveredSquare)
+                        && snapshot != null
+                        && snapshot.getStatus() == MatchStatus.IN_PROGRESS
+                        && isSquareInteractive(pos)) {
                     g2.setColor(ChessTheme.HOVER_SQUARE_TINT);
                     g2.fillRect(sx, sy, geom.tileSize, geom.tileSize);
                     g2.setColor(humanTurn ? ChessTheme.GOLD_HOVER : ChessTheme.PREMOVE_TARGET_TINT);
@@ -492,7 +555,9 @@ public final class BoardPanel extends JPanel {
                 } else if (!skillTargetingMode && normalTargets.containsKey(pos)) {
                     boolean hasEnemy = snapshot != null && snapshot.getPieceAt(pos) != null;
                     drawNormalTargetIndicator(g2, sx, sy, geom.tileSize, hasEnemy);
-                } else if (!humanTurn && premoveTargets.contains(pos)) {
+                } else if (!skillTargetingMode && castlingRookTargets.containsKey(pos)) {
+                    drawCastlingRookIndicator(g2, sx, sy, geom.tileSize);
+                } else if (premoveAllowed && premoveTargets.contains(pos)) {
                     drawPremoveTargetIndicator(g2, sx, sy, geom.tileSize);
                 }
 
@@ -603,15 +668,16 @@ public final class BoardPanel extends JPanel {
         }
 
         boolean castable = !skillTargets.isEmpty();
-        double orbDiameter = Math.max(30.0, geom.tileSize * 0.56);
+        double orbDiameter = Math.max(26.0, Math.min(36.0, geom.tileSize * 0.48));
         double radius = orbDiameter * 0.5;
         int dCol = displayCol(selectedSquare.col());
         int dRow = displayRow(selectedSquare.row());
         int sx = geom.originX + dCol * geom.tileSize;
         int sy = geom.originY + dRow * geom.tileSize;
 
-        double orbCenterX = (dCol >= 6) ? (sx - radius * 0.45) : (sx + geom.tileSize + radius * 0.45);
-        double orbCenterY = (dRow == 0) ? (sy + geom.tileSize - radius * 0.6) : (sy + radius * 0.55);
+        // Anchor tightly on the caster square corner so adjacent target squares stay unobstructed.
+        double orbCenterX = (dCol >= 7) ? (sx + radius * 0.35) : (sx + geom.tileSize - radius * 0.35);
+        double orbCenterY = (dRow == 0) ? (sy + geom.tileSize - radius * 0.45) : (sy + radius * 0.35);
 
         // Clamp within the visible board frame so the orb never clips.
         orbCenterX = Math.max(geom.originX - COORD_MARGIN + radius + 2,
@@ -720,6 +786,16 @@ public final class BoardPanel extends JPanel {
         int cy = sy + (tile - dotSize) / 2;
         g2.setColor(new Color(34, 197, 94, 190));
         g2.fill(new Ellipse2D.Double(cx, cy, dotSize, dotSize));
+    }
+
+    private void drawCastlingRookIndicator(Graphics2D g2, int sx, int sy, int tile) {
+        g2.setColor(new Color(34, 197, 94, 55));
+        g2.fillRect(sx, sy, tile, tile);
+        g2.setColor(new Color(34, 197, 94, 210));
+        g2.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                1f, new float[]{5f, 4f}, 0f));
+        int pad = Math.max(4, tile / 10);
+        g2.drawRoundRect(sx + pad, sy + pad, tile - pad * 2, tile - pad * 2, 8, 8);
     }
 
     private void drawSkillTargetIndicator(Graphics2D g2, int sx, int sy, int tile) {
