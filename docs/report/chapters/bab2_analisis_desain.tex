@@ -76,12 +76,12 @@ Berikut ringkasan peran dan \textit{method} utama pada kelas-kelas inti dari kee
         \item \texttt{tickCooldown()} : menurunkan \texttt{remainingCooldown} sebesar 1 pada awal giliran pemilik bidak.
     \end{enumerate}
 
-    \item \textit{Class} \texttt{RuleEngine}
+    \item \textit{Class} \texttt{RuleEngine} dan \texttt{AlgebraicNotationFormatter}
 
-    \textit{Class} ini menjadi pengawas aturan catur dan MOBA sekaligus validator keselamatan raja.
+    \textit{Class} \texttt{RuleEngine} berperan sebagai pengawas aturan catur, efek MOBA, dan keselamatan raja. Di samping itu, \texttt{AlgebraicNotationFormatter} menyusun notasi resmi \textit{Standard Algebraic Notation} (SAN) FIDE serta kode \textit{skill} kustom (\texttt{DM@sq}, \texttt{SP@sq}, \texttt{PF@sq}, \texttt{AF@sq}, \texttt{FN@sq}, \texttt{RS@sq}) bagi \textit{Battle Log}.
     \begin{enumerate}[label=\alph*.]
-        \item \texttt{generateLegalActions(GameState)} : mengumpulkan seluruh \texttt{NormalMove} (termasuk rokade dan \textit{en passant}) serta \texttt{SkillAction} yang tidak membahayakan raja sendiri.
-        \item \texttt{applyAction(GameState, GameAction)} : mengeksekusi aksi terpilih, mempromosikan \textit{Pawn} ke \textit{Queen} pada baris akhir, menaikkan \texttt{currentPly}, menghapus status kedaluwarsa, dan mengevaluasi kondisi terminal pertandingan.
+        \item \texttt{generateLegalActions(GameState)} : mengumpulkan seluruh \texttt{NormalMove} (termasuk rokade pendek \texttt{O-O}, rokade panjang \texttt{O-O-O}, dan \textit{en passant}) serta \texttt{SkillAction} yang aman bagi raja sendiri.
+        \item \texttt{applyAction(GameState, GameAction)} : menghitung disambiguasi SAN, mengeksekusi aksi, lalu mempromosikan \textit{Pawn} ke \texttt{Queen}. Metode ini juga menaikkan \texttt{currentPly}, menyapu status kedaluwarsa, mengevaluasi akhir laga, dan mencatat notasi langkah.
         \item \texttt{isKingInCheck(GameState, PlayerColor)} : mengecek apakah petak raja berada dalam jangkauan serangan bidak lawan.
     \end{enumerate}
 
