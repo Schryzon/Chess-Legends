@@ -3,10 +3,12 @@ package chesslegends.ui;
 import chesslegends.domain.model.enums.TimeControl;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -15,11 +17,17 @@ import java.io.File;
 import java.io.IOException;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JScrollBar;
+import javax.swing.JScrollPane;
 import javax.swing.JToggleButton;
 import javax.swing.border.Border;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 public final class ChessTheme {
 
@@ -169,6 +177,71 @@ public final class ChessTheme {
         installButtonHover(btn, new Color(127, 29, 29), new Color(165, 36, 36), new Color(96, 20, 20),
                 normalBorder, hoverBorder, disabledBorder);
         return btn;
+    }
+
+    public static JButton createIconButton(Icon icon, String tooltip, boolean danger) {
+        JButton btn = new ThemedButton("");
+        btn.setIcon(icon);
+        btn.setToolTipText(tooltip);
+        btn.getAccessibleContext().setAccessibleName(tooltip);
+        btn.setPreferredSize(new Dimension(36, 36));
+        btn.setMinimumSize(new Dimension(36, 36));
+        btn.setMaximumSize(new Dimension(36, 36));
+
+        Border normalBorder = BorderFactory.createLineBorder(danger ? DANGER : BORDER_SUBTLE, 1);
+        Border hoverBorder = BorderFactory.createLineBorder(
+                danger ? new Color(252, 165, 165) : GOLD_PRIMARY, 1);
+        Border disabledBorder = BorderFactory.createLineBorder(BORDER_DISABLED, 1);
+
+        if (danger) {
+            installButtonHover(btn, new Color(115, 26, 30), new Color(158, 34, 38), new Color(88, 20, 22),
+                    normalBorder, hoverBorder, disabledBorder);
+        } else {
+            installButtonHover(btn, BG_ELEVATED, new Color(41, 67, 108), new Color(22, 37, 60),
+                    normalBorder, hoverBorder, disabledBorder);
+        }
+        return btn;
+    }
+
+    public static JLabel createConnectionBadge() {
+        JLabel badge = new JLabel("Checking...", UiIcons.of(UiIcons.Kind.STATUS_DOT, 10, TEXT_SECONDARY), JLabel.LEFT);
+        badge.setIconTextGap(6);
+        badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        badge.setForeground(TEXT_SECONDARY);
+        badge.setOpaque(true);
+        badge.setBackground(new Color(18, 30, 52));
+        badge.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER_SUBTLE, 1),
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+        return badge;
+    }
+
+    public static void updateConnectionBadge(JLabel badge, boolean online) {
+        Color tone = online ? SUCCESS : WARNING;
+        badge.setText(online ? "Online" : "Offline");
+        badge.setIcon(UiIcons.of(UiIcons.Kind.STATUS_DOT, 10, tone));
+        badge.setForeground(tone);
+        badge.setToolTipText(online
+                ? "Database connected. Ranked ELO updates are active."
+                : "Database offline. Playing in Guest (Unranked) mode.");
+        badge.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                        new Color(tone.getRed(), tone.getGreen(), tone.getBlue(), 125), 1),
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+    }
+
+    public static void styleDarkScrollPane(JScrollPane scroll) {
+        scroll.setBorder(BorderFactory.createLineBorder(BORDER_SUBTLE, 1));
+        scroll.getViewport().setBackground(BG_WINDOW);
+        scroll.setBackground(BG_WINDOW);
+        JScrollBar vbar = scroll.getVerticalScrollBar();
+        if (vbar != null) {
+            vbar.setUnitIncrement(18);
+            vbar.setPreferredSize(new Dimension(10, 0));
+            vbar.setOpaque(true);
+            vbar.setBackground(BG_WINDOW);
+            vbar.setUI(new SlimDarkScrollBarUI());
+        }
     }
 
     // Custom-painted toggle card so Metal L&F never paints pale blue over selected state.
@@ -384,6 +457,59 @@ public final class ChessTheme {
                 g2.dispose();
             }
             super.paintComponent(g);
+        }
+    }
+
+    private static final class SlimDarkScrollBarUI extends BasicScrollBarUI {
+        @Override
+        protected void configureScrollBarColors() {
+            this.trackColor = BG_WINDOW;
+            this.thumbColor = BORDER_SUBTLE;
+        }
+
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return zeroButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return zeroButton();
+        }
+
+        private static JButton zeroButton() {
+            JButton btn = new JButton();
+            btn.setPreferredSize(new Dimension(0, 0));
+            btn.setMinimumSize(new Dimension(0, 0));
+            btn.setMaximumSize(new Dimension(0, 0));
+            return btn;
+        }
+
+        @Override
+        protected void paintTrack(Graphics g, JComponent c, Rectangle trackBounds) {
+            g.setColor(BG_WINDOW);
+            g.fillRect(trackBounds.x, trackBounds.y, trackBounds.width, trackBounds.height);
+        }
+
+        @Override
+        protected void paintThumb(Graphics g, JComponent c, Rectangle thumbBounds) {
+            if (thumbBounds.isEmpty() || !scrollbar.isEnabled()) {
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(isDragging || isThumbRollover() ? GOLD_MUTED : BORDER_SUBTLE);
+                g2.fillRoundRect(
+                        thumbBounds.x + 2,
+                        thumbBounds.y + 2,
+                        Math.max(4, thumbBounds.width - 4),
+                        Math.max(18, thumbBounds.height - 4),
+                        6,
+                        6);
+            } finally {
+                g2.dispose();
+            }
         }
     }
 }

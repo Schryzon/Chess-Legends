@@ -15,7 +15,9 @@ public final class SoundEffects {
     public enum Cue {
         MOVE("assets/sounds/move-self.wav"),
         CAPTURE("assets/sounds/capture.wav"),
-        NOTIFY("assets/sounds/notify.wav");
+        NOTIFY("assets/sounds/notify.wav"),
+        VICTORY("assets/sounds/victory.wav"),
+        DEFEAT("assets/sounds/defeat.wav");
 
         private final String relativePath;
 
