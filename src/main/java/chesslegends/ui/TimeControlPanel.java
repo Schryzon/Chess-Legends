@@ -19,7 +19,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 
-// Step 3 of 4: Sudden-death time control selector (NORMAL, BLITZ, FLASH) before entering the arena.
+// Match clock selector (NORMAL, BLITZ, FLASH) before entering the arena.
 @SuppressWarnings("serial")
 public final class TimeControlPanel extends JPanel {
 
@@ -36,59 +36,62 @@ public final class TimeControlPanel extends JPanel {
 
     public TimeControlPanel() {
         setOpaque(false);
-        setLayout(new BorderLayout(0, 20));
-        setBorder(BorderFactory.createEmptyBorder(20, 32, 26, 32));
+        setLayout(new BorderLayout(0, 16));
+        setBorder(BorderFactory.createEmptyBorder(16, 28, 22, 28));
 
-        JPanel header = new JPanel(new BorderLayout(0, 10));
+        JPanel header = new JPanel(new BorderLayout(0, 8));
         header.setOpaque(false);
-        JPanel titleRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        JPanel titleRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         titleRow.setOpaque(false);
 
-        JButton backButton = ChessTheme.createSecondaryButton("<- Back to Setup");
+        JButton backButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.ARROW_BACK, 18, ChessTheme.TEXT_PRIMARY),
+                "Back to Setup",
+                false);
         backButton.addActionListener(e -> {
             if (onBack != null) {
                 onBack.run();
             }
         });
-        JLabel step = stepBadge("STEP 3 OF 4  |  TIME CONTROL", ChessTheme.GOLD_PRIMARY);
-        titleRow.add(backButton);
-        titleRow.add(step);
-
-        matchSummaryLabel = new JLabel("Choose sudden-death match duration");
+        JLabel titleBadge = pageBadge("TIME CONTROL", ChessTheme.GOLD_PRIMARY);
+        matchSummaryLabel = new JLabel("Choose match duration");
         matchSummaryLabel.setFont(ChessTheme.FONT_SUBTITLE);
         matchSummaryLabel.setForeground(ChessTheme.TEXT_PRIMARY);
+        titleRow.add(backButton);
+        titleRow.add(titleBadge);
+        titleRow.add(matchSummaryLabel);
+
         header.add(titleRow, BorderLayout.NORTH);
-        header.add(matchSummaryLabel, BorderLayout.SOUTH);
 
         JPanel centerStack = new JPanel();
         centerStack.setOpaque(false);
         centerStack.setLayout(new BoxLayout(centerStack, BoxLayout.Y_AXIS));
         centerStack.add(Box.createVerticalGlue());
 
-        JLabel heading = new JLabel("SELECT TIME CONTROL", JLabel.CENTER);
+        JLabel heading = new JLabel("SELECT MATCH CLOCK", JLabel.CENTER);
         heading.setFont(ChessTheme.FONT_HERO);
         heading.setForeground(ChessTheme.GOLD_PRIMARY);
         heading.setAlignmentX(CENTER_ALIGNMENT);
-        heading.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        heading.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         centerStack.add(heading);
 
-        centerStack.add(Box.createVerticalStrut(8));
-        JLabel subHeading = new JLabel("Sudden-death clock per player with no increment.", JLabel.CENTER);
+        centerStack.add(Box.createVerticalStrut(6));
+        JLabel subHeading = new JLabel("Choose how much time each player gets for the match.", JLabel.CENTER);
         subHeading.setFont(ChessTheme.FONT_BODY);
         subHeading.setForeground(ChessTheme.TEXT_SECONDARY);
         subHeading.setAlignmentX(CENTER_ALIGNMENT);
-        subHeading.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        subHeading.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
         centerStack.add(subHeading);
 
-        centerStack.add(Box.createVerticalStrut(28));
+        centerStack.add(Box.createVerticalStrut(24));
 
-        JPanel options = new JPanel(new GridLayout(1, 3, 20, 0));
+        JPanel options = new JPanel(new GridLayout(1, 3, 18, 0));
         options.setOpaque(false);
-        options.setPreferredSize(new Dimension(900, 225));
-        options.setMaximumSize(new Dimension(920, 235));
-        normalButton = createOption("NORMAL", "10:00", "Standard pace  |  AI budget 2.0s");
-        blitzButton = createOption("BLITZ", "03:00", "Rapid tactics  |  AI budget 0.9s");
-        flashButton = createOption("FLASH", "01:00", "Bullet clock  |  AI budget 0.25s");
+        options.setPreferredSize(new Dimension(800, 198));
+        options.setMaximumSize(new Dimension(880, 215));
+        normalButton = createOption("NORMAL", "10:00", "Standard  |  10 min per player");
+        blitzButton = createOption("BLITZ", "03:00", "Rapid  |  3 min per player");
+        flashButton = createOption("FLASH", "01:00", "Bullet  |  1 min per player");
         ButtonGroup group = new ButtonGroup();
         group.add(normalButton);
         group.add(blitzButton);
@@ -106,13 +109,13 @@ public final class TimeControlPanel extends JPanel {
         optionsHolder.add(options);
         centerStack.add(optionsHolder);
 
-        centerStack.add(Box.createVerticalStrut(24));
+        centerStack.add(Box.createVerticalStrut(20));
 
-        selectedSummaryLabel = new JLabel("NORMAL  |  10 minutes per player (Sudden-Death)", JLabel.CENTER);
+        selectedSummaryLabel = new JLabel("NORMAL  |  10 minutes per player", JLabel.CENTER);
         selectedSummaryLabel.setFont(ChessTheme.FONT_SUBTITLE);
         selectedSummaryLabel.setForeground(ChessTheme.MLBB_CYAN);
         selectedSummaryLabel.setAlignmentX(CENTER_ALIGNMENT);
-        selectedSummaryLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        selectedSummaryLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
         centerStack.add(selectedSummaryLabel);
 
         centerStack.add(Box.createVerticalGlue());
@@ -120,7 +123,7 @@ public final class TimeControlPanel extends JPanel {
         selectTimeControl(TimeControl.NORMAL);
 
         JButton startButton = ChessTheme.createPrimaryButton("Start Match  ->");
-        startButton.setPreferredSize(new Dimension(260, 46));
+        startButton.setPreferredSize(new Dimension(240, 44));
         startButton.addActionListener(e -> {
             if (matchConfig != null && onStartMatch != null) {
                 onStartMatch.accept(new MatchConfig(
@@ -157,11 +160,11 @@ public final class TimeControlPanel extends JPanel {
                 ? "Vs AI (" + matchConfig.aiDifficulty().name() + ")  |  " + matchConfig.whiteSeat().getDisplayName() + " vs AI"
                 : "Local PvP  |  " + matchConfig.whiteSeat().getDisplayName() + " vs " + matchConfig.blackSeat().getDisplayName());
         normalButton.setText(optionHtml("NORMAL", "10:00",
-                vsAi ? "Standard pace  |  AI budget 2.0s" : "Standard pace  |  10 min per player"));
+                vsAi ? "Standard  |  AI up to 2.0s" : "Standard  |  10 min per player"));
         blitzButton.setText(optionHtml("BLITZ", "03:00",
-                vsAi ? "Rapid tactics  |  AI budget 0.9s" : "Rapid tactics  |  3 min per player"));
+                vsAi ? "Rapid  |  AI up to 0.9s" : "Rapid  |  3 min per player"));
         flashButton.setText(optionHtml("FLASH", "01:00",
-                vsAi ? "Bullet clock  |  AI budget 0.25s" : "Bullet clock  |  1 min per player"));
+                vsAi ? "Bullet  |  AI up to 0.25s" : "Bullet  |  1 min per player"));
     }
 
     private void selectTimeControl(TimeControl timeControl) {
@@ -169,15 +172,15 @@ public final class TimeControlPanel extends JPanel {
         normalButton.setSelected(timeControl == TimeControl.NORMAL);
         blitzButton.setSelected(timeControl == TimeControl.BLITZ);
         flashButton.setSelected(timeControl == TimeControl.FLASH);
-        ChessTheme.applyOptionToggleStyle(normalButton, 22, 16);
-        ChessTheme.applyOptionToggleStyle(blitzButton, 22, 16);
-        ChessTheme.applyOptionToggleStyle(flashButton, 22, 16);
+        ChessTheme.applyOptionToggleStyle(normalButton, 18, 14);
+        ChessTheme.applyOptionToggleStyle(blitzButton, 18, 14);
+        ChessTheme.applyOptionToggleStyle(flashButton, 18, 14);
         String duration = switch (timeControl) {
             case NORMAL -> "10 minutes";
             case BLITZ -> "3 minutes";
             case FLASH -> "1 minute";
         };
-        selectedSummaryLabel.setText(timeControl.name() + "  |  " + duration + " per player (Sudden-Death)");
+        selectedSummaryLabel.setText(timeControl.name() + "  |  " + duration + " per player");
     }
 
     private static JToggleButton createOption(String title, String duration, String detail) {
@@ -185,19 +188,19 @@ public final class TimeControlPanel extends JPanel {
         button.setFont(ChessTheme.FONT_SUBTITLE);
         button.getAccessibleContext().setAccessibleName(title + ", " + duration + " per player");
         button.getAccessibleContext().setAccessibleDescription(detail);
-        ChessTheme.applyOptionToggleStyle(button, 22, 16);
+        ChessTheme.applyOptionToggleStyle(button, 18, 14);
         return button;
     }
 
     private static String optionHtml(String title, String duration, String detail) {
         return "<html><div style='text-align:center;'>"
                 + "<span style='font-size:14px; color:#F5B800;'><b>" + title + "</b></span><br><br>"
-                + "<span style='font-size:26px; color:#F3F6FB;'><b>" + duration + "</b></span><br><br>"
+                + "<span style='font-size:24px; color:#F3F6FB;'><b>" + duration + "</b></span><br><br>"
                 + "<span style='font-size:11px; color:#C5D0E2;'>" + detail + "</span>"
                 + "</div></html>";
     }
 
-    private static JLabel stepBadge(String text, Color accent) {
+    private static JLabel pageBadge(String text, Color accent) {
         JLabel badge = new JLabel(text);
         badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
         badge.setForeground(accent);
@@ -205,7 +208,7 @@ public final class TimeControlPanel extends JPanel {
         badge.setBackground(new Color(18, 30, 52));
         badge.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(accent, 1),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)));
+                BorderFactory.createEmptyBorder(5, 12, 5, 12)));
         return badge;
     }
 }

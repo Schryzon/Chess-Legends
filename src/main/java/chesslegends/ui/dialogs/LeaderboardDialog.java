@@ -4,6 +4,7 @@ import chesslegends.controller.GameController;
 import chesslegends.domain.model.enums.RankTier;
 import chesslegends.infrastructure.dao.entity.LeaderboardEntry;
 import chesslegends.ui.ChessTheme;
+import chesslegends.ui.UiIcons;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -79,11 +80,14 @@ public final class LeaderboardDialog extends JDialog {
         table.setFillsViewportHeight(true);
 
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1));
+        ChessTheme.styleDarkScrollPane(scroll);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         footer.setOpaque(false);
-        refreshButton = ChessTheme.createSecondaryButton("Refresh");
+        refreshButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.REFRESH, 18, ChessTheme.TEXT_PRIMARY),
+                "Refresh Leaderboard",
+                false);
         JButton closeButton = ChessTheme.createPrimaryButton("Close");
 
         refreshButton.addActionListener(e -> loadData());

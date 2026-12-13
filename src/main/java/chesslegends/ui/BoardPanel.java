@@ -80,8 +80,8 @@ public final class BoardPanel extends JPanel {
         setOpaque(false);
         setBackground(ChessTheme.BG_WINDOW);
         setFocusable(true);
-        setPreferredSize(new Dimension(600, 600));
-        setMinimumSize(new Dimension(440, 440));
+        setPreferredSize(new Dimension(520, 520));
+        setMinimumSize(new Dimension(380, 380));
         getAccessibleContext().setAccessibleName("Chess board");
         getAccessibleContext().setAccessibleDescription(
                 "Eight by eight board. Use arrow keys to move focus, Enter or Space to select, Q to cast skill, and Escape to cancel.");

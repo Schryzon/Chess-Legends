@@ -26,8 +26,10 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.Image;
 import java.awt.LinearGradientPaint;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -55,8 +57,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private static final String CARD_TIME = "TIME";
     private static final String CARD_ARENA = "ARENA";
 
-    private static final String DEFAULT_CONTROL_HINT =
-            "Left-click: Move / Premove on AI turn  |  Skill Orb / Right-click / [Q]: Cast Skill  |  [Esc]: Cancel";
+    private static final String DEFAULT_CONTROL_HINT = "Click: Move / Premove  |  Orb / Right-Click / [Q]: Skill  |  [Esc]: Cancel";
 
     private final GameController controller;
     private final CardLayout stageLayout;
@@ -120,8 +121,11 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             }
         });
 
-        setMinimumSize(new Dimension(1220, 790));
-        setSize(new Dimension(1340, 860));
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int initialW = Math.min(1260, Math.max(960, screen.width - 24));
+        int initialH = Math.min(760, Math.max(640, screen.height - 24));
+        setMinimumSize(new Dimension(960, 640));
+        setSize(new Dimension(initialW, initialH));
         setLocationRelativeTo(null);
 
         stageLayout = new CardLayout();
@@ -143,10 +147,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         pvpSetupPanel.setOnContinueToTime(config -> showTimeControl(config, CARD_PVP_SETUP));
         timeControlPanel.setOnStartMatch(controller::startMatch);
 
-        // Initialize Step 3 Arena components
-        dbStatusBadge = new JLabel("Checking MariaDB...");
-        dbStatusBadge.setFont(ChessTheme.FONT_SMALL);
-        dbStatusBadge.setForeground(ChessTheme.TEXT_SECONDARY);
+        // Initialize Arena components
+        dbStatusBadge = ChessTheme.createConnectionBadge();
 
         arenaDifficultyLabel = hudLabel("AI:");
         liveDifficultyCombo = new JComboBox<>(AiDifficulty.values());
@@ -154,18 +156,27 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         ChessTheme.styleInteractiveCombo(liveDifficultyCombo);
         liveDifficultyCombo.addActionListener(e -> handleLiveDifficultyChanged());
 
-        sfxButton = ChessTheme.createSecondaryButton("SFX: ON");
-        pauseButton = ChessTheme.createSecondaryButton("Pause");
-        resignButton = ChessTheme.createDangerButton("Resign");
+        sfxButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.VOLUME_ON, 18, ChessTheme.TEXT_PRIMARY),
+                "Sound Effects: ON",
+                false);
+        pauseButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.PAUSE, 18, ChessTheme.TEXT_PRIMARY),
+                "Pause Match",
+                false);
+        resignButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.FLAG, 18, ChessTheme.TEXT_PRIMARY),
+                "Resign Match",
+                true);
 
-        JButton menuButton = ChessTheme.createSecondaryButton("<- Change Mode");
-        JButton leaderboardButton = ChessTheme.createSecondaryButton("Leaderboard");
-
-        menuButton.setToolTipText("Return to Step 1 to switch mode, difficulty, or accounts.");
-        leaderboardButton.setToolTipText("View registered players and ELO standings.");
-        sfxButton.setToolTipText("Toggle sound effects.");
-        pauseButton.setToolTipText("Pause or resume the active match clock.");
-        resignButton.setToolTipText("Resign the current match.");
+        JButton menuButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.ARROW_BACK, 18, ChessTheme.TEXT_PRIMARY),
+                "Change Mode",
+                false);
+        JButton leaderboardButton = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.LEADERBOARD, 18, ChessTheme.GOLD_PRIMARY),
+                "Leaderboard",
+                false);
 
         menuButton.addActionListener(e -> returnToModeSelection());
         leaderboardButton.addActionListener(e -> openLeaderboard());
@@ -218,17 +229,17 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     }
 
     private JPanel buildArenaPanel(JButton menuButton, JButton leaderboardButton) {
-        JPanel arena = new JPanel(new BorderLayout(14, 10));
+        JPanel arena = new JPanel(new BorderLayout(10, 8));
         arena.setOpaque(false);
-        arena.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
+        arena.setBorder(BorderFactory.createEmptyBorder(8, 12, 10, 12));
 
         // Top HUD bar + combat announcer strip
-        JPanel topBar = new JPanel(new BorderLayout(10, 0));
+        JPanel topBar = new JPanel(new BorderLayout(8, 0));
         topBar.setOpaque(false);
 
         JPanel brandBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         brandBox.setOpaque(false);
-        ImageIcon miniLogo = ChessTheme.loadScaledImage("assets/App-Icon.png", 30, 30);
+        ImageIcon miniLogo = ChessTheme.loadScaledImage("assets/App-Icon.png", 28, 28);
         if (miniLogo != null) {
             brandBox.add(new JLabel(miniLogo));
         }
@@ -236,14 +247,14 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         titleLabel.setFont(ChessTheme.FONT_TITLE);
         titleLabel.setForeground(ChessTheme.GOLD_PRIMARY);
         brandBox.add(titleLabel);
-        JLabel battleStepLabel = new JLabel("STEP 4 OF 4  |  BATTLE ARENA");
-        battleStepLabel.setFont(ChessTheme.FONT_SMALL);
-        battleStepLabel.setForeground(ChessTheme.GOLD_HOVER);
-        battleStepLabel.setBorder(BorderFactory.createCompoundBorder(
+        JLabel battleTitleLabel = new JLabel("BATTLE ARENA");
+        battleTitleLabel.setFont(ChessTheme.FONT_SMALL);
+        battleTitleLabel.setForeground(ChessTheme.GOLD_HOVER);
+        battleTitleLabel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(ChessTheme.GOLD_MUTED),
-                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
-        battleStepLabel.getAccessibleContext().setAccessibleName("Step 4 of 4, Battle Arena");
-        brandBox.add(battleStepLabel);
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+        battleTitleLabel.getAccessibleContext().setAccessibleName("Battle Arena");
+        brandBox.add(battleTitleLabel);
         brandBox.add(dbStatusBadge);
 
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
@@ -264,11 +275,10 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         headerStack.add(topBar, BorderLayout.NORTH);
         headerStack.add(announcerBar, BorderLayout.SOUTH);
 
-        // Symmetric 3-column layout matching reference image:
-        // Left Wing (White Hero + Signature Skill + Left Clock) | Center (Board) | Right Wing (Black Hero + Log + Right Clock)
-        JPanel leftWing = new JPanel(new BorderLayout(0, 10));
+        JPanel leftWing = new JPanel(new BorderLayout(0, 8));
         leftWing.setOpaque(false);
-        leftWing.setPreferredSize(new Dimension(300, 640));
+        leftWing.setPreferredSize(new Dimension(256, 520));
+        leftWing.setMinimumSize(new Dimension(224, 420));
 
         JPanel leftClockWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         leftClockWrap.setOpaque(false);
@@ -278,14 +288,15 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         leftWing.add(skillPanel, BorderLayout.CENTER);
         leftWing.add(leftClockWrap, BorderLayout.SOUTH);
 
-        JPanel centerStage = new JPanel(new BorderLayout(0, 6));
+        JPanel centerStage = new JPanel(new BorderLayout(0, 4));
         centerStage.setOpaque(false);
         centerStage.add(boardPanel, BorderLayout.CENTER);
         centerStage.add(controlHintLabel, BorderLayout.SOUTH);
 
-        JPanel rightWing = new JPanel(new BorderLayout(0, 10));
+        JPanel rightWing = new JPanel(new BorderLayout(0, 8));
         rightWing.setOpaque(false);
-        rightWing.setPreferredSize(new Dimension(300, 640));
+        rightWing.setPreferredSize(new Dimension(256, 520));
+        rightWing.setMinimumSize(new Dimension(224, 420));
 
         JPanel rightClockWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         rightClockWrap.setOpaque(false);
@@ -381,7 +392,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         syncSelectionViews();
     }
 
-    // Casts self-only skills immediately on 1 click, or toggles cyan target squares on-board.
+    // Casts self-only skills immediately on 1 click, or toggles cyan target squares
+    // on-board.
     private void handleBoardSkillOrbTrigger() {
         if (selectedSquare == null || latestSnapshot == null || !controller.isHumanTurn()) {
             return;
@@ -515,17 +527,19 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 }
             }
             case KNIGHT -> {
-                int[][] jumps = {{-2, -1}, {-2, 1}, {-1, -2}, {-1, 2}, {1, -2}, {1, 2}, {2, -1}, {2, 1}};
+                int[][] jumps = { { -2, -1 }, { -2, 1 }, { -1, -2 }, { -1, 2 }, { 1, -2 }, { 1, 2 }, { 2, -1 },
+                        { 2, 1 } };
                 for (int[] d : jumps) {
                     addIfValidPremoveTarget(snapshot, targets, r + d[0], c + d[1]);
                 }
             }
             case BISHOP -> addSlidingPremoveRays(snapshot, targets, r, c,
-                    new int[][]{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}});
+                    new int[][] { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } });
             case ROOK -> addSlidingPremoveRays(snapshot, targets, r, c,
-                    new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}});
+                    new int[][] { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } });
             case QUEEN -> addSlidingPremoveRays(snapshot, targets, r, c,
-                    new int[][]{{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}});
+                    new int[][] { { -1, -1 }, { -1, 0 }, { -1, 1 }, { 0, -1 }, { 0, 1 }, { 1, -1 }, { 1, 0 },
+                            { 1, 1 } });
             case KING -> {
                 for (int dr = -1; dr <= 1; dr++) {
                     for (int dc = -1; dc <= 1; dc++) {
@@ -607,11 +621,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         blackHeroCard.setSeatInfo(config.blackSeat());
         updateMaterialAndSeats(initialSnapshot, false);
 
-        String banner = config.isVsAi()
-                ? "VS AI (" + config.aiDifficulty().name() + ")  |  OPENING WARMUP 0/6"
-                : "LOCAL PVP  |  OPENING WARMUP 0/6";
         announcerBar.updateScoreboard(0, 0, 0);
-        announcerBar.setHeadline(banner, ChessTheme.GOLD_PRIMARY);
+        announcerBar.setHeadline("WHITE TO MOVE", ChessTheme.GOLD_PRIMARY);
 
         updateControlsForStatus(initialSnapshot);
         battleLogPanel.updateStatus(initialSnapshot);
@@ -691,8 +702,7 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
     @Override
     public void onDatabaseStatusChanged(boolean online, String statusMessage) {
-        dbStatusBadge.setText(statusMessage);
-        dbStatusBadge.setForeground(online ? ChessTheme.SUCCESS : ChessTheme.WARNING);
+        ChessTheme.updateConnectionBadge(dbStatusBadge, online);
         modePanel.setDatabaseStatus(online, statusMessage);
         aiSetupPanel.setDatabaseStatus(online, statusMessage);
         pvpSetupPanel.setDatabaseStatus(online, statusMessage);
@@ -730,7 +740,12 @@ public final class MainFrame extends JFrame implements GameSessionListener {
                 this::openLeaderboard,
                 this::returnToModeSelection,
                 () -> announcerBar.setHeadline("REVIEW FINAL POSITION", ChessTheme.MLBB_CYAN));
-        soundEffects.play(SoundEffects.Cue.NOTIFY);
+        SoundEffects.Cue endCue = switch (variant) {
+            case VICTORY -> SoundEffects.Cue.VICTORY;
+            case DEFEAT -> SoundEffects.Cue.DEFEAT;
+            case DRAW -> SoundEffects.Cue.NOTIFY;
+        };
+        soundEffects.play(endCue);
     }
 
     private String describeScoreReward(MatchConfig config, GameSnapshot snapshot, EloOutcome outcome) {
@@ -743,7 +758,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
 
         PlayerColor winnerColor = snapshot.getStatus() == MatchStatus.WHITE_WIN
-                ? PlayerColor.WHITE : PlayerColor.BLACK;
+                ? PlayerColor.WHITE
+                : PlayerColor.BLACK;
         PlayerSeat winner = winnerColor == PlayerColor.WHITE ? config.whiteSeat() : config.blackSeat();
         int winnerDelta = winnerColor == PlayerColor.WHITE ? outcome.whiteDelta() : outcome.blackDelta();
         int winnerNewElo = winnerColor == PlayerColor.WHITE ? outcome.whiteNewElo() : outcome.blackNewElo();
@@ -754,7 +770,8 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         }
 
         int humanDelta = config.whiteSeat().isRegisteredHuman()
-                ? outcome.whiteDelta() : outcome.blackDelta();
+                ? outcome.whiteDelta()
+                : outcome.blackDelta();
         return "AI victory  |  Player ELO: " + signedElo(humanDelta);
     }
 
@@ -815,8 +832,13 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private void toggleSoundEffects() {
         boolean nextMuted = !soundEffects.isMuted();
         soundEffects.setMuted(nextMuted);
-        String label = nextMuted ? "SFX: OFF" : "SFX: ON";
-        sfxButton.setText(label);
+        sfxButton.setIcon(UiIcons.of(
+                nextMuted ? UiIcons.Kind.VOLUME_OFF : UiIcons.Kind.VOLUME_ON,
+                18,
+                nextMuted ? ChessTheme.TEXT_SECONDARY : ChessTheme.TEXT_PRIMARY));
+        String tip = nextMuted ? "Sound Effects: OFF" : "Sound Effects: ON";
+        sfxButton.setToolTipText(tip);
+        sfxButton.getAccessibleContext().setAccessibleName(tip);
         modePanel.setSfxMuted(nextMuted);
         if (!nextMuted) {
             soundEffects.play(SoundEffects.Cue.NOTIFY);
@@ -884,20 +906,21 @@ public final class MainFrame extends JFrame implements GameSessionListener {
             announcerBar.setHeadline("ALL SIGNATURE SKILLS UNLOCKED!", ChessTheme.SUCCESS);
             return;
         }
-        if (!snapshot.isSkillsUnlocked()) {
-            announcerBar.setHeadline("OPENING WARMUP " + snapshot.getCurrentPly() + "/6  |  "
-                    + snapshot.getActiveColor().name() + " TO MOVE", ChessTheme.WARNING);
-            return;
-        }
-        announcerBar.setHeadline(snapshot.getActiveColor().name() + " TO MOVE  |  PLY " + snapshot.getCurrentPly(),
-                ChessTheme.TEXT_PRIMARY);
+        announcerBar.setHeadline(snapshot.getActiveColor().name() + " TO MOVE", ChessTheme.TEXT_PRIMARY);
     }
 
     private void updateControlsForStatus(GameSnapshot snapshot) {
         boolean terminal = snapshot.getStatus().isTerminal();
+        boolean paused = snapshot.getStatus() == MatchStatus.PAUSED;
         pauseButton.setEnabled(!terminal);
         resignButton.setEnabled(!terminal);
-        pauseButton.setText(snapshot.getStatus() == MatchStatus.PAUSED ? "Resume" : "Pause");
+        pauseButton.setIcon(UiIcons.of(
+                paused ? UiIcons.Kind.PLAY : UiIcons.Kind.PAUSE,
+                18,
+                paused ? ChessTheme.GOLD_PRIMARY : ChessTheme.TEXT_PRIMARY));
+        String pauseTip = paused ? "Resume Match" : "Pause Match";
+        pauseButton.setToolTipText(pauseTip);
+        pauseButton.getAccessibleContext().setAccessibleName(pauseTip);
     }
 
     private static JLabel hudLabel(String text) {

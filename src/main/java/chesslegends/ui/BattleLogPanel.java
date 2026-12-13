@@ -25,8 +25,9 @@ public final class BattleLogPanel extends JPanel {
     public BattleLogPanel() {
         setOpaque(false);
         setLayout(new BorderLayout(0, 8));
-        setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
-        setPreferredSize(new Dimension(300, 320));
+        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        setPreferredSize(new Dimension(256, 260));
+        setMinimumSize(new Dimension(220, 180));
 
         JPanel header = new JPanel(new BorderLayout(6, 2));
         header.setOpaque(false);
@@ -35,7 +36,7 @@ public final class BattleLogPanel extends JPanel {
         title.setFont(ChessTheme.FONT_SUBTITLE);
         title.setForeground(ChessTheme.GOLD_PRIMARY);
 
-        turnStatusLabel = new JLabel("Ply 0 | WHITE to move");
+        turnStatusLabel = new JLabel("WHITE");
         turnStatusLabel.setFont(ChessTheme.FONT_SMALL);
         turnStatusLabel.setForeground(ChessTheme.TEXT_PRIMARY);
 
@@ -61,9 +62,8 @@ public final class BattleLogPanel extends JPanel {
         logArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 14));
 
         JScrollPane scroll = new JScrollPane(logArea);
-        scroll.setBorder(BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1));
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.getVerticalScrollBar().setUnitIncrement(14);
+        ChessTheme.styleDarkScrollPane(scroll);
 
         add(header, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
@@ -111,18 +111,17 @@ public final class BattleLogPanel extends JPanel {
         }
         MatchStatus status = snapshot.getStatus();
         if (status == MatchStatus.PAUSED) {
-            turnStatusLabel.setText("Ply " + snapshot.getCurrentPly() + " | PAUSED");
+            turnStatusLabel.setText("PAUSED");
             turnStatusLabel.setForeground(ChessTheme.WARNING);
             return;
         }
         if (status.isTerminal()) {
-            turnStatusLabel.setText("Ply " + snapshot.getCurrentPly() + " | " + status.name());
+            turnStatusLabel.setText(status.name());
             turnStatusLabel.setForeground(ChessTheme.GOLD_PRIMARY);
             return;
         }
         String checkSuffix = snapshot.isActiveKingInCheck() ? " [CHECK]" : "";
-        turnStatusLabel.setText("Ply " + snapshot.getCurrentPly() + " | "
-                + snapshot.getActiveColor().name() + checkSuffix);
+        turnStatusLabel.setText(snapshot.getActiveColor().name() + checkSuffix);
         turnStatusLabel.setForeground(snapshot.isActiveKingInCheck() ? ChessTheme.DANGER : ChessTheme.TEXT_PRIMARY);
     }
 

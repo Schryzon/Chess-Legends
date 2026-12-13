@@ -48,9 +48,10 @@ public final class SkillPanel extends JPanel {
 
     public SkillPanel() {
         setOpaque(false);
-        setLayout(new BorderLayout(0, 8));
-        setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
-        setPreferredSize(new Dimension(300, 276));
+        setLayout(new BorderLayout(0, 6));
+        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        setPreferredSize(new Dimension(256, 240));
+        setMinimumSize(new Dimension(220, 180));
 
         JPanel topRow = new JPanel(new BorderLayout(8, 0));
         topRow.setOpaque(false);
@@ -58,7 +59,7 @@ public final class SkillPanel extends JPanel {
         sectionTitle.setFont(ChessTheme.FONT_SUBTITLE);
         sectionTitle.setForeground(ChessTheme.GOLD_PRIMARY);
 
-        warmupBadgeLabel = new JLabel("Warmup 0/6");
+        warmupBadgeLabel = new JLabel("0/6");
         warmupBadgeLabel.setFont(ChessTheme.FONT_SMALL);
         warmupBadgeLabel.setForeground(ChessTheme.WARNING);
 
@@ -169,16 +170,16 @@ public final class SkillPanel extends JPanel {
             List<GameAction> legalActions,
             boolean skillTargetingMode) {
         if (snapshot == null) {
-            warmupBadgeLabel.setText("Warmup 0/6");
+            warmupBadgeLabel.setText("0/6");
             circularSkillButton.configure(null, false, false, "--");
             return;
         }
 
         if (snapshot.isSkillsUnlocked()) {
-            warmupBadgeLabel.setText("Skills Unlocked");
+            warmupBadgeLabel.setText("Ready");
             warmupBadgeLabel.setForeground(ChessTheme.SUCCESS);
         } else {
-            warmupBadgeLabel.setText("Warmup " + snapshot.getCurrentPly() + "/" + GameState.MIN_SKILL_PLY);
+            warmupBadgeLabel.setText("Ply " + snapshot.getCurrentPly() + "/" + GameState.MIN_SKILL_PLY);
             warmupBadgeLabel.setForeground(ChessTheme.WARNING);
         }
 
@@ -222,7 +223,7 @@ public final class SkillPanel extends JPanel {
 
         if (!snapshot.isSkillsUnlocked()) {
             long remaining = GameState.MIN_SKILL_PLY - snapshot.getCurrentPly();
-            availabilityHintLabel.setText("Locked during warmup (" + remaining + " plies left).");
+            availabilityHintLabel.setText("Unlocks in " + remaining + " plies.");
             availabilityHintLabel.setForeground(ChessTheme.WARNING);
             circularSkillButton.configure(selectedPiece.getPieceType(), false, false, "P" + snapshot.getCurrentPly() + "/6");
             return;
@@ -265,7 +266,7 @@ public final class SkillPanel extends JPanel {
             return "-";
         }
         if (!snapshot.isSkillsUnlocked()) {
-            return "Warmup";
+            return "Ply " + snapshot.getCurrentPly() + "/6";
         }
         if (!skill.isReady()) {
             return skill.getCooldownTurns() == 0 ? "Used" : "CD " + skill.getRemainingCooldown();
@@ -299,9 +300,9 @@ public final class SkillPanel extends JPanel {
         private String badgeText = "--";
 
         CircularSkillButton() {
-            setPreferredSize(new Dimension(74, 74));
-            setMinimumSize(new Dimension(74, 74));
-            setMaximumSize(new Dimension(74, 74));
+            setPreferredSize(new Dimension(64, 64));
+            setMinimumSize(new Dimension(64, 64));
+            setMaximumSize(new Dimension(64, 64));
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(true);

@@ -41,8 +41,8 @@ public final class HeroSeatCard extends JPanel {
     public HeroSeatCard(PlayerColor color) {
         this.color = color;
         setOpaque(false);
-        setLayout(new BorderLayout(10, 6));
-        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        setLayout(new BorderLayout(8, 4));
+        setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
 
         avatar = new AvatarMedallion(color);
 
@@ -51,33 +51,33 @@ public final class HeroSeatCard extends JPanel {
         infoCol.setLayout(new BoxLayout(infoCol, BoxLayout.Y_AXIS));
 
         nameLabel = new JLabel(color == PlayerColor.WHITE ? "White" : "Black");
-        nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 15));
         nameLabel.setForeground(ChessTheme.TEXT_PRIMARY);
         nameLabel.setAlignmentX(LEFT_ALIGNMENT);
-        nameLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        nameLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
 
         tierLabel = new JLabel("Unranked Guest");
         tierLabel.setFont(ChessTheme.FONT_SMALL);
         tierLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         tierLabel.setAlignmentX(LEFT_ALIGNMENT);
-        tierLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        tierLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 
-        warmupOrbLabel = new JLabel("Skill Charge 0/6");
+        warmupOrbLabel = new JLabel("Standby");
         warmupOrbLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
         warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
         warmupOrbLabel.setAlignmentX(LEFT_ALIGNMENT);
-        warmupOrbLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        warmupOrbLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
 
-        infoCol.add(Box.createVerticalStrut(4));
+        infoCol.add(Box.createVerticalStrut(2));
         infoCol.add(nameLabel);
         infoCol.add(Box.createVerticalStrut(2));
         infoCol.add(tierLabel);
-        infoCol.add(Box.createVerticalStrut(4));
+        infoCol.add(Box.createVerticalStrut(3));
         infoCol.add(warmupOrbLabel);
 
         capturedStrip = new CapturedPiecesStrip(color.opponent());
 
-        JPanel topRow = new JPanel(new BorderLayout(12, 0));
+        JPanel topRow = new JPanel(new BorderLayout(10, 0));
         topRow.setOpaque(false);
         topRow.add(avatar, BorderLayout.WEST);
         topRow.add(infoCol, BorderLayout.CENTER);
@@ -99,16 +99,15 @@ public final class HeroSeatCard extends JPanel {
     public void updateProgress(long currentPly, boolean isActiveTurn, boolean aiThinking) {
         this.activeTurn = isActiveTurn;
         avatar.setActiveTurn(isActiveTurn);
-        long charge = Math.min(GameState.MIN_SKILL_PLY, currentPly);
         if (aiThinking && color == PlayerColor.BLACK) {
-            warmupOrbLabel.setText("Calculating tactical move...");
+            warmupOrbLabel.setText("AI Thinking...");
             warmupOrbLabel.setForeground(ChessTheme.GOLD_HOVER);
-        } else if (currentPly >= GameState.MIN_SKILL_PLY) {
-            warmupOrbLabel.setText("Skills Ready (" + charge + "/" + GameState.MIN_SKILL_PLY + ")");
+        } else if (isActiveTurn) {
+            warmupOrbLabel.setText("Active Turn");
             warmupOrbLabel.setForeground(ChessTheme.MLBB_CYAN);
         } else {
-            warmupOrbLabel.setText("Warmup " + charge + "/" + GameState.MIN_SKILL_PLY);
-            warmupOrbLabel.setForeground(ChessTheme.WARNING);
+            warmupOrbLabel.setText("Waiting");
+            warmupOrbLabel.setForeground(ChessTheme.TEXT_SECONDARY);
         }
         repaint();
     }
@@ -150,8 +149,8 @@ public final class HeroSeatCard extends JPanel {
         AvatarMedallion(PlayerColor color) {
             this.color = color;
             setOpaque(false);
-            setPreferredSize(new Dimension(78, 78));
-            setMinimumSize(new Dimension(78, 78));
+            setPreferredSize(new Dimension(62, 62));
+            setMinimumSize(new Dimension(62, 62));
         }
 
         void setAiSeat(boolean aiSeat) {
@@ -219,7 +218,7 @@ public final class HeroSeatCard extends JPanel {
         public PolygonalClockBadge(PlayerColor color) {
             this.color = color;
             setOpaque(false);
-            setPreferredSize(new Dimension(210, 48));
+            setPreferredSize(new Dimension(186, 42));
         }
 
         public void updateClock(long remainingMs, TimeControl timeControl, boolean isTurn) {

@@ -36,7 +36,7 @@ import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 
-// Step 2 of 4: Configures AI difficulty (when Vs AI) and both player seats before time control.
+// Configures AI difficulty (when Vs AI) and both player seats before clock selection.
 @SuppressWarnings("serial")
 public final class MatchSetupPanel extends JPanel {
 
@@ -62,35 +62,38 @@ public final class MatchSetupPanel extends JPanel {
         this.controller = controller;
         this.vsAiMode = vsAiMode;
         setOpaque(false);
-        setLayout(new BorderLayout(0, 16));
-        setBorder(BorderFactory.createEmptyBorder(18, 28, 22, 28));
+        setLayout(new BorderLayout(0, 12));
+        setBorder(BorderFactory.createEmptyBorder(16, 24, 18, 24));
 
         JPanel topBar = new JPanel(new BorderLayout(12, 0));
         topBar.setOpaque(false);
 
         JPanel leftNav = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         leftNav.setOpaque(false);
-        JButton backBtn = ChessTheme.createSecondaryButton("<- Change Mode");
+        JButton backBtn = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.ARROW_BACK, 18, ChessTheme.TEXT_PRIMARY),
+                "Change Mode",
+                false);
         backBtn.addActionListener(e -> {
             if (onBackToMode != null) {
                 onBackToMode.run();
             }
         });
-        JLabel stepBadge = createStepBadge(
-                "STEP 2 OF 4  |  " + (vsAiMode ? "AI MATCH" : "LOCAL PVP"),
-                ChessTheme.GOLD_PRIMARY);
-        modeSummaryLabel = new JLabel(vsAiMode ? "Configure AI opponent & player seat" : "Configure both player seats");
+        JLabel pageBadge = createPageBadge(vsAiMode ? "AI MATCH" : "LOCAL PVP", ChessTheme.GOLD_PRIMARY);
+        modeSummaryLabel = new JLabel(vsAiMode ? "Configure AI opponent & seat" : "Configure player seats");
         modeSummaryLabel.setFont(ChessTheme.FONT_SUBTITLE);
         modeSummaryLabel.setForeground(ChessTheme.TEXT_PRIMARY);
         leftNav.add(backBtn);
-        leftNav.add(stepBadge);
+        leftNav.add(pageBadge);
         leftNav.add(modeSummaryLabel);
 
-        JPanel rightNav = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JPanel rightNav = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         rightNav.setOpaque(false);
-        dbBannerLabel = new JLabel("Checking MariaDB...");
-        dbBannerLabel.setFont(ChessTheme.FONT_SMALL);
-        JButton leaderboardBtn = ChessTheme.createSecondaryButton("Leaderboard");
+        dbBannerLabel = ChessTheme.createConnectionBadge();
+        JButton leaderboardBtn = ChessTheme.createIconButton(
+                UiIcons.of(UiIcons.Kind.LEADERBOARD, 18, ChessTheme.GOLD_PRIMARY),
+                "Leaderboard",
+                false);
         leaderboardBtn.addActionListener(e -> {
             if (onOpenLeaderboard != null) {
                 onOpenLeaderboard.run();
@@ -108,7 +111,7 @@ public final class MatchSetupPanel extends JPanel {
         contentStack.add(Box.createVerticalGlue());
 
         JPanel difficultySection = createGlassSection("AI Difficulty");
-        JPanel diffGrid = new JPanel(new GridLayout(1, 3, 14, 0));
+        JPanel diffGrid = new JPanel(new GridLayout(1, 3, 12, 0));
         diffGrid.setOpaque(false);
         easyBtn = createOptionToggle("EASY", "Depth 1  |  900 ELO");
         mediumBtn = createOptionToggle("MEDIUM", "Depth 3  |  1200 ELO");
@@ -127,25 +130,25 @@ public final class MatchSetupPanel extends JPanel {
         diffGrid.add(hardBtn);
         difficultySection.add(diffGrid, BorderLayout.CENTER);
         difficultySection.setAlignmentX(LEFT_ALIGNMENT);
-        difficultySection.setMaximumSize(new Dimension(Integer.MAX_VALUE, 124));
+        difficultySection.setMaximumSize(new Dimension(Integer.MAX_VALUE, 108));
 
         if (vsAiMode) {
             contentStack.add(difficultySection);
-            contentStack.add(Box.createVerticalStrut(18));
+            contentStack.add(Box.createVerticalStrut(14));
         } else {
             JLabel pvpIntro = new JLabel("Sign in with a registered account for Ranked ELO (K=32), or play as Guest.");
             pvpIntro.setFont(ChessTheme.FONT_SUBTITLE);
             pvpIntro.setForeground(ChessTheme.TEXT_SECONDARY);
             pvpIntro.setAlignmentX(LEFT_ALIGNMENT);
-            pvpIntro.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+            pvpIntro.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
             contentStack.add(pvpIntro);
-            contentStack.add(Box.createVerticalStrut(14));
+            contentStack.add(Box.createVerticalStrut(12));
         }
 
-        JPanel seatsRow = new JPanel(new GridLayout(1, 2, 18, 0));
+        JPanel seatsRow = new JPanel(new GridLayout(1, 2, 16, 0));
         seatsRow.setOpaque(false);
         seatsRow.setAlignmentX(LEFT_ALIGNMENT);
-        seatsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 265));
+        seatsRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 248));
         whiteSeatCard = new SeatAuthCard(PlayerColor.WHITE, PlayerSeat.guest(PlayerColor.WHITE));
         blackSeatCard = new SeatAuthCard(PlayerColor.BLACK, PlayerSeat.guest(PlayerColor.BLACK));
         seatsRow.add(whiteSeatCard);
@@ -156,12 +159,12 @@ public final class MatchSetupPanel extends JPanel {
 
         JPanel footer = new JPanel(new BorderLayout(16, 0));
         footer.setOpaque(false);
-        rankedSummaryLabel = new JLabel("Match Mode: UNRANKED (Guest or offline session)", JLabel.LEFT);
+        rankedSummaryLabel = new JLabel("Match Mode: UNRANKED (Sign in for Ranked ELO, or continue as Guest)", JLabel.LEFT);
         rankedSummaryLabel.setFont(ChessTheme.FONT_BODY);
         rankedSummaryLabel.setForeground(ChessTheme.TEXT_SECONDARY);
 
         JButton continueButton = ChessTheme.createPrimaryButton("Continue to Time Control  ->");
-        continueButton.setPreferredSize(new Dimension(260, 44));
+        continueButton.setPreferredSize(new Dimension(250, 42));
         continueButton.addActionListener(e -> {
             if (onContinueToTime != null) {
                 onContinueToTime.accept(buildConfig(TimeControl.NORMAL));
@@ -229,19 +232,19 @@ public final class MatchSetupPanel extends JPanel {
         easyBtn.setSelected(selectedDifficulty == AiDifficulty.EASY);
         mediumBtn.setSelected(selectedDifficulty == AiDifficulty.MEDIUM);
         hardBtn.setSelected(selectedDifficulty == AiDifficulty.HARD);
-        ChessTheme.applyOptionToggleStyle(easyBtn, 12, 14);
-        ChessTheme.applyOptionToggleStyle(mediumBtn, 12, 14);
-        ChessTheme.applyOptionToggleStyle(hardBtn, 12, 14);
+        ChessTheme.applyOptionToggleStyle(easyBtn, 10, 12);
+        ChessTheme.applyOptionToggleStyle(mediumBtn, 10, 12);
+        ChessTheme.applyOptionToggleStyle(hardBtn, 10, 12);
     }
 
     private void refreshAllState() {
-        modeSummaryLabel.setText(vsAiMode ? "Configure AI opponent & player seat" : "Configure both player seats");
+        modeSummaryLabel.setText(vsAiMode ? "Configure AI opponent & seat" : "Configure player seats");
         easyBtn.setEnabled(vsAiMode);
         mediumBtn.setEnabled(vsAiMode);
         hardBtn.setEnabled(vsAiMode);
-        ChessTheme.applyOptionToggleStyle(easyBtn, 12, 14);
-        ChessTheme.applyOptionToggleStyle(mediumBtn, 12, 14);
-        ChessTheme.applyOptionToggleStyle(hardBtn, 12, 14);
+        ChessTheme.applyOptionToggleStyle(easyBtn, 10, 12);
+        ChessTheme.applyOptionToggleStyle(mediumBtn, 10, 12);
+        ChessTheme.applyOptionToggleStyle(hardBtn, 10, 12);
 
         whiteSeatCard.setAiMode(false, selectedDifficulty);
         blackSeatCard.setAiMode(vsAiMode, selectedDifficulty);
@@ -250,13 +253,7 @@ public final class MatchSetupPanel extends JPanel {
     }
 
     private void updateDbBanner() {
-        if (controller.isDatabaseOnline()) {
-            dbBannerLabel.setForeground(ChessTheme.SUCCESS);
-            dbBannerLabel.setText("MariaDB Online (Ranked Ready)");
-        } else {
-            dbBannerLabel.setForeground(ChessTheme.WARNING);
-            dbBannerLabel.setText("MariaDB Offline (Guest Mode)");
-        }
+        ChessTheme.updateConnectionBadge(dbBannerLabel, controller.isDatabaseOnline());
     }
 
     private void refreshRankedSummary() {
@@ -264,8 +261,8 @@ public final class MatchSetupPanel extends JPanel {
         if (preview.isRankedMatch(controller.isDatabaseOnline())) {
             rankedSummaryLabel.setForeground(ChessTheme.SUCCESS);
             rankedSummaryLabel.setText(vsAiMode
-                    ? "Match Mode: RANKED VS AI (K=16 ELO updates active)"
-                    : "Match Mode: RANKED PVP (K=32 ELO updates active)");
+                    ? "Match Mode: RANKED VS AI (K=16 ELO)"
+                    : "Match Mode: RANKED PVP (K=32 ELO)");
             return;
         }
         if (!vsAiMode
@@ -282,7 +279,7 @@ public final class MatchSetupPanel extends JPanel {
     }
 
     private static JPanel createGlassSection(String title) {
-        JPanel card = new JPanel(new BorderLayout(0, 10)) {
+        JPanel card = new JPanel(new BorderLayout(0, 8)) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -300,7 +297,7 @@ public final class MatchSetupPanel extends JPanel {
             }
         };
         card.setOpaque(false);
-        card.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
         JLabel titleLbl = new JLabel(title);
         titleLbl.setFont(ChessTheme.FONT_SUBTITLE);
         titleLbl.setForeground(ChessTheme.GOLD_PRIMARY);
@@ -313,12 +310,12 @@ public final class MatchSetupPanel extends JPanel {
                 "<html><div style='text-align:center;'>"
                         + "<span style='font-size:13px;'><b>" + title + "</b></span><br>"
                         + "<span style='font-size:10px; color:#C5D0E2;'>" + detail + "</span></div></html>");
-        btn.setPreferredSize(new Dimension(220, 62));
-        ChessTheme.applyOptionToggleStyle(btn, 12, 14);
+        btn.setPreferredSize(new Dimension(200, 54));
+        ChessTheme.applyOptionToggleStyle(btn, 10, 12);
         return btn;
     }
 
-    private static JLabel createStepBadge(String text, Color accent) {
+    private static JLabel createPageBadge(String text, Color accent) {
         JLabel badge = new JLabel(text);
         badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
         badge.setForeground(accent);
@@ -326,7 +323,7 @@ public final class MatchSetupPanel extends JPanel {
         badge.setBackground(new Color(18, 30, 52));
         badge.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(accent, 1),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)));
+                BorderFactory.createEmptyBorder(5, 12, 5, 12)));
         return badge;
     }
 
@@ -349,8 +346,8 @@ public final class MatchSetupPanel extends JPanel {
             this.seat = initialSeat;
 
             setOpaque(false);
-            setLayout(new BorderLayout(0, 12));
-            setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+            setLayout(new BorderLayout(0, 10));
+            setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
             JPanel headerStack = new JPanel();
             headerStack.setOpaque(false);
@@ -360,16 +357,16 @@ public final class MatchSetupPanel extends JPanel {
             titleLabel.setFont(ChessTheme.FONT_SUBTITLE);
             titleLabel.setForeground(color == PlayerColor.WHITE ? ChessTheme.MLBB_CYAN : ChessTheme.GOLD_PRIMARY);
             titleLabel.setAlignmentX(LEFT_ALIGNMENT);
-            titleLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+            titleLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
 
             seatStatusLabel = new JLabel();
             seatStatusLabel.setFont(ChessTheme.FONT_BODY);
             seatStatusLabel.setForeground(ChessTheme.TEXT_PRIMARY);
             seatStatusLabel.setAlignmentX(LEFT_ALIGNMENT);
-            seatStatusLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+            seatStatusLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
 
             headerStack.add(titleLabel);
-            headerStack.add(Box.createVerticalStrut(4));
+            headerStack.add(Box.createVerticalStrut(3));
             headerStack.add(seatStatusLabel);
 
             usernameField = createField();
@@ -380,7 +377,7 @@ public final class MatchSetupPanel extends JPanel {
             JPanel inputGrid = new JPanel(new GridBagLayout());
             inputGrid.setOpaque(false);
             GridBagConstraints gbc = new GridBagConstraints();
-            gbc.insets = new Insets(6, 0, 6, 8);
+            gbc.insets = new Insets(5, 0, 5, 8);
             gbc.fill = GridBagConstraints.HORIZONTAL;
 
             JLabel userLbl = new JLabel("Username:");
@@ -393,7 +390,7 @@ public final class MatchSetupPanel extends JPanel {
 
             gbc.gridx = 1;
             gbc.weightx = 1.0;
-            gbc.insets = new Insets(6, 0, 6, 0);
+            gbc.insets = new Insets(5, 0, 5, 0);
             inputGrid.add(usernameField, gbc);
 
             JLabel pinLbl = new JLabel("4-Digit PIN:");
@@ -402,12 +399,12 @@ public final class MatchSetupPanel extends JPanel {
             gbc.gridx = 0;
             gbc.gridy = 1;
             gbc.weightx = 0.0;
-            gbc.insets = new Insets(6, 0, 6, 8);
+            gbc.insets = new Insets(5, 0, 5, 8);
             inputGrid.add(pinLbl, gbc);
 
             gbc.gridx = 1;
             gbc.weightx = 1.0;
-            gbc.insets = new Insets(6, 0, 6, 0);
+            gbc.insets = new Insets(5, 0, 5, 0);
             inputGrid.add(pinField, gbc);
 
             JPanel bottomStack = new JPanel();
@@ -434,10 +431,10 @@ public final class MatchSetupPanel extends JPanel {
             feedbackLabel.setFont(ChessTheme.FONT_SMALL);
             feedbackLabel.setForeground(ChessTheme.TEXT_SECONDARY);
             feedbackLabel.setAlignmentX(LEFT_ALIGNMENT);
-            feedbackLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+            feedbackLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
 
             bottomStack.add(btnRow);
-            bottomStack.add(Box.createVerticalStrut(8));
+            bottomStack.add(Box.createVerticalStrut(6));
             bottomStack.add(feedbackLabel);
 
             add(headerStack, BorderLayout.NORTH);
@@ -488,11 +485,11 @@ public final class MatchSetupPanel extends JPanel {
             updateSeatLabel();
             if (!controller.isDatabaseOnline()) {
                 feedbackLabel.setForeground(ChessTheme.WARNING);
-                feedbackLabel.setText("MariaDB offline; Guest mode active.");
+                feedbackLabel.setText("Offline — Guest mode active.");
             } else if (feedbackLabel.getText().startsWith("Controlled by")
-                    || feedbackLabel.getText().startsWith("MariaDB offline")) {
+                    || feedbackLabel.getText().startsWith("Offline")) {
                 feedbackLabel.setForeground(ChessTheme.TEXT_SECONDARY);
-                feedbackLabel.setText("Enter username & 4-digit PIN to sign in, or click Register.");
+                feedbackLabel.setText("Sign in with username & 4-digit PIN, or register.");
             }
         }
 
@@ -558,14 +555,14 @@ public final class MatchSetupPanel extends JPanel {
         }
 
         private JTextField createField() {
-            JTextField f = new JTextField(14);
+            JTextField f = new JTextField(12);
             f.setFont(ChessTheme.FONT_BODY);
             f.setBackground(ChessTheme.BG_WINDOW);
             f.setForeground(ChessTheme.TEXT_PRIMARY);
             f.setCaretColor(ChessTheme.GOLD_PRIMARY);
             f.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1),
-                    BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+                    BorderFactory.createEmptyBorder(5, 8, 5, 8)));
             return f;
         }
 
@@ -577,7 +574,7 @@ public final class MatchSetupPanel extends JPanel {
             f.setCaretColor(ChessTheme.GOLD_PRIMARY);
             f.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE, 1),
-                    BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+                    BorderFactory.createEmptyBorder(5, 8, 5, 8)));
             return f;
         }
     }
