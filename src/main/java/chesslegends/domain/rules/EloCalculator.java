@@ -6,7 +6,7 @@ import chesslegends.domain.model.enums.PlayerColor;
 import java.util.Objects;
 
 public final class EloCalculator {
-    public static final int INITIAL_ELO = 1200;
+    public static final int INITIAL_ELO = 400;
     public static final int MIN_ELO = 100;
     public static final int K_FACTOR_PVP = 32;
     public static final int K_FACTOR_VS_AI = 16;

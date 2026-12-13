@@ -44,7 +44,7 @@ public final class QuickRegisterDialog extends JDialog {
         root.setBackground(ChessTheme.BG_SURFACE);
         root.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
-        JLabel title = new JLabel("Create Ranked Account (Starts at 1200 ELO)");
+        JLabel title = new JLabel("Create Ranked Account (Starts at 400 ELO)");
         title.setFont(ChessTheme.FONT_SUBTITLE);
         title.setForeground(ChessTheme.GOLD_PRIMARY);
 

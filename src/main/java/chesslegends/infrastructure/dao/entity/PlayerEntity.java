@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 public class PlayerEntity {
 
-    public static final int INITIAL_ELO = 1200;
+    public static final int INITIAL_ELO = 400;
     public static final int MAX_USERNAME_LENGTH = 32;
 
     private long playerId;

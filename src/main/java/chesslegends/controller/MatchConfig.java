@@ -29,12 +29,37 @@ public record MatchConfig(
         return aiDifficulty != null;
     }
 
+    public PlayerColor getAiColor() {
+        if (!isVsAi()) {
+            return null;
+        }
+        return whiteSeat.ai() ? PlayerColor.WHITE : PlayerColor.BLACK;
+    }
+
+    public PlayerColor getHumanColorInVsAi() {
+        PlayerColor aiColor = getAiColor();
+        return aiColor == null ? null : aiColor.opponent();
+    }
+
+    public boolean isAiTurn(PlayerColor activeColor) {
+        return isVsAi() && activeColor != null && activeColor == getAiColor();
+    }
+
+    public MatchConfig withSwappedSides() {
+        return new MatchConfig(
+                timeControl,
+                aiDifficulty,
+                blackSeat.withColor(PlayerColor.WHITE),
+                whiteSeat.withColor(PlayerColor.BLACK));
+    }
+
     public boolean isRankedMatch(boolean databaseOnline) {
         if (!databaseOnline) {
             return false;
         }
         if (isVsAi()) {
-            return whiteSeat.isRegisteredHuman();
+            PlayerSeat human = whiteSeat.ai() ? blackSeat : whiteSeat;
+            return human.isRegisteredHuman();
         }
         if (!whiteSeat.isRegisteredHuman() || !blackSeat.isRegisteredHuman()) {
             return false;

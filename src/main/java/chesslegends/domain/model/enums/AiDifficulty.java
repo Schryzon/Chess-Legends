@@ -1,8 +1,8 @@
 package chesslegends.domain.model.enums;
 
 public enum AiDifficulty {
-    EASY(1, 900),
-    MEDIUM(3, 1200),
+    EASY(1, 500),
+    MEDIUM(3, 1000),
     HARD(4, 1500);
 
     private final int maxDepth;

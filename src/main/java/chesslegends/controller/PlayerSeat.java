@@ -39,6 +39,10 @@ public record PlayerSeat(
         return !guest && !ai && registeredPlayer != null;
     }
 
+    public PlayerSeat withColor(PlayerColor newColor) {
+        return new PlayerSeat(newColor, guest, ai, aiDifficulty, registeredPlayer);
+    }
+
     public String getDisplayName() {
         if (ai) {
             return "Bot (" + aiDifficulty.name() + ")";

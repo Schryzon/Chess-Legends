@@ -199,6 +199,6 @@ Maintain strict 3NF across the four base tables in `database/schema.sql`:
 Authentication and ELO:
 - If MariaDB is unreachable, catch `SQLException`, surface a non-fatal offline banner, and allow `Guest (Unranked)` play.
 - Players register with `username` (3..32 chars, unique) + 4-digit numeric PIN hashed via `SHA-256` (`java.security.MessageDigest`) to 64 lowercase hex characters.
-- Ranked matches: Local PvP (`ai_difficulty == null`) requires two distinct registered players (`K = 32`); Vs AI (`ai_difficulty != null`) requires a registered human (`K = 16`, virtual AI ELO: `EASY = 900`, `MEDIUM = 1200`, `HARD = 1500`).
-- Starting ELO is `1200` with floor `100`: `expectedA = 1.0 / (1.0 + Math.pow(10.0, (ratingB - ratingA) / 400.0))`, `deltaA = (int) Math.round(kFactor * (actualScoreA - expectedA))`.
-- `RankTier` brackets: `< 1000` `WARRIOR`, `1000..1199` `ELITE`, `1200..1399` `MASTER`, `1400..1599` `GRANDMASTER`, `1600..1799` `EPIC`, `1800..1999` `LEGEND`, `>= 2000` `MYTHICAL_BENG_BENG`.
+- Ranked matches: Local PvP (`ai_difficulty == null`) requires two distinct registered players (`K = 32`); Vs AI (`ai_difficulty != null`) requires a registered human (`K = 16`, virtual AI ELO: `EASY = 500`, `MEDIUM = 1000`, `HARD = 1500`).
+- Starting ELO is `400` (Chess.com-style base progression) with floor `100`: `expectedA = 1.0 / (1.0 + Math.pow(10.0, (ratingB - ratingA) / 400.0))`, `deltaA = (int) Math.round(kFactor * (actualScoreA - expectedA))`.
+- `RankTier` brackets: `< 600` `WARRIOR`, `600..799` `ELITE`, `800..1099` `MASTER`, `1100..1399` `GRANDMASTER`, `1400..1699` `EPIC`, `1700..1999` `LEGEND`, `>= 2000` `MYTHICAL_BENG_BENG`.

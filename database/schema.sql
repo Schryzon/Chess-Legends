@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS players (
     player_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     username VARCHAR(32) NOT NULL,
     pin_hash CHAR(64) NOT NULL,
-    elo_rating INT NOT NULL DEFAULT 1200,
+    elo_rating INT NOT NULL DEFAULT 400,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (player_id),
     UNIQUE KEY uq_players_username (username),

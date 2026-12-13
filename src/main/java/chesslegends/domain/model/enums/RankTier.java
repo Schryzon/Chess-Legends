@@ -20,19 +20,19 @@ public enum RankTier {
     }
 
     public static RankTier fromElo(int elo) {
-        if (elo < 1000) {
+        if (elo < 600) {
             return WARRIOR;
         }
-        if (elo < 1200) {
+        if (elo < 800) {
             return ELITE;
         }
-        if (elo < 1400) {
+        if (elo < 1100) {
             return MASTER;
         }
-        if (elo < 1600) {
+        if (elo < 1400) {
             return GRANDMASTER;
         }
-        if (elo < 1800) {
+        if (elo < 1700) {
             return EPIC;
         }
         if (elo < 2000) {

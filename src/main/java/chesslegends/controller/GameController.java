@@ -94,11 +94,17 @@ public final class GameController {
         }
         this.liveAiDifficulty = difficulty;
         if (currentConfig != null && currentConfig.isVsAi()) {
+            PlayerSeat nextWhite = currentConfig.whiteSeat().ai()
+                    ? PlayerSeat.ai(PlayerColor.WHITE, difficulty)
+                    : currentConfig.whiteSeat();
+            PlayerSeat nextBlack = currentConfig.blackSeat().ai()
+                    ? PlayerSeat.ai(PlayerColor.BLACK, difficulty)
+                    : currentConfig.blackSeat();
             this.currentConfig = new MatchConfig(
                     currentConfig.timeControl(),
                     difficulty,
-                    currentConfig.whiteSeat(),
-                    PlayerSeat.ai(PlayerColor.BLACK, difficulty));
+                    nextWhite,
+                    nextBlack);
             notifyBattleLog("AI difficulty set to " + difficulty.name()
                     + " (max depth " + difficulty.getMaxDepth() + ").");
         }
@@ -190,6 +196,10 @@ public final class GameController {
                 this::handleClockTickOnEdt,
                 this::handleTimeoutOnEdt);
         clockThread.start();
+
+        if (config.isAiTurn(initial.getActiveColor())) {
+            launchAiTurn(initial);
+        }
     }
 
     public GameSnapshot getCurrentSnapshot() {
@@ -214,7 +224,7 @@ public final class GameController {
         if (snapshot.getStatus() != MatchStatus.IN_PROGRESS) {
             return false;
         }
-        return !currentConfig.isVsAi() || snapshot.getActiveColor() == PlayerColor.WHITE;
+        return !currentConfig.isAiTurn(snapshot.getActiveColor());
     }
 
     public void submitHumanAction(GameAction action) {
@@ -229,7 +239,7 @@ public final class GameController {
             notifyBattleLog("Match is not active (" + before.getStatus() + ").");
             return;
         }
-        if (currentConfig.isVsAi() && before.getActiveColor() != PlayerColor.WHITE) {
+        if (currentConfig.isAiTurn(before.getActiveColor())) {
             notifyBattleLog("Wait for the AI turn to finish.");
             return;
         }
@@ -278,8 +288,7 @@ public final class GameController {
         }
         if (updated.getStatus() == MatchStatus.IN_PROGRESS
                 && currentConfig != null
-                && currentConfig.isVsAi()
-                && updated.getActiveColor() == PlayerColor.BLACK) {
+                && currentConfig.isAiTurn(updated.getActiveColor())) {
             launchAiTurn(updated);
         }
     }
@@ -292,7 +301,9 @@ public final class GameController {
         if (snapshot.getStatus().isTerminal()) {
             return;
         }
-        PlayerColor resigning = currentConfig.isVsAi() ? PlayerColor.WHITE : snapshot.getActiveColor();
+        PlayerColor resigning = currentConfig.isVsAi()
+                ? currentConfig.getHumanColorInVsAi()
+                : snapshot.getActiveColor();
         stopActiveWorkers();
         if (!currentSession.resignSynchronized(resigning)) {
             return;
@@ -453,9 +464,8 @@ public final class GameController {
         }
 
         if (currentConfig != null
-                && currentConfig.isVsAi()
                 && snapshot.getStatus() == MatchStatus.IN_PROGRESS
-                && snapshot.getActiveColor() == PlayerColor.BLACK) {
+                && currentConfig.isAiTurn(snapshot.getActiveColor())) {
             launchAiTurn(snapshot);
         }
     }
@@ -465,7 +475,9 @@ public final class GameController {
         GameState stateCopy = currentSession.getStateCopySynchronized();
         long expectedRevision = stateCopy.getRevision();
         TimeControl timeControl = stateCopy.getTimeControl();
-        long aiRemainingMs = stateCopy.getBlackTimeMs();
+        long aiRemainingMs = stateCopy.getActiveColor() == PlayerColor.WHITE
+                ? stateCopy.getWhiteTimeMs()
+                : stateCopy.getBlackTimeMs();
         long budgetMs = timeControl.computeAiBudgetMs(aiRemainingMs);
         long minThinkMs = computeNaturalAiDelayMs(timeControl, liveAiDifficulty, aiRemainingMs, budgetMs);
 
