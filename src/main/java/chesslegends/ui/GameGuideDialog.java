@@ -1,5 +1,6 @@
 package chesslegends.ui;
 
+import chesslegends.domain.model.enums.PieceType;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -11,10 +12,10 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
-import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 
 @SuppressWarnings("serial")
@@ -44,7 +45,6 @@ public final class GameGuideDialog extends JDialog {
         JLabel intro = new JLabel("Tactical 8x8 chess with 6 signature skills, 4 status effects, and timed modes.");
         intro.setFont(ChessTheme.FONT_BODY);
         intro.setForeground(ChessTheme.TEXT_SECONDARY);
-
         JPanel header = new JPanel();
         header.setOpaque(false);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
@@ -53,14 +53,37 @@ public final class GameGuideDialog extends JDialog {
         header.add(intro);
         content.add(header, BorderLayout.NORTH);
 
-        JEditorPane guidePane = new JEditorPane("text/html", buildGuideHtml());
-        guidePane.setEditable(false);
-        guidePane.setOpaque(true);
-        guidePane.setBackground(ChessTheme.BG_WINDOW);
-        guidePane.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 10));
-        guidePane.setCaretPosition(0);
+        JPanel guideContent = new JPanel();
+        guideContent.setOpaque(false);
+        guideContent.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 10));
+        guideContent.setLayout(new BoxLayout(guideContent, BoxLayout.Y_AXIS));
+        addSection(guideContent, "BATTLE CONTROLS",
+                "Move and capture: Left-click a friendly piece, then click a green destination square.\n"
+                        + "Castling (O-O / O-O-O): Select your King, then click the target square (g1/c1 or g8/c8), or click your unmoved Rook directly.\n"
+                        + "Signature skills: Select a friendly piece, then click its floating Skill Orb, click the Skill Panel cast button, right-click the piece, or press [Q].\n"
+                        + "Premoving (Vs AI): While the AI thinks, click your piece and destination square to queue a move. Right-click or press [Esc] to cancel.\n"
+                        + "Keyboard and review: Arrow keys move board focus, [Enter]/[Space] selects, [Esc] cancels selection. After match end, click the board, top banner, or Show Results to reopen the result overlay.");
+        addSection(guideContent, "TURN RULES AND SPECIAL CHESS MOVES",
+                "Each turn executes either one standard chess move or one Signature Skill. Skills unlock after ply 6, after White and Black complete their first three moves. Every action must leave your King safe from attack. Castling, En Passant, auto-promotion to Queen, Stalemate, Insufficient Material, and the 50-Move Rule are enforced.");
+        addSection(guideContent, "SIX SIGNATURE SKILLS",
+                "Pawn · Double March (CD 4): Advance two empty squares forward from own half (ranks 2-4 for White, 7-5 for Black). No capture or direct promotion.\n"
+                        + "Knight · Shadow Pin (CD 5): Root one enemy non-King in Knight-jump range for 4 plies without moving. Usable while Rooted.\n"
+                        + "Bishop · Purify (CD 4): Remove Rooted and Silenced, then grant Immune for 4 plies to self or an ally within radius 2.\n"
+                        + "Rook · Aegis Fortify (CD 5): Grant Shielded for 2 plies to self without moving.\n"
+                        + "Queen · Flicker Nova (CD 6): Blink to an empty square within radius 2 without giving direct check, then Silence adjacent enemies for 4 plies.\n"
+                        + "King · Royal Sanctuary (once per match): Cleanse and grant Immune for 4 plies to the King and allies within radius 1. Cannot be used in check.");
+        addSection(guideContent, "STATUS EFFECTS",
+                "Shielded (2 plies): Blocks normal captures and enemy skills while still projecting attack lines.\n"
+                        + "Immune (4 plies): Blocks enemy skills but does not prevent normal capture.\n"
+                        + "Rooted (4 plies): Blocks normal moves and movement skills (Double March and Flicker Nova).\n"
+                        + "Silenced (4 plies): Blocks skills except the King's Royal Sanctuary.");
+        addSection(guideContent, "BATTLE LOG NOTATION (SAN AND SKILLS)",
+                "Standard Chess (FIDE SAN): Piece letters K Q R B N (pawns omit the letter), capture x (exd5, Nxf3), castling O-O / O-O-O, promotion e8=Q, disambiguation Nbd2 or R1e2, check +, checkmate #, result 1-0 / 0-1 / 1/2-1/2.\n"
+                        + "Signature skills use <Code>@<square>: DM@e4 Double March, SP@c6 Shadow Pin, PF@d2 Purify, AF@a1 Aegis Fortify, FN@f6 Flicker Nova, RS@e1 Royal Sanctuary.");
+        addSection(guideContent, "CLOCKS AND RANKED ELO",
+                "NORMAL gives 10:00 per side, BLITZ 03:00, and FLASH 01:00. New registered accounts start at 400 ELO (Warrior) and progress through Elite (600), Master (800), Grandmaster (1100), Epic (1400), Legend (1700), and Mythical Beng Beng (2000+). Distinct accounts earn Ranked ELO (K=32 PvP, K=16 Vs AI); Guests play Unranked.");
 
-        JScrollPane scroll = new JScrollPane(guidePane);
+        JScrollPane scroll = new JScrollPane(guideContent);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         ChessTheme.styleDarkScrollPane(scroll);
         content.add(scroll, BorderLayout.CENTER);
@@ -84,51 +107,104 @@ public final class GameGuideDialog extends JDialog {
         setContentPane(content);
     }
 
-    private static String buildGuideHtml() {
-        return "<html><head><style>"
-                + "body { background-color:#0B1220; color:#F3F6FB; font-family:'Segoe UI',sans-serif; font-size:12pt; margin:4px 2px; }"
-                + ".card { background-color:#132036; border-left:3px solid #F5B800; border-top:1px solid #2E466C; "
-                + "border-right:1px solid #2E466C; border-bottom:1px solid #2E466C; padding:10px 12px; margin-bottom:10px; }"
-                + ".title { color:#FFD44D; font-weight:bold; font-size:11.5pt; margin-bottom:5px; }"
-                + ".body { color:#E8EEF8; font-size:10.5pt; line-height:1.38; }"
-                + ".k { color:#38BDF8; font-weight:bold; }"
-                + ".code { font-family:'Consolas',monospace; color:#FFD44D; font-weight:bold; }"
-                + "</style></head><body>"
-                + card("BATTLE CONTROLS",
-                        "<span class='k'>Move &amp; Capture</span>: Left-click a friendly piece, then click a green destination square.<br>"
-                                + "<span class='k'>Castling (O-O / O-O-O)</span>: Select your King, then click the target square (g1/c1 or g8/c8) OR click your unmoved Rook directly.<br>"
-                                + "<span class='k'>Signature Skills</span>: Select a friendly piece, then click its floating Skill Orb, click the Skill Panel cast button, Right-Click the piece, or press <b>[Q]</b>.<br>"
-                                + "<span class='k'>Premoving (Vs AI)</span>: While the AI thinks, click your piece and destination square to queue a move. Right-click or press <b>[Esc]</b> to cancel.<br>"
-                                + "<span class='k'>Keyboard &amp; Review</span>: Arrow keys move board focus, <b>[Enter]</b>/<b>[Space]</b> selects, <b>[Esc]</b> cancels selection. After match end, clicking the board, the top banner, or <b>Show Results</b> reopens the result overlay.")
-                + card("TURN RULES &amp; SPECIAL CHESS MOVES",
-                        "Each turn executes either one standard chess move or one Signature Skill. Skills unlock after ply 6 (White and Black's first 3 moves). "
-                                + "Every action must leave your King safe from attack. Standard Castling, En Passant, Auto-Promotion to Queen, Stalemate, Insufficient Material, and 50-Move Rule are enforced.")
-                + card("SIX SIGNATURE SKILLS",
-                        "<span class='k'>Pawn &bull; Double March</span> (CD 4): Advance 2 empty squares forward from own half (ranks 2-4 White, 7-5 Black). No capture or direct promotion.<br>"
-                                + "<span class='k'>Knight &bull; Shadow Pin</span> (CD 5): Apply <b>ROOTED</b> (4 plies) to 1 enemy non-King in L-jump range without moving. Usable while ROOTED.<br>"
-                                + "<span class='k'>Bishop &bull; Purify</span> (CD 4): Cleanse <b>ROOTED</b>/<b>SILENCED</b> and grant <b>IMMUNE</b> (4 plies) to self or ally within radius 2.<br>"
-                                + "<span class='k'>Rook &bull; Aegis Fortify</span> (CD 5): Grant <b>SHIELDED</b> (2 plies) to self without moving.<br>"
-                                + "<span class='k'>Queen &bull; Flicker Nova</span> (CD 6): Blink to an empty square within radius 2 (no direct Check) and <b>SILENCE</b> adjacent enemies (4 plies).<br>"
-                                + "<span class='k'>King &bull; Royal Sanctuary</span> (1x/match): Unstoppable cleanse + <b>IMMUNE</b> (4 plies) for King and allies within radius 1 (illegal in Check).")
-                + card("STATUS EFFECTS",
-                        "<span class='k'>SHIELDED</span> (2 plies): Blocks normal captures and enemy skills while still threatening lines.<br>"
-                                + "<span class='k'>IMMUNE</span> (4 plies): Blocks enemy skills while remaining capturable normally.<br>"
-                                + "<span class='k'>ROOTED</span> (4 plies): Blocks normal moves and movement skills (Double March, Flicker Nova).<br>"
-                                + "<span class='k'>SILENCED</span> (4 plies): Blocks skills except King's unstoppable Royal Sanctuary.")
-                + card("BATTLE LOG NOTATION (SAN &amp; SKILLS)",
-                        "<b>Standard Chess (FIDE SAN)</b>: Piece letters <span class='code'>K Q R B N</span> (pawns omit letter), capture <span class='code'>x</span> (<span class='code'>exd5</span>, <span class='code'>Nxf3</span>), "
-                                + "castling <span class='code'>O-O</span> / <span class='code'>O-O-O</span>, promotion <span class='code'>e8=Q</span>, disambiguation (<span class='code'>Nbd2</span>, <span class='code'>R1e2</span>), "
-                                + "check <span class='code'>+</span>, checkmate <span class='code'>#</span>, result <span class='code'>1-0</span> / <span class='code'>0-1</span> / <span class='code'>1/2-1/2</span>.<br>"
-                                + "<b>Signature Skills</b> use <span class='code'>&lt;Code&gt;@&lt;square&gt;</span>:<br>"
-                                + "<span class='code'>DM@e4</span> Double March &nbsp;|&nbsp; <span class='code'>SP@c6</span> Shadow Pin &nbsp;|&nbsp; <span class='code'>PF@d2</span> Purify<br>"
-                                + "<span class='code'>AF@a1</span> Aegis Fortify &nbsp;|&nbsp; <span class='code'>FN@f6</span> Flicker Nova &nbsp;|&nbsp; <span class='code'>RS@e1</span> Royal Sanctuary")
-                + card("CLOCKS &amp; RANKED ELO",
-                        "<b>NORMAL</b> gives 10:00 per side, <b>BLITZ</b> 03:00, and <b>FLASH</b> 01:00. New registered accounts start at <b>400 ELO (Warrior)</b> and climb through Elite (600), Master (800), Grandmaster (1100), Epic (1400), Legend (1700), and Mythical Beng Beng (2000+). "
-                                + "Distinct accounts earn Ranked ELO (K=32 PvP, K=16 Vs AI); Guests play Unranked.")
-                + "</body></html>";
+    private static void addSection(JPanel guideContent, String title, String text) {
+        JPanel section = new JPanel();
+        section.setOpaque(true);
+        section.setBackground(ChessTheme.BG_SURFACE);
+        section.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(ChessTheme.BORDER_SUBTLE),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+        section.setLayout(new BoxLayout(section, BoxLayout.Y_AXIS));
+
+        JLabel sectionTitle = new JLabel(title, sectionIcon(title), JLabel.LEFT);
+        sectionTitle.setFont(ChessTheme.FONT_SUBTITLE);
+        sectionTitle.setForeground(ChessTheme.GOLD_PRIMARY);
+        sectionTitle.setAlignmentX(LEFT_ALIGNMENT);
+        sectionTitle.setIconTextGap(8);
+
+        section.add(sectionTitle);
+        section.add(Box.createVerticalStrut(6));
+        for (String line : text.split("\\n")) {
+            addGuideRow(section, line);
+            section.add(Box.createVerticalStrut(5));
+        }
+        section.setAlignmentX(LEFT_ALIGNMENT);
+        guideContent.add(section);
+        guideContent.add(Box.createVerticalStrut(8));
     }
 
-    private static String card(String title, String bodyHtml) {
-        return "<div class='card'><div class='title'>" + title + "</div><div class='body'>" + bodyHtml + "</div></div>";
+    private static void addGuideRow(JPanel section, String text) {
+        int separator = text.indexOf(':');
+        String subheading = separator > 0 ? text.substring(0, separator + 1) : null;
+        String explanation = separator > 0 ? text.substring(separator + 1).trim() : text;
+
+        JPanel row = new JPanel(new BorderLayout(8, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        if (subheading != null) {
+            JLabel label = new JLabel(subheading, rowIcon(subheading), JLabel.LEFT);
+            label.setFont(ChessTheme.FONT_BODY.deriveFont(java.awt.Font.BOLD));
+            label.setForeground(ChessTheme.MLBB_CYAN);
+            label.setIconTextGap(6);
+            row.add(label, BorderLayout.NORTH);
+        }
+
+        JTextArea body = new JTextArea(explanation);
+        body.setEditable(false);
+        body.setFocusable(false);
+        body.setLineWrap(true);
+        body.setWrapStyleWord(true);
+        body.setColumns(68);
+        body.setRows(Math.max(1, (explanation.length() + 63) / 64));
+        body.setOpaque(false);
+        body.setFont(ChessTheme.FONT_BODY);
+        body.setForeground(ChessTheme.TEXT_PRIMARY);
+        row.add(body, BorderLayout.CENTER);
+        section.add(row);
+    }
+
+    private static javax.swing.Icon sectionIcon(String title) {
+        if (title.startsWith("BATTLE CONTROLS")) {
+            return UiIcons.of(UiIcons.Kind.BOARD, 20, ChessTheme.MLBB_CYAN);
+        }
+        if (title.startsWith("TURN RULES")) {
+            return new ChessPieceIcon(PieceType.KING, 24);
+        }
+        if (title.startsWith("SIX SIGNATURE")) {
+            return new ChessPieceIcon(PieceType.QUEEN, 24);
+        }
+        if (title.startsWith("STATUS EFFECTS")) {
+            return UiIcons.of(UiIcons.Kind.SHIELD, 20, ChessTheme.MLBB_CYAN);
+        }
+        if (title.startsWith("BATTLE LOG")) {
+            return UiIcons.of(UiIcons.Kind.DOCUMENT, 20, ChessTheme.MLBB_CYAN);
+        }
+        return UiIcons.of(UiIcons.Kind.CLOCK, 20, ChessTheme.MLBB_CYAN);
+    }
+
+    private static javax.swing.Icon rowIcon(String title) {
+        if (title.startsWith("Pawn")) {
+            return new ChessPieceIcon(PieceType.PAWN, 22);
+        }
+        if (title.startsWith("Knight")) {
+            return new ChessPieceIcon(PieceType.KNIGHT, 22);
+        }
+        if (title.startsWith("Bishop")) {
+            return new ChessPieceIcon(PieceType.BISHOP, 22);
+        }
+        if (title.startsWith("Rook")) {
+            return new ChessPieceIcon(PieceType.ROOK, 22);
+        }
+        if (title.startsWith("Queen")) {
+            return new ChessPieceIcon(PieceType.QUEEN, 22);
+        }
+        if (title.startsWith("King")) {
+            return new ChessPieceIcon(PieceType.KING, 22);
+        }
+        if (title.startsWith("Shielded") || title.startsWith("Immune")
+                || title.startsWith("Rooted") || title.startsWith("Silenced")) {
+            return UiIcons.of(UiIcons.Kind.SHIELD, 14, ChessTheme.MLBB_CYAN);
+        }
+        return null;
     }
 }

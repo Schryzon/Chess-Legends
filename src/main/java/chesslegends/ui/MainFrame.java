@@ -9,7 +9,6 @@ import chesslegends.domain.model.Position;
 import chesslegends.domain.model.RecordedMove;
 import chesslegends.domain.model.actions.GameAction;
 import chesslegends.domain.model.actions.NormalMove;
-import chesslegends.domain.model.enums.AiDifficulty;
 import chesslegends.domain.model.enums.MatchStatus;
 import chesslegends.domain.model.enums.PieceType;
 import chesslegends.domain.model.enums.PlayerColor;
@@ -48,7 +47,6 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -82,8 +80,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private final SoundEffects soundEffects;
 
     private final JLabel dbStatusBadge;
-    private final JLabel arenaDifficultyLabel;
-    private final JComboBox<AiDifficulty> liveDifficultyCombo;
     private final HeroSeatCard whiteHeroCard;
     private final HeroSeatCard blackHeroCard;
     private final HeroSeatCard.PolygonalClockBadge whiteClockBadge;
@@ -99,7 +95,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
     private Position selectedSquare;
     private List<GameAction> selectedLegalActions = Collections.emptyList();
     private boolean skillTargetingMode;
-    private boolean updatingHudControls;
     private long lastSoundedPly = -1L;
 
     private Position premoveSelected;
@@ -164,12 +159,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
 
         // Initialize Arena components
         dbStatusBadge = ChessTheme.createConnectionBadge();
-
-        arenaDifficultyLabel = hudLabel("AI:");
-        liveDifficultyCombo = new JComboBox<>(AiDifficulty.values());
-        liveDifficultyCombo.setSelectedItem(AiDifficulty.MEDIUM);
-        ChessTheme.styleInteractiveCombo(liveDifficultyCombo);
-        liveDifficultyCombo.addActionListener(e -> handleLiveDifficultyChanged());
 
         showResultsButton = ChessTheme.createPrimaryButton("Show Results");
         showResultsButton.setPreferredSize(new Dimension(132, 36));
@@ -344,8 +333,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         toolbar.setOpaque(false);
         toolbar.add(showResultsButton);
-        toolbar.add(arenaDifficultyLabel);
-        toolbar.add(liveDifficultyCombo);
         toolbar.add(menuButton);
         toolbar.add(guideButton);
         toolbar.add(leaderboardButton);
@@ -413,28 +400,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         clearAllSelections();
         controller.checkDatabaseAvailabilityAsync();
         stageLayout.show(rootBackdrop, CARD_MODE);
-    }
-
-    private void handleLiveDifficultyChanged() {
-        if (updatingHudControls) {
-            return;
-        }
-        AiDifficulty chosen = (AiDifficulty) liveDifficultyCombo.getSelectedItem();
-        if (chosen == null) {
-            return;
-        }
-        if (controller.getCurrentConfig() != null && controller.getCurrentConfig().isVsAi()) {
-            controller.setLiveAiDifficulty(chosen);
-            MatchConfig updatedCfg = controller.getCurrentConfig();
-            if (updatedCfg.whiteSeat().ai()) {
-                whiteHeroCard.setSeatInfo(updatedCfg.whiteSeat());
-            } else {
-                blackHeroCard.setSeatInfo(updatedCfg.blackSeat());
-            }
-            announcerBar.setHeadline(
-                    "AI DIFFICULTY: " + chosen.name() + " (DEPTH " + chosen.getMaxDepth() + ")",
-                    ChessTheme.GOLD_PRIMARY);
-        }
     }
 
     private void openLeaderboard() {
@@ -769,20 +734,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         targets.add(pos);
     }
 
-    private void syncQuickHudControls(MatchConfig config) {
-        updatingHudControls = true;
-        try {
-            boolean vsAi = config.isVsAi();
-            arenaDifficultyLabel.setVisible(vsAi);
-            liveDifficultyCombo.setVisible(vsAi);
-            if (vsAi) {
-                liveDifficultyCombo.setSelectedItem(config.aiDifficulty());
-            }
-        } finally {
-            updatingHudControls = false;
-        }
-    }
-
     @Override
     public void onMatchStarted(MatchConfig config, GameSnapshot initialSnapshot) {
         arenaActive = true;
@@ -805,7 +756,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         PlayerColor premoveColor = config.isVsAi() ? config.getHumanColorInVsAi() : PlayerColor.WHITE;
         boardPanel.setBoardPerspective(flipBoard, premoveColor);
 
-        syncQuickHudControls(config);
         battleLogPanel.clearLog();
         whiteHeroCard.setSeatInfo(config.whiteSeat());
         blackHeroCard.setSeatInfo(config.blackSeat());
@@ -1142,13 +1092,6 @@ public final class MainFrame extends JFrame implements GameSessionListener {
         String pauseTip = paused ? "Resume Match" : "Pause Match";
         pauseButton.setToolTipText(pauseTip);
         pauseButton.getAccessibleContext().setAccessibleName(pauseTip);
-    }
-
-    private static JLabel hudLabel(String text) {
-        JLabel lbl = new JLabel(text);
-        lbl.setFont(ChessTheme.FONT_SMALL);
-        lbl.setForeground(ChessTheme.TEXT_SECONDARY);
-        return lbl;
     }
 
     // Top combat scoreboard with a royal navy and gold announcer banner.

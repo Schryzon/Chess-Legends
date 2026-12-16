@@ -145,7 +145,7 @@ public final class ModeSelectionPanel extends JPanel {
                 PieceType.KNIGHT,
                 PlayerColor.WHITE,
                 ChessTheme.GOLD_PRIMARY,
-                () -> selectAndAdvance(false));
+                () -> setSelectedMode(false));
 
         aiCard = new ModeCard(
                 "VS AI",
@@ -154,7 +154,7 @@ public final class ModeSelectionPanel extends JPanel {
                 PieceType.KING,
                 PlayerColor.BLACK,
                 ChessTheme.MLBB_CYAN,
-                () -> selectAndAdvance(true));
+                () -> setSelectedMode(true));
 
         cardsWrap.add(pvpCard);
         cardsWrap.add(aiCard);
@@ -169,8 +169,17 @@ public final class ModeSelectionPanel extends JPanel {
         cardsHolder.add(cardsWrap, cgc);
         center.add(cardsHolder);
 
-        center.add(Box.createVerticalStrut(20));
+        center.add(Box.createVerticalStrut(14));
 
+        JButton skillsButton = ChessTheme.createSecondaryButton("Learn the Signature Skills");
+        skillsButton.setPreferredSize(new Dimension(260, 40));
+        skillsButton.setToolTipText("Read the six signature skill rules");
+        skillsButton.addActionListener(e -> new SkillsInfoDialog(
+                SwingUtilities.getWindowAncestor(this)).setVisible(true));
+        JPanel actionWrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        actionWrap.setOpaque(false);
+        actionWrap.setAlignmentX(CENTER_ALIGNMENT);
+        actionWrap.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
         nextButton = ChessTheme.createPrimaryButton("Continue with VS AI  ->");
         nextButton.setPreferredSize(new Dimension(250, 44));
         nextButton.addActionListener(e -> {
@@ -178,12 +187,9 @@ public final class ModeSelectionPanel extends JPanel {
                 onContinueToSetup.accept(vsAiSelected);
             }
         });
-        JPanel nextWrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-        nextWrap.setOpaque(false);
-        nextWrap.setAlignmentX(CENTER_ALIGNMENT);
-        nextWrap.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
-        nextWrap.add(nextButton);
-        center.add(nextWrap);
+        actionWrap.add(skillsButton);
+        actionWrap.add(nextButton);
+        center.add(actionWrap);
 
         center.add(Box.createVerticalGlue());
 
@@ -216,13 +222,6 @@ public final class ModeSelectionPanel extends JPanel {
         pvpCard.setSelected(!vsAi);
         aiCard.setSelected(vsAi);
         nextButton.setText(vsAi ? "Continue with VS AI  ->" : "Continue with Local PvP  ->");
-    }
-
-    private void selectAndAdvance(boolean vsAi) {
-        setSelectedMode(vsAi);
-        if (onContinueToSetup != null) {
-            onContinueToSetup.accept(vsAi);
-        }
     }
 
     private static JLabel createPageBadge(String text, Color accent) {

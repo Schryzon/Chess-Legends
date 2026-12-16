@@ -27,7 +27,11 @@ public final class UiIcons {
         FLAG,
         REFRESH,
         SWAP,
-        STATUS_DOT
+        STATUS_DOT,
+        BOARD,
+        SHIELD,
+        CLOCK,
+        DOCUMENT
     }
 
     private UiIcons() {
@@ -83,6 +87,10 @@ public final class UiIcons {
                     case REFRESH -> paintRefresh(g2, s);
                     case SWAP -> paintSwap(g2, s);
                     case STATUS_DOT -> paintStatusDot(g2, s);
+                    case BOARD -> paintBoard(g2, s);
+                    case SHIELD -> paintShield(g2, s);
+                    case CLOCK -> paintClock(g2, s);
+                    case DOCUMENT -> paintDocument(g2, s);
                 }
             } finally {
                 g2.dispose();
@@ -213,6 +221,45 @@ public final class UiIcons {
 
         private static void paintStatusDot(Graphics2D g2, double s) {
             g2.fill(new Ellipse2D.Double(5.0 * s, 5.0 * s, 14.0 * s, 14.0 * s));
+        }
+
+        private static void paintBoard(Graphics2D g2, double s) {
+            g2.setStroke(new BasicStroke((float) (1.8 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawRoundRect((int) (3.5 * s), (int) (3.5 * s), (int) (17 * s), (int) (17 * s),
+                    (int) (2 * s), (int) (2 * s));
+            g2.draw(new Line2D.Double(9.0 * s, 4.0 * s, 9.0 * s, 20.0 * s));
+            g2.draw(new Line2D.Double(15.0 * s, 4.0 * s, 15.0 * s, 20.0 * s));
+            g2.draw(new Line2D.Double(4.0 * s, 9.0 * s, 20.0 * s, 9.0 * s));
+            g2.draw(new Line2D.Double(4.0 * s, 15.0 * s, 20.0 * s, 15.0 * s));
+        }
+
+        private static void paintShield(Graphics2D g2, double s) {
+            g2.setStroke(new BasicStroke((float) (1.9 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            Path2D shield = new Path2D.Double();
+            shield.moveTo(12.0 * s, 3.0 * s);
+            shield.lineTo(20.0 * s, 6.0 * s);
+            shield.lineTo(19.0 * s, 13.0 * s);
+            shield.curveTo(18.0 * s, 17.0 * s, 14.5 * s, 19.5 * s, 12.0 * s, 21.0 * s);
+            shield.curveTo(9.5 * s, 19.5 * s, 6.0 * s, 17.0 * s, 5.0 * s, 13.0 * s);
+            shield.lineTo(4.0 * s, 6.0 * s);
+            shield.closePath();
+            g2.draw(shield);
+        }
+
+        private static void paintClock(Graphics2D g2, double s) {
+            g2.setStroke(new BasicStroke((float) (1.9 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.draw(new Ellipse2D.Double(3.5 * s, 3.5 * s, 17.0 * s, 17.0 * s));
+            g2.draw(new Line2D.Double(12.0 * s, 6.5 * s, 12.0 * s, 12.0 * s));
+            g2.draw(new Line2D.Double(12.0 * s, 12.0 * s, 16.0 * s, 14.5 * s));
+        }
+
+        private static void paintDocument(Graphics2D g2, double s) {
+            g2.setStroke(new BasicStroke((float) (1.8 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawRoundRect((int) (5.0 * s), (int) (3.0 * s), (int) (14.0 * s), (int) (18.0 * s),
+                    (int) (2 * s), (int) (2 * s));
+            g2.draw(new Line2D.Double(8.0 * s, 8.0 * s, 16.0 * s, 8.0 * s));
+            g2.draw(new Line2D.Double(8.0 * s, 12.0 * s, 16.0 * s, 12.0 * s));
+            g2.draw(new Line2D.Double(8.0 * s, 16.0 * s, 14.0 * s, 16.0 * s));
         }
     }
 }
